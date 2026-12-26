@@ -43,30 +43,30 @@ When observations are locally consistent yet carry a nontrivial Čech 1-cohomolo
 Factoring $O(D)$ into $B$ blocks of $K=d$ Householder reflections yields non-Abelian orthogonal transitions in **$O(D)$ time**. Removing nonlinear MLP readouts forces faithful linear group representations: on $\text{NC}^1$-complete $A_5$, `Block-Weyl-SSM + LinHead` (5.5k params) hits **`99.8%` at $L=256$** vs Mamba/GRU `2.2%`; on continuous $SO(3)$, `0.7° -> 14.3°` at $L=256$ vs Transformer `92.6°` at $L=16$.
 
 ### Law 6 — Determinant Parity Obstruction & Odd-Block Rule
-Any product of $K$ reflections has determinant $(-1)^K$. Even $(d, K)$ traps transitions inside $SO(2m)$, blinding the model to $\det=-1$ generators. Choosing **odd block dimension $d = 2m+1$** embeds $O(2m) \hookrightarrow SO(2m+1)$ via $M \mapsto \operatorname{diag}(M, \det M)$, lifting nested Dyck-2 code evaluation ($L=16\to 256(d8)$) from `21.0%` to **`78.3%` mean / `100.0%` Seed 0** (vs Transformer `19.0%`, Mamba `18.3%`).  
+Any product of $K$ reflections has determinant $(-1)^K$. Even $(d, K)$ traps transitions inside $SO(2m)$, blinding the model to $\det=-1$ generators. Choosing **odd block dimension** $d = 2m+1$ embeds $O(2m) \hookrightarrow SO(2m+1)$ via $M \mapsto \mathrm{diag}(M, \det M)$, lifting nested Dyck-2 code evaluation ($L=16\to 256$, depth 8) from `21.0%` to **`78.3%` mean / `100.0%` Seed 0** (vs Transformer `19.0%`, Mamba `18.3%`).  
 *Lean 4*: `Adel.OddBlockParity.even_reflections_cannot_reach_neg_one`, `oddBlockDet_eq_one`, `embed_preserves_orth_and_so`.
 
 ### Law 7 — Gauge-Polytope Homotopy & Pure-Integer Zero-Drift Cores
 Training on the convex hull of exact arithmetic symmetry polytopes (Birkhoff permutations / 17 pure-integer $B_4/D_4$ reflections in $\{-1,0,1\}^{4\times 4}$) with two-stage homotopy collapse avoids post-hoc quantization failure:
-- **54-byte Birkhoff-Adelic**: **`100.00%`** across 3/3 seeds at **$L=4,096$** (`MSE = 0.00008`).
-- **75-byte pure-integer $B_4/D_4$ $S_4$ core**: **`79.9%` 5-trial mean / `98.8%` record** at **$L=4,096$** (`0.0%` drift, `7.8x` FP32 `10.3%`, 0 multiplications).  
+- **54-byte Birkhoff-Adelic**: **`100.00%`** across 3/3 seeds at $L=4,096$ (`MSE = 0.00008`).
+- **75-byte pure-integer $B_4/D_4$ core** ($S_4$): **`79.9%` 5-trial mean / `98.8%` record** at $L=4,096$ (`0.0%` drift, `7.8x` FP32 `10.3%`, 0 multiplications).  
 *Lean 4*: `Adel.PolarExactness.signFlip_orthogonal_and_involutive`, `signedSwap_orthogonal_and_involutive`.
 
 ### Law 8 — Arnold's Cat Map Chaos Wall & Self-Restoring Codebook Phase-Lock
-Cross-register arithmetic (`R0 += R1 mod 5`) implements Arnold's Cat Map on $\mathbb{T}^2$ with positive Lyapunov exponent $\ln\varphi > 0$, causing exponential error blow-up in any continuous representation. Separating address routing from complex value fibers (`Factorized Torus-Tensor`), enforcing unsupervised subgroup closure ($C\cdot C\subseteq C$), and applying per-step learned codebook phase-lock spontaneously discovers exact 5th roots of unity $\mu_5$ and reaches **`100.0%` exact 1-in-625 CPU state at $L=1,024$ (102x)** vs Transformer/GRU `0.12%` at $L=40$.
+Cross-register arithmetic (`R0 += R1 mod 5`) implements Arnold's Cat Map on $\mathbb{T}^2$ with positive Lyapunov exponent $\ln\varphi > 0$, causing exponential error blow-up in any continuous representation. Separating address routing from complex value fibers (`Factorized Torus-Tensor`), enforcing unsupervised subgroup closure ($C\cdot C\subseteq C$), and applying per-step learned codebook phase-lock spontaneously discovers exact 5th roots of unity $\mu_5$ and reaches **`100.0%` exact 1-in-625 CPU state** at $L=1,024$ (102x) vs Transformer/GRU `0.12%` at $L=40$.
 
 ### Law 9 — Non-Archimedean Full-Ball Ultrametric Zero-Hallucination Law
-Both Euclidean and Hyperbolic Poincare spaces are Archimedean; in deep trees, hyperbolic sibling leaves crowd near $\|x\|\to 1$, yielding **`90.2%` cross-branch hallucination** (`4.5%` acc at $D=7$). Using non-Archimedean full-ball containment $P_{\text{full}} = \prod_l c_l$ and valuation $V_p = P_{\text{full}}\sum_l s_l$:
-- **Symbolic trees (4-byte core)**: `Trap_D14 (4.78M leaves) = 99.9% (0.0% Hall across 5/5 seeds)`; **`Trap_D50` ($7.18\times 10^{23}$ leaves): `99.0%` Seed 4 / `97.2%` Seed 0**.
-- **Opaque noisy rotated $\mathbb{R}^{16}$ vectors (3.4k params)**: **`99.1%` (`0.6%` Hall — 47.8x lower than Hyperbolic)**, `96.8%` unseen leaves, `73.6%` at 3x noise (`+42.3%` above Hyperbolic).  
+Both Euclidean and Hyperbolic Poincare spaces are Archimedean; in deep trees, hyperbolic sibling leaves crowd near $\|x\|\to 1$, yielding **`90.2%` cross-branch hallucination** (`4.5%` acc at $D=7$). Using non-Archimedean full-ball containment $P_{\mathrm{full}} = \prod_l c_l$ and valuation $V_p = P_{\mathrm{full}}\sum_l s_l$:
+- **Symbolic trees (4-byte core)**: `Trap_D14 (4.78M leaves) = 99.9% (0.0% Hall across 5/5 seeds)`; `Trap_D50` ($7.18\times 10^{23}$ leaves): **`99.0%` Seed 4 / `97.2%` Seed 0**.
+- **Opaque noisy rotated vectors** ($\mathbb{R}^{16}$, 3.4k params): **`99.1%` (`0.6%` Hall — 47.8x lower than Hyperbolic)**, `96.8%` unseen leaves, `73.6%` at 3x noise (`+42.3%` above Hyperbolic).  
 *Lean 4*: `Adel.UltrametricBall.uDist_strong_triangle`, `ball_disjoint_or_nested`, `fullBallProd_zero_on_mismatch`, `fullBallProd_one_on_ancestor`.
 
 ### Law 10 — Covariant Polar Compilation (`Adel-TTT`) Across All Classical Lie Groups
-Because $\operatorname{Polar}(R X X^\dagger) \equiv R$ for any orthogonal/unitary $R$, sharing a learnable covariant frame $W_{\text{fib}} \in G$, preconditioning via Delta-rule (plus IRLS outlier defense), and retracting via differentiable **Newton-Schulz Polar Iteration** compiles brand-new unseen symmetry laws in **one forward pass with zero test-time backprop** (73–144 parameters):
-- **$SO(3)$ (76p)**: `0.02°` median @ $L=128$ (`1.11e-16`) vs 38k RoPE-GPT `89.9°`.
-- **Non-compact $SE(3)$ (76p)**: `0.071%` median Rel-L2 @ $L=128$ (`1,484x` lower than 22k GRU).
-- **Discrete $S_8$ (136–144p)**: `100.00%` @ $L=8\dots 256$; with a hidden 8th state per action, **Orthogonal Completion** deduces never-observed transitions at **`100.00%` zero-shot accuracy** (vs `11.46%` without completion).
-- **Quantum Unitary $U(4)$ (73 real params)**: Compiles unseen 2-qubit entangling gates from 5 demos to **`100.00%` fidelity and exact amplitude `L2 = 0.00000` @ $L=256$** (`2.22e-16`), while **`Real O(8)` fails completely (`24.33%`)** because 5 real vectors are underdetermined in $\mathbb{R}^8$—proving complex Hermitian symmetry $U(d) = O(2d)\cap Sp(2d,\mathbb{R})$ halves sample complexity.  
+Because $\mathrm{Polar}(R X X^\dagger) \equiv R$ for any orthogonal/unitary $R$, sharing a learnable covariant frame $W_{\mathrm{fib}} \in G$, preconditioning via Delta-rule (plus IRLS outlier defense), and retracting via differentiable **Newton-Schulz Polar Iteration** compiles brand-new unseen symmetry laws in **one forward pass with zero test-time backprop** (73–144 parameters):
+- **$SO(3)$** (76p): `0.02°` median @ $L=128$ (`1.11e-16`) vs 38k RoPE-GPT `89.9°`.
+- **Non-compact $SE(3)$** (76p): `0.071%` median Rel-L2 @ $L=128$ (`1,484x` lower than 22k GRU).
+- **Discrete $S_8$** (136–144p): `100.00%` @ $L=8\dots 256$; with a hidden 8th state per action, **Orthogonal Completion** deduces never-observed transitions at **`100.00%` zero-shot accuracy** (vs `11.46%` without completion).
+- **Quantum Unitary $U(4)$** (73 real params): Compiles unseen 2-qubit entangling gates from 5 demos to **`100.00%` fidelity and exact amplitude `L2 = 0.00000`** @ $L=256$ (`2.22e-16`), while **`Real O(8)` fails completely (`24.33%`)** because 5 real vectors are underdetermined in $\mathbb{R}^8$—proving complex Hermitian symmetry $U(d) = O(2d)\cap Sp(2d,\mathbb{R})$ halves sample complexity.  
 *Lean 4*: `Adel.PolarExactness.nsStep_fixed_point`.
 
 ### Law 11 — Per-Fiber Scale Invariance & Hybrid Synergy
