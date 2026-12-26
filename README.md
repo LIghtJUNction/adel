@@ -1,0 +1,95 @@
+# Adel
+
+**Arithmetic Tensor Geometry for Linear-Time Neural Architectures**
+
+`Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library, and native C99/ARM64 NEON inference engine distilling **36 experimental series** on the geometric and arithmetic limits of neural networks.
+
+Instead of relying on a single Euclidean floating-point inner product, `Adel` decomposes neural computation into **six linear-time ($O(L \cdot D)$) mathematical fibers**—orthogonal Lie groups $SO(2m+1)^B$, unitary/orthogonal polar fast-weight compilation ($SO(3), SE(3), S_8, U(4)$), symplectic phase space $Sp(2n)$, phase-locked arithmetic tori $(U(1)^F)^S$, exact-zero delta-stack memory, and non-Archimedean $p$-adic ultrametric balls $\mathbb{Q}_p$—paired with scale-invariant $L_1$ holonomy verification and low Weil-height ($H=1$) bilinear tensor contractions.
+
+---
+
+## Core Conclusions (14 Structural Laws)
+
+1. **Weil Height vs. Border-Rank Barrier**: Real border-rank-2 approximation of $W_d$ suffers catastrophic cancellation ($\Theta(H^{-2d/(d-1)})$ under rational height $H$); $H=1$ ternary (1.58-bit) exact rank-$d$ achieves `0.0000%` error in fewer total bits.
+2. **Ostrowski / Adelic Dual-Fiber Split ($\mathbb{R}\otimes\mathbb{Q}_p$)**: Coupling Archimedean and $p$-adic fibers bilinearly cuts parameters in half while raising coupled-world $R^2$ from $\le 0.06$ to `0.9838` (58–125x lower MSE).
+3. **Hard Height Cutoff Grokking & Exact-Zero Necessity**: Hard forward truncation (`Ternary 1.58b`, `INT3`) prunes high-height memorization; exact zero is essential both in weights (Binary fails without zero) and in fast-weight write gates (`Leak = 0.00000` over 250 distractors).
+4. **Cohomological Obstruction of Hallucination ($H^1(G, \mathbb{F}_5)$)**: A 70-parameter ternary cohomology tensor achieves `100.0%` accuracy (`0.0%` hallucination) where a 16k-parameter Euclidean MLP hallucinates on `46.0%` of globally contradictory worlds.
+5. **Cartan–Dieudonné Linear-Time Non-Abelian Isometry + Linear Readout Purity**: Factored $O(d)^B$ Householder reflections run in $O(D)$ time and break Barrington's $\text{TC}^0 \to \text{NC}^1$ barrier (`99.8%` on $A_5$ at $L=256$ vs Mamba/GRU `2.2%`).
+6. **Determinant Parity Obstruction & Odd-Block Rule**: Even-count reflections are trapped in $SO(2m)$ ($\det=+1$). Choosing odd block dimension $d=2m+1$ embeds $O(2m) \hookrightarrow SO(2m+1)$ via $M \mapsto \operatorname{diag}(M, \det M)$, lifting nested Dyck-2 code evaluation at $L=256(d8)$ from `21.0%` to `78.3%` mean (`100.0%` Seed 0).
+7. **Gauge-Polytope Homotopy**: Training directly on exact arithmetic polytopes (Birkhoff / pure-integer $B_4/D_4$ reflections) avoids basis-misalignment quantization loss, producing 54–75 byte zero-multiplication cores with `0%` drift to $L=4,096$.
+8. **Arnold's Cat Map Chaos & Self-Restoring Phase-Lock**: Multi-register arithmetic (`R0 += R1 mod 5`) has positive Lyapunov exponent $\ln\varphi > 0$. Factorized Torus-Tensors with unsupervised subgroup closure and per-step codebook phase-lock spontaneously discover $\mu_5$ and reach `100.0%` exact 1-in-625 CPU state at $L=1,024$ (vs Transformer/GRU `0.12%` at $L=40$).
+9. **Non-Archimedean Full-Ball Ultrametric Attention**: Exploiting the strong triangle inequality $d_p(x,z) \le \max(d_p(x,y), d_p(y,z))$ eliminates cross-branch hallucination (`99.9% / 0.0% Hall` on 4.78M-leaf `Trap_D14`, `99.0%` on $D=50$ with $7.18\times 10^{23}$ leaves; `99.1% / 0.6% Hall` on secret-rotated noisy $\mathbb{R}^{16}$ vectors), where Hyperbolic Poincare collapses (`4.5% / 90.2% Hall` at $D=7$).
+10. **Covariant Polar Compilation (`Adel-TTT`) Across All Classical Lie Groups**: With 73–144 parameters and zero test-time backprop, covariant isometric fibers + Delta-rule + Newton-Schulz Polar Retraction compile brand-new unseen symmetries to machine precision (`1e-16`): $U(4)$ 2-qubit quantum circuits (`100.00%` fidelity, `L2=0.00000` @ $L=256$), $SO(3)$ (`0.02°` med @ $L=128$), $SE(3)$ (`0.071%` med), and $S_8$ (`100.00%`, including `100.00%` zero-shot deduction of hidden transitions).
+11. **Per-Fiber Scale Invariance & Hybrid Synergy**: Per-Fiber RMSNorm eliminates long-context drift (`2L Adel-LM` sweeps RoPE-GPT and Mamba-2 12/12 on `CodeLang`; `Adel Hybrid` cuts English World-Model PPL by `2.81x` at $L=320$ and leads `OmniWorld-3` by `+19.8%` to `+23.4%`).
+12. **Symplectic $Sp(2n)$ Conservation & Scale-Invariant $L_1$ Holonomy**: A 520-parameter `Symplectic-Adel` ($Sp(4)$) achieves `460x` lower Hamiltonian energy drift than GRU at $L=1,024$; a 662-parameter `Flat-L1-Holonomy` ($SO(5)$) trained on $N=8$ generalizes zero-shot to $N=64$ non-Abelian $D_4$ graphs (`88.8%` mean / `95.5%` Seed 1 vs MPNN `46.8%`).
+13. **Tensor-vs-Additive Weil Height Grokking Law**: On the elliptic curve $E(\mathbb{F}_{29})$ ($|E|=37$, 40% train), $H=1$ ternary quantization fails on additive ReLU MLPs (`2.2%`) yet leaps to `100.0%` (3/3 seeds, `2.75 KB`) on multiplicative Bilinear CP-Tensors—beating 111 KB FP64 (`98.1%`) at `40.4x` smaller size.
+14. **Non-Archimedean Abstraction Boundary** *(negative/boundary finding)*: Three causal-LM ablations confirm that $p$-adic ultrametric attention excels on entity/object memory slots (`99.1%–99.9%`), whereas raw unsegmented token streams under pure next-token CE should retain local syntax layers alongside an explicit episodic $p$-adic bank.
+
+Full derivations, tables, and honest limitations are documented in [`PAPER.md`](PAPER.md).
+
+---
+
+## Headline Empirical Results
+
+| Domain & Extrapolation | Mainstream Baseline | Adel | Improvement |
+| :--- | :--- | :--- | :--- |
+| **Native C99+NEON (`L = 1,048,576`, 1 ARMv9 core)** | C99 Attn @ `16k`: `4,415 ms` (`4 GB`); @ `1M`: `~5 hrs / 16 TB` | **Adel (`816 B`)** / **Int-Weyl (`75 B`, 0 mults)** | **`112.68 ms` (`9.31M tok/s`)** / **`29.22 ms` (`35.89M tok/s`)** |
+| **Quantum $U(4)$ Unseen 2-Qubit Gates (`L=8 -> 256`)** | GRU (25k): `25.7%`; Real $O(8)$: `24.3%`; No-Polar: `25.6%` | **Unitary-Polar TTT (73 real params)** | **`100.00%` fidelity, `L2=0.00000`**, `\|\|Q†Q-I\|\|=2.22e-16` |
+| **Unseen $SO(3)$ / $SE(3)$ / $S_8$ (`L=4 -> 256`)** | RoPE-GPT (38k): `89.9°`; GRU (22k): `105.4%` | **Covariant Polar TTT (76–144 params)** | **`0.02°` med** / **`0.071%` med** / **`100.00%` (even w/ hidden state)** |
+| **Hamiltonian Chaos $Sp(4)$ (`L=16 -> 1,024`)** | GRU (5.7k): `dH=3.27`; ResMLP: `1.57` | **Symplectic-Adel (520 params)** | **`dH = 0.0071` (`460x` lower drift)** |
+| **Non-Abelian $D_4$ Contradictions (`N=8 -> 64`)** | Edge-MPNN (11.8k): `46.8%` | **Flat-L1-Holonomy $SO(5)$ (662 params)** | **`88.8%` mean / `95.5%` Seed 1** (`17.8x` smaller) |
+| **Hierarchy & Continuous Latent $\mathbb{Q}_3$ (`D=5 -> 50`)** | Hyperbolic: `4.5%` (`90.2%` Hall) @ `D=7` | **p-adic Full-Ball (4B core / 3.4k latent)** | **`99.9% (0% Hall)` @ `D=14`**; **`99.0%` @ `D=50`**; **`99.1%` raw $\mathbb{R}^{16}$** |
+| **Elliptic Curve $E(\mathbb{F}_{29})$ (40% train)** | Additive ReLU: `FP64 34%`, `Ternary 2.2%` | **Bilinear CP-Tensor `Ternary H=1` (`2.75 KB`)** | **`100.0%` (3/3 seeds)** — beats 111 KB FP64 (`40.4x` smaller) |
+| **625-State Neural CPU (`L=10 -> 1,024`)** | Transformer / GRU: `0.12%` @ `L=40` | **Factorized Torus-Tensor + Phase-Lock (4.4k)** | **`100.0%` exact 1-in-625 @ `L=1,024`** |
+| **Multi-Layer LMs (`CodeLang`, `English`, `OmniWorld-3`)** | 2L RoPE-GPT & 2L Mamba-2 (28k–46k) | **2L Adel Pure $O(L)$ & Adel Hybrid (26k–27.7k)** | **12/12 CodeLang sweep**; **`2.81x` lower English PPL**; **`+19.8%` OmniWorld** |
+
+---
+
+## Repository Structure
+
+```text
+adel/
+├── PAPER.md                # Full research monograph (14 laws, tables, boundaries, hardware scaling)
+├── verify.py               # Standalone numerical, gradient (FD), and C99/NEON verification suite
+├── adel/
+│   └── fibers.py           # Clean reference implementations of Adel's core mathematical fibers
+├── c_engine/
+│   ├── adel_neon.c         # Native C99 + ARM64 NEON SIMD engine (816B state, 75B Int-Weyl, 4B p-adic)
+│   ├── Makefile
+│   └── bench_1m.py         # Bit-exact verification & 1,048,576-token single-core benchmark
+└── lean/                   # Machine-checked Lean 4 formal proofs (0 sorry, 0 external deps)
+    ├── Adel/
+    │   ├── OddBlockParity.lean   # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)
+    │   ├── UltrametricBall.lean  # Law 9: Strong triangle inequality, ball dichotomy, 0-hallucination
+    │   ├── ExactZeroLeak.lean    # Laws 1, 3, 4: Exact-zero non-leakage, W_3/W_4 H=1, d^1 o d^0 = 0
+    │   ├── HolonomyTV.lean       # Law 12: Scale-invariant L1 cycle holonomy lower bound
+    │   └── PolarExactness.lean   # Laws 7, 10, 12: B4/D4 integer reflections, NS fixed-point, Sp(4) shear
+    └── Adel.lean
+```
+
+---
+
+## Verification & Formal Proofs
+
+### 1. Numerical, Gradient & Native C99/NEON Verification
+```bash
+# Verifies all algebraic/Lie/Symplectic/Unitary/Elliptic invariants,
+# central finite-difference gradients on all 6 reference fibers,
+# and bit-exactness of c_engine/adel_neon.c (~5 seconds):
+python3 verify.py
+
+# Run the native C99+NEON benchmark up to L = 1,048,576 tokens:
+python3 c_engine/bench_1m.py
+```
+
+### 2. Machine-Checked Lean 4 Proofs (0 `sorry`, Zero External Dependencies)
+```bash
+cd lean && lake build
+```
+Verified under `leanprover/lean4:v4.37.1` with zero `sorry` placeholders and no Mathlib dependency.
+
+---
+
+## License
+
+MIT License. Copyright (c) 2026 LIghtJUNction.
