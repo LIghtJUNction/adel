@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
- * Bit-exact Node.js SHA-256 round-trip audit & MB/s benchmark for adel_zip.wasm
+ * Bit-exact Node.js SHA-256 round-trip audit & MB/s benchmark for ALL 3 MODES of adel_zip.wasm
+ *   - Mode 2: Adel-Hyper (R-Fiber LP2 + SWAR-64 LZ + 4-way 10-bit rANS)
+ *   - Mode 1: Adel-Fast  (Lean-RAM Match-Skip + NLMS-8 R-Fiber)
+ *   - Mode 0: Adel-Max   (10-Fiber FSM + NLMS-8 R-Fiber)
  */
 const fs = require("fs");
 const path = require("path");
@@ -20,44 +23,46 @@ async function main() {
   const w = inst.exports;
   const inPtr = w.get_in_buf_ptr();
   const outPtr = w.get_out_buf_ptr();
-  const telPtr = w.get_telemetry_ptr();
 
   const benchDir = "/root/arithmetic-tensor-lab/zip_bench";
   const files = fs.readdirSync(benchDir).sort();
-  console.log(`[ADEL-ZIP WASM] Binary=${wb.length}B (${(wb.length/1024).toFixed(2)} KB) | Imports: ${imports.length} | MaxIn: ${(w.get_max_in_bytes()/1024).toFixed(0)} KB`);
+  console.log(`[ADEL-ZIP 3-MODE WASM] Binary=${wb.length}B (${(wb.length/1024).toFixed(2)} KB) | Imports: ${imports.length} | MaxIn: ${(w.get_max_in_bytes()/1024).toFixed(0)} KB`);
 
-  let totRaw = 0, totTurbo = 0, totMax = 0, msTurbo = 0, msMax = 0;
-  for (const fn of files) {
-    const raw = fs.readFileSync(path.join(benchDir, fn));
-    const hOrig = sha256(raw);
-    totRaw += raw.length;
+  const modes = [
+    { id: 2, name: "Hyper", iters: 10 },
+    { id: 1, name: "Fast",  iters: 1 },
+    { id: 0, name: "Max",   iters: 1 },
+  ];
 
-    // Turbo
-    new Uint8Array(w.memory.buffer, inPtr, raw.length).set(raw);
-    const t0 = performance.now();
-    const szT = w.compress_buf(raw.length, 1);
-    const dtT = performance.now() - t0;
-    const cmpT = Buffer.from(new Uint8Array(w.memory.buffer, outPtr, szT));
-    new Uint8Array(w.memory.buffer, inPtr, szT).set(cmpT);
-    const decT = w.decompress_buf(szT);
-    const recT = Buffer.from(new Uint8Array(w.memory.buffer, outPtr, decT));
-    if (decT !== raw.length || sha256(recT) !== hOrig) throw new Error("Turbo mismatch on " + fn);
+  for (const m of modes) {
+    let totRaw = 0, totCmp = 0, totMsC = 0, totMsD = 0;
+    for (const fn of files) {
+      const raw = fs.readFileSync(path.join(benchDir, fn));
+      const hOrig = sha256(raw);
+      totRaw += raw.length;
 
-    // Max
-    new Uint8Array(w.memory.buffer, inPtr, raw.length).set(raw);
-    const t1 = performance.now();
-    const szM = w.compress_buf(raw.length, 0);
-    const dtM = performance.now() - t1;
-    const tel = new Float32Array(w.memory.buffer, telPtr, 16);
-    const cmpM = Buffer.from(new Uint8Array(w.memory.buffer, outPtr, szM));
-    new Uint8Array(w.memory.buffer, inPtr, szM).set(cmpM);
-    const decM = w.decompress_buf(szM);
-    const recM = Buffer.from(new Uint8Array(w.memory.buffer, outPtr, decM));
-    if (decM !== raw.length || sha256(recM) !== hOrig) throw new Error("Max mismatch on " + fn);
+      new Uint8Array(w.memory.buffer, inPtr, raw.length).set(raw);
+      let sz = w.compress_buf(raw.length, m.id); // warmup
+      const t0 = performance.now();
+      for (let it = 0; it < m.iters; it++) {
+        new Uint8Array(w.memory.buffer, inPtr, raw.length).set(raw);
+        sz = w.compress_buf(raw.length, m.id);
+      }
+      const msC = (performance.now() - t0) / m.iters;
+      const cmp = Buffer.from(new Uint8Array(w.memory.buffer, outPtr, sz));
 
-    totTurbo += szT; totMax += szM; msTurbo += dtT; msMax += dtM;
-    console.log(`  ${fn.padEnd(24)} ${String(raw.length).padStart(7)} -> Turbo ${String(szT).padStart(6)} (${(szT/raw.length*100).toFixed(1)}%, ${(raw.length/1e3/dtT).toFixed(2)} MB/s) | Max ${String(szM).padStart(6)} (${(szM/raw.length*100).toFixed(1)}%, ${(raw.length/1e3/dtM).toFixed(2)} MB/s) | R=${tel[0]} SHA256=${hOrig} OK`);
+      const t1 = performance.now();
+      let decLen = 0;
+      for (let it = 0; it < m.iters; it++) {
+        new Uint8Array(w.memory.buffer, inPtr, sz).set(cmp);
+        decLen = w.decompress_buf(sz);
+      }
+      const msD = (performance.now() - t1) / m.iters;
+      const rec = Buffer.from(new Uint8Array(w.memory.buffer, outPtr, decLen));
+      if (decLen !== raw.length || sha256(rec) !== hOrig) throw new Error(`${m.name} mismatch on ${fn}`);
+      totCmp += sz; totMsC += msC; totMsD += msD;
+    }
+    console.log(`  [${m.name.padEnd(5)}] ${totRaw} -> ${totCmp} B (${(totCmp/totRaw*100).toFixed(1)}%, ${(totRaw/totCmp).toFixed(2)}x) | Comp ${(totRaw/1e3/totMsC).toFixed(1)} MB/s | Dec ${(totRaw/1e3/totMsD).toFixed(1)} MB/s | 5/5 SHA-256 OK`);
   }
-  console.log(`  TOTAL                    ${String(totRaw).padStart(7)} -> Turbo ${String(totTurbo).padStart(6)} (${(totTurbo/totRaw*100).toFixed(1)}%, ${(totRaw/1e3/msTurbo).toFixed(2)} MB/s) | Max ${String(totMax).padStart(6)} (${(totMax/totRaw*100).toFixed(1)}%, ${(totRaw/1e3/msMax).toFixed(2)} MB/s)`);
 }
 main().catch(e => { console.error(e); process.exit(1); });

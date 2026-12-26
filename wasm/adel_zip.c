@@ -88,6 +88,23 @@ static inline void memzero_u8(uint8_t *p, size_t n) {
     for (size_t i = n64 << 3; i < n; i++) p[i] = 0;
 }
 
+static inline void memcpy_u8(uint8_t *dst, const uint8_t *src, size_t n) {
+    for (size_t i = 0; i < n; i++) dst[i] = src[i];
+}
+static inline void memset_u8(uint8_t *dst, uint8_t v, size_t n) {
+    for (size_t i = 0; i < n; i++) dst[i] = v;
+}
+static inline uint16_t ld16(const uint8_t *p) { return (uint16_t)p[0] | ((uint16_t)p[1] << 8); }
+static inline uint32_t ld32(const uint8_t *p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+static inline uint64_t ld64(const uint8_t *p) {
+    return (uint64_t)ld32(p) | ((uint64_t)ld32(p + 4) << 32);
+}
+static inline void st32(uint8_t *p, uint32_t v) {
+    p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
+}
+
 static uint8_t  in_buf[MAX_IN_BYTES];
 static uint8_t  out_buf[MAX_OUT_BYTES];
 static uint8_t  work_buf[MAX_IN_BYTES];
@@ -129,7 +146,32 @@ typedef struct {
     uint32_t match_hits;
 } AdelZipV8;
 
-static AdelZipV8 az_st;
+#define HY_HT_BITS 13
+#define HY_HT_SIZE (1u << HY_HT_BITS)
+#define HY_MAX_DIST 65535u
+#define HY_RANS_BITS 10
+#define HY_RANS_SCALE (1u << HY_RANS_BITS)
+#define HY_RANS_MASK  (HY_RANS_SCALE - 1u)
+#define HY_RANS_L     (1u << 15)
+#define HY_MAGIC      0x39495A41u /* "AZI9" */
+
+typedef struct {
+    uint32_t ht[HY_HT_SIZE];
+    uint32_t dec_lut[HY_RANS_SCALE];
+    uint8_t  tok_buf[MAX_IN_BYTES / 4 + 1024];
+    uint8_t  off_lo[MAX_IN_BYTES / 4 + 1024];
+    uint8_t  off_hi[MAX_IN_BYTES / 4 + 1024];
+    uint8_t  ext_buf[MAX_IN_BYTES / 4 + 1024];
+    uint8_t  lit_buf[MAX_IN_BYTES + 1024];
+    uint16_t tmp16[MAX_IN_BYTES + 4096];
+} HyperScratch;
+
+static union {
+    AdelZipV8 az;
+    HyperScratch hy;
+} shared_st;
+#define az_st (shared_st.az)
+#define hy_st (shared_st.hy)
 
 static void init_luts(void) {
     if (luts_ready) return;
@@ -570,14 +612,290 @@ static inline int match_len_bucket(int32_t mlen) {
     return lb;
 }
 
+/* =========================================================================
+ * Mode 2: Adel-Hyper (R-Fiber LP2 + SWAR-64 RepOff LZ + 4-Way 10-bit rANS)
+ * ========================================================================= */
+static void r_fiber_lp2_fwd(const uint8_t *in, uint8_t *out, size_t len) {
+    size_t n = len >> 1;
+    uint8_t *hi = out, *lo = out + n;
+    int32_t p1 = 0, p2 = 0;
+    for (size_t i = 0; i < n; i++) {
+        int16_t v = (int16_t)((uint16_t)in[2 * i] | ((uint16_t)in[2 * i + 1] << 8));
+        int16_t r = (int16_t)(v - (2 * p1 - p2));
+        uint16_t zz = (uint16_t)((r << 1) ^ (r >> 15));
+        hi[i] = (uint8_t)(zz >> 8); lo[i] = (uint8_t)(zz & 0xFF);
+        p2 = p1; p1 = v;
+    }
+}
+static void r_fiber_lp2_inv(const uint8_t *in, uint8_t *out, size_t len) {
+    size_t n = len >> 1;
+    const uint8_t *hi = in, *lo = in + n;
+    int32_t p1 = 0, p2 = 0;
+    for (size_t i = 0; i < n; i++) {
+        uint16_t zz = ((uint16_t)hi[i] << 8) | (uint16_t)lo[i];
+        int16_t r = (int16_t)((zz >> 1) ^ -(int16_t)(zz & 1));
+        int16_t v = (int16_t)((2 * p1 - p2) + r);
+        out[2 * i] = (uint8_t)((uint16_t)v & 0xFF); out[2 * i + 1] = (uint8_t)((uint16_t)v >> 8);
+        p2 = p1; p1 = v;
+    }
+}
+
+typedef struct { uint16_t start, freq; uint32_t x_max, rcp_freq, rcp_shift; } HyRansSym;
+
+static inline void hy_prep_enc(HyRansSym *e, uint16_t start, uint16_t freq) {
+    e->start = start; e->freq = freq;
+    e->x_max = ((HY_RANS_L >> HY_RANS_BITS) << 16) * (uint32_t)freq;
+    if (freq == 1) { e->rcp_freq = 0; e->rcp_shift = 0; }
+    else if ((freq & (freq - 1)) == 0) {
+        uint32_t tz = (uint32_t)__builtin_ctz((uint32_t)freq);
+        e->rcp_freq = 0x80000000u; e->rcp_shift = tz - 1u;
+    } else {
+        uint32_t sh = 31u - (uint32_t)__builtin_clz((uint32_t)freq);
+        e->rcp_freq = (uint32_t)(((1ULL << (32 + sh)) + (uint64_t)freq - 1ULL) / (uint64_t)freq);
+        e->rcp_shift = sh;
+    }
+}
+static inline uint32_t hy_put16(uint32_t x, uint16_t **pptr, const HyRansSym *e) {
+    if (x >= e->x_max) { uint16_t *p = *pptr; *--p = (uint16_t)(x & 0xFFFFu); x >>= 16; *pptr = p; }
+    uint32_t q = (e->freq == 1) ? x : (uint32_t)(((uint64_t)x * (uint64_t)e->rcp_freq) >> (32 + e->rcp_shift));
+    return (q << HY_RANS_BITS) + (uint32_t)e->start + (x - q * (uint32_t)e->freq);
+}
+
+static size_t hy_rans_enc(const uint8_t *src, size_t len, uint8_t *dst, uint16_t *tmp16) {
+    if (len < 64) { dst[0] = 0; if (len) memcpy_u8(dst + 1, src, len); return 1 + len; }
+    uint32_t hist[256];
+    for (int k = 0; k < 256; k++) hist[k] = 0;
+    for (size_t i = 0; i < len; i++) hist[src[i]]++;
+
+    uint16_t freqs[256];
+    int n_sym = 0, max_sym = 0;
+    uint32_t sum = 0, max_c = 0;
+    for (int i = 0; i < 256; i++) {
+        if (!hist[i]) { freqs[i] = 0; continue; }
+        n_sym++;
+        if (hist[i] > max_c) { max_c = hist[i]; max_sym = i; }
+        uint32_t f = (uint32_t)(((uint64_t)hist[i] * HY_RANS_SCALE + (len >> 1)) / len);
+        if (!f) f = 1;
+        freqs[i] = (uint16_t)f; sum += f;
+    }
+    if (n_sym <= 1) { dst[0] = 2; dst[1] = src[0]; return 2; }
+    while (sum > HY_RANS_SCALE) {
+        int best = max_sym;
+        if (freqs[best] <= 1) for (int i = 0; i < 256; i++) if (freqs[i] > 1) { best = i; break; }
+        uint32_t cut = sum - HY_RANS_SCALE;
+        if (cut >= (uint32_t)freqs[best] - 1) cut = (uint32_t)freqs[best] - 1;
+        freqs[best] -= (uint16_t)cut; sum -= cut;
+        if (sum > HY_RANS_SCALE) {
+            max_c = 0; for (int i = 0; i < 256; i++) if (freqs[i] > max_c) { max_c = freqs[i]; max_sym = i; }
+        }
+    }
+    if (sum < HY_RANS_SCALE) freqs[max_sym] += (uint16_t)(HY_RANS_SCALE - sum);
+
+    HyRansSym esym[256];
+    uint16_t cum = 0;
+    for (int k = 0; k < 256; k++) if (freqs[k]) { hy_prep_enc(&esym[k], cum, freqs[k]); cum += freqs[k]; }
+
+    size_t tmp_n16 = (len >> 1) + (len >> 3) + 256;
+    uint16_t *ptr = tmp16 + tmp_n16;
+    uint32_t r0 = HY_RANS_L, r1 = HY_RANS_L, r2 = HY_RANS_L, r3 = HY_RANS_L;
+    size_t rem = len & 3, pos = len;
+    if (rem == 3) { r2 = hy_put16(r2, &ptr, &esym[src[--pos]]); rem--; }
+    if (rem == 2) { r1 = hy_put16(r1, &ptr, &esym[src[--pos]]); rem--; }
+    if (rem == 1) { r0 = hy_put16(r0, &ptr, &esym[src[--pos]]); }
+    while (pos >= 4) {
+        pos -= 4;
+        r3 = hy_put16(r3, &ptr, &esym[src[pos + 3]]);
+        r2 = hy_put16(r2, &ptr, &esym[src[pos + 2]]);
+        r1 = hy_put16(r1, &ptr, &esym[src[pos + 1]]);
+        r0 = hy_put16(r0, &ptr, &esym[src[pos + 0]]);
+    }
+    size_t sbytes = (size_t)((tmp16 + tmp_n16) - ptr) * 2;
+    if (1 + 2 + (size_t)n_sym * 3 + 20 + sbytes >= len) {
+        dst[0] = 0; memcpy_u8(dst + 1, src, len); return 1 + len;
+    }
+    size_t off = 0;
+    dst[off++] = 1; dst[off++] = (uint8_t)(n_sym & 0xFF);
+    for (int k = 0; k < 256; k++) {
+        if (freqs[k]) {
+            dst[off++] = (uint8_t)k;
+            if (freqs[k] < 128) dst[off++] = (uint8_t)freqs[k];
+            else { dst[off++] = (uint8_t)(0x80u | (freqs[k] >> 8)); dst[off++] = (uint8_t)(freqs[k] & 0xFFu); }
+        }
+    }
+    st32(dst + off, r0); off += 4; st32(dst + off, r1); off += 4;
+    st32(dst + off, r2); off += 4; st32(dst + off, r3); off += 4;
+    st32(dst + off, (uint32_t)sbytes); off += 4;
+    memcpy_u8(dst + off, (const uint8_t *)ptr, sbytes); off += sbytes;
+    return off;
+}
+
+static size_t hy_rans_dec(const uint8_t *src, size_t src_len, uint8_t *dst, size_t out_len, uint32_t lut[HY_RANS_SCALE]) {
+    if (src_len < 1) return 0;
+    uint8_t flag = src[0];
+    if (flag == 0) { if (out_len) memcpy_u8(dst, src + 1, out_len); return 1 + out_len; }
+    if (flag == 2) { memset_u8(dst, src[1], out_len); return 2; }
+    size_t off = 1;
+    int n_sym = src[off++]; if (n_sym == 0) n_sym = 256;
+    uint32_t cum = 0;
+    for (int i = 0; i < n_sym; i++) {
+        uint32_t sym = src[off++];
+        uint32_t f = src[off++];
+        if (f & 0x80u) f = ((f & 0x7Fu) << 8) | src[off++];
+        uint32_t base = sym | (f << 8);
+        for (uint32_t b = 0; b < f; b++) lut[cum + b] = base | (b << 19);
+        cum += f;
+    }
+    uint32_t r0 = ld32(src + off); off += 4; uint32_t r1 = ld32(src + off); off += 4;
+    uint32_t r2 = ld32(src + off); off += 4; uint32_t r3 = ld32(src + off); off += 4;
+    uint32_t sbytes = ld32(src + off); off += 4;
+    const uint8_t *ptr = src + off;
+    size_t i = 0;
+    for (; i + 3 < out_len; i += 4) {
+        uint32_t e0 = lut[r0 & HY_RANS_MASK], e1 = lut[r1 & HY_RANS_MASK];
+        uint32_t e2 = lut[r2 & HY_RANS_MASK], e3 = lut[r3 & HY_RANS_MASK];
+        dst[i + 0] = (uint8_t)e0; dst[i + 1] = (uint8_t)e1;
+        dst[i + 2] = (uint8_t)e2; dst[i + 3] = (uint8_t)e3;
+        r0 = ((e0 >> 8) & 2047u) * (r0 >> HY_RANS_BITS) + (e0 >> 19);
+        r1 = ((e1 >> 8) & 2047u) * (r1 >> HY_RANS_BITS) + (e1 >> 19);
+        r2 = ((e2 >> 8) & 2047u) * (r2 >> HY_RANS_BITS) + (e2 >> 19);
+        r3 = ((e3 >> 8) & 2047u) * (r3 >> HY_RANS_BITS) + (e3 >> 19);
+        if (r0 < HY_RANS_L) { r0 = (r0 << 16) | ld16(ptr); ptr += 2; }
+        if (r1 < HY_RANS_L) { r1 = (r1 << 16) | ld16(ptr); ptr += 2; }
+        if (r2 < HY_RANS_L) { r2 = (r2 << 16) | ld16(ptr); ptr += 2; }
+        if (r3 < HY_RANS_L) { r3 = (r3 << 16) | ld16(ptr); ptr += 2; }
+    }
+    size_t rem = out_len - i;
+    if (rem >= 1) dst[i++] = (uint8_t)lut[r0 & HY_RANS_MASK];
+    if (rem >= 2) dst[i++] = (uint8_t)lut[r1 & HY_RANS_MASK];
+    if (rem >= 3) dst[i++] = (uint8_t)lut[r2 & HY_RANS_MASK];
+    return off + sbytes;
+}
+
+static inline uint32_t hy_hash4(uint32_t v) { return (v * 2654435761u) >> (32 - HY_HT_BITS); }
+
+static int32_t hyper_compress_buf(size_t len) {
+    if (len == 0) {
+        st32(out_buf, HY_MAGIC); st32(out_buf + 4, 0); out_buf[8] = 0;
+        telemetry[0] = 0; telemetry[1] = 0; telemetry[2] = 0; telemetry[3] = 9; telemetry[14] = 1; chunk_bpb[0] = 0;
+        return 9;
+    }
+    int r_mode = detect_r_fiber_16bit(in_buf, len);
+    const uint8_t *src = in_buf;
+    if (r_mode == 1) { r_fiber_lp2_fwd(in_buf, work_buf, len); src = work_buf; }
+
+    for (uint32_t i = 0; i < HY_HT_SIZE; i++) hy_st.ht[i] = 0xFFFFFFFFu;
+    uint8_t *tok_p = hy_st.tok_buf, *lit_p = hy_st.lit_buf, *olo_p = hy_st.off_lo, *ohi_p = hy_st.off_hi, *ext_p = hy_st.ext_buf;
+    const uint8_t *ip = src, *anchor = src, *iend = src + len;
+    const uint8_t *mlimit = (len > 12) ? (iend - 12) : src;
+    const uint8_t *match_limit = (len > 5) ? (iend - 5) : src;
+    if (len >= 16) { hy_st.ht[hy_hash4(ld32(ip))] = 0; ip++; }
+
+    uint32_t last_dist = 0, step_acc = 1u << 7, m_hits = 0;
+    while (ip < mlimit) {
+        uint32_t v4 = ld32(ip), cur_off = (uint32_t)(ip - src), h = hy_hash4(v4);
+        uint32_t ref_off = hy_st.ht[h];
+        hy_st.ht[h] = cur_off;
+
+        if (last_dist > 0 && cur_off >= last_dist && ld32(ip - last_dist) == v4) {
+            ref_off = cur_off - last_dist;
+        } else if (ref_off == 0xFFFFFFFFu || cur_off - ref_off > HY_MAX_DIST || ld32(src + ref_off) != v4) {
+            ip += (step_acc >> 7); step_acc += 2; continue;
+        }
+        step_acc = 1u << 7;
+        const uint8_t *ref = src + ref_off;
+        while (ip > anchor && ref > src && ip[-1] == ref[-1]) { ip--; ref--; }
+        const uint8_t *m_start = ip;
+        uint32_t dist = (uint32_t)(m_start - ref);
+        last_dist = dist;
+
+        ip += 4; ref += 4;
+        while (ip + 8 <= match_limit) {
+            uint64_t diff = ld64(ip) ^ ld64(ref);
+            if (diff) { ip += (uint32_t)(__builtin_ctzll(diff) >> 3); goto hy_mdone; }
+            ip += 8; ref += 8;
+        }
+        while (ip < match_limit && *ip == *ref) { ip++; ref++; }
+        hy_mdone: ;
+
+        size_t lit_len = (size_t)(m_start - anchor), m_len = (size_t)(ip - m_start) - 4;
+        m_hits += (uint32_t)(m_len + 4);
+        if (lit_len) { memcpy_u8(lit_p, anchor, lit_len); lit_p += lit_len; }
+        *tok_p++ = (uint8_t)(((lit_len >= 15 ? 15 : lit_len) << 4) | (m_len >= 15 ? 15 : m_len));
+        if (lit_len >= 15) { size_t rem = lit_len - 15; while (rem >= 255) { *ext_p++ = 255; rem -= 255; } *ext_p++ = (uint8_t)rem; }
+        if (m_len   >= 15) { size_t rem = m_len   - 15; while (rem >= 255) { *ext_p++ = 255; rem -= 255; } *ext_p++ = (uint8_t)rem; }
+        *olo_p++ = (uint8_t)(dist & 0xFFu); *ohi_p++ = (uint8_t)(dist >> 8);
+        anchor = ip;
+        if (ip < mlimit) hy_st.ht[hy_hash4(ld32(ip - 2))] = (uint32_t)((ip - 2) - src);
+    }
+    size_t last_lit = (size_t)(iend - anchor);
+    if (last_lit) { memcpy_u8(lit_p, anchor, last_lit); lit_p += last_lit; }
+
+    size_t n_tok = (size_t)(tok_p - hy_st.tok_buf), n_lit = (size_t)(lit_p - hy_st.lit_buf), n_ext = (size_t)(ext_p - hy_st.ext_buf);
+    size_t pos = 0;
+    st32(out_buf + pos, HY_MAGIC); pos += 4;
+    st32(out_buf + pos, (uint32_t)len); pos += 4;
+    out_buf[pos++] = (uint8_t)(r_mode ? 2 : 0);
+    st32(out_buf + pos, (uint32_t)n_tok); pos += 4;
+    st32(out_buf + pos, (uint32_t)n_lit); pos += 4;
+    st32(out_buf + pos, (uint32_t)n_ext); pos += 4;
+    st32(out_buf + pos, (uint32_t)last_lit); pos += 4;
+    pos += hy_rans_enc(hy_st.tok_buf, n_tok, out_buf + pos, hy_st.tmp16);
+    pos += hy_rans_enc(hy_st.lit_buf, n_lit, out_buf + pos, hy_st.tmp16);
+    if (n_tok) { memcpy_u8(out_buf + pos, hy_st.off_lo, n_tok); pos += n_tok; }
+    pos += hy_rans_enc(hy_st.off_hi,  n_tok, out_buf + pos, hy_st.tmp16);
+    pos += hy_rans_enc(hy_st.ext_buf, n_ext, out_buf + pos, hy_st.tmp16);
+
+    float avg_bpb = (float)pos * 8.0f / (float)len;
+    for (int k = 0; k < 32; k++) chunk_bpb[k] = avg_bpb;
+    telemetry[0] = (float)r_mode; telemetry[1] = (float)m_hits; telemetry[2] = (float)len; telemetry[3] = (float)pos;
+    for (int k = 0; k < N_FIBERS; k++) telemetry[4 + k] = (k == 9) ? 1.0f : (k == 0 ? 0.35f : 0.0f);
+    telemetry[14] = 32.0f;
+    return (int32_t)pos;
+}
+
+static int32_t hyper_decompress_buf(size_t in_len) {
+    if (in_len < 9 || ld32(in_buf) != HY_MAGIC) return -2;
+    size_t orig_len = ld32(in_buf + 4);
+    int r_mode = (in_buf[8] & 2) ? 1 : 0;
+    if (orig_len == 0) return 0;
+    if (in_len < 25 || orig_len > MAX_IN_BYTES) return -3;
+    size_t n_tok = ld32(in_buf + 9), n_lit = ld32(in_buf + 13), n_ext = ld32(in_buf + 17), last_lit = ld32(in_buf + 21);
+    size_t pos = 25;
+    pos += hy_rans_dec(in_buf + pos, in_len - pos, hy_st.tok_buf, n_tok, hy_st.dec_lut);
+    pos += hy_rans_dec(in_buf + pos, in_len - pos, hy_st.lit_buf, n_lit, hy_st.dec_lut);
+    if (n_tok) { memcpy_u8(hy_st.off_lo, in_buf + pos, n_tok); pos += n_tok; }
+    pos += hy_rans_dec(in_buf + pos, in_len - pos, hy_st.off_hi,  n_tok, hy_st.dec_lut);
+    pos += hy_rans_dec(in_buf + pos, in_len - pos, hy_st.ext_buf, n_ext, hy_st.dec_lut);
+
+    uint8_t *dst_base = (r_mode == 1) ? work_buf : out_buf;
+    uint8_t *op = dst_base;
+    const uint8_t *lit_p = hy_st.lit_buf, *ext_p = hy_st.ext_buf;
+    for (size_t i = 0; i < n_tok; i++) {
+        uint8_t tok = hy_st.tok_buf[i];
+        size_t lit_len = tok >> 4, m_len = (tok & 15u) + 4;
+        if (lit_len == 15) { uint8_t b; do { b = *ext_p++; lit_len += b; } while (b == 255); }
+        if (m_len   == 19) { uint8_t b; do { b = *ext_p++; m_len   += b; } while (b == 255); }
+        if (lit_len) { memcpy_u8(op, lit_p, lit_len); op += lit_len; lit_p += lit_len; }
+        uint32_t dist = (uint32_t)hy_st.off_lo[i] | ((uint32_t)hy_st.off_hi[i] << 8);
+        const uint8_t *ref = op - dist;
+        for (size_t k = 0; k < m_len; k++) op[k] = ref[k];
+        op += m_len;
+    }
+    if (last_lit) memcpy_u8(op, lit_p, last_lit);
+    if (r_mode == 1) r_fiber_lp2_inv(dst_base, out_buf, orig_len);
+    return (int32_t)orig_len;
+}
+
 WASM_EXPORT uint8_t *get_in_buf_ptr(void)    { return in_buf; }
 WASM_EXPORT uint8_t *get_out_buf_ptr(void)   { return out_buf; }
 WASM_EXPORT int32_t  get_max_in_bytes(void)  { return MAX_IN_BYTES; }
 WASM_EXPORT float   *get_chunk_bpb_ptr(void) { return chunk_bpb; }
 WASM_EXPORT float   *get_telemetry_ptr(void) { return telemetry; }
 
-WASM_EXPORT int32_t compress_buf(int32_t in_len, int32_t fast_mode) {
+WASM_EXPORT int32_t compress_buf(int32_t in_len, int32_t mode) {
     if (in_len < 0 || in_len > MAX_IN_BYTES) return -1;
+    if (mode == 2) return hyper_compress_buf((size_t)in_len);
+    int32_t fast_mode = (mode == 1) ? 1 : 0;
     size_t len = (size_t)in_len;
     int r_mode = detect_r_fiber_16bit(in_buf, len);
     const uint8_t *work = in_buf;
@@ -694,7 +1012,9 @@ WASM_EXPORT int32_t compress_buf(int32_t in_len, int32_t fast_mode) {
 }
 
 WASM_EXPORT int32_t decompress_buf(int32_t in_len) {
-    if (in_len < 14 || in_len > MAX_OUT_BYTES) return -1;
+    if (in_len < 9 || in_len > MAX_OUT_BYTES) return -1;
+    if (ld32(in_buf) == HY_MAGIC) return hyper_decompress_buf((size_t)in_len);
+    if (in_len < 14) return -1;
     if (in_buf[0] != MAGIC_0 || in_buf[1] != MAGIC_1 || in_buf[2] != MAGIC_2 || in_buf[3] != MAGIC_3) return -2;
     size_t orig_len = (size_t)in_buf[4] | ((size_t)in_buf[5] << 8) | ((size_t)in_buf[6] << 16) | ((size_t)in_buf[7] << 24);
     if (orig_len > MAX_IN_BYTES) return -3;

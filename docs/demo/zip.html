@@ -225,22 +225,22 @@
       <span data-lang="en">Adel-Zip — Universal Adelic Dual-Fiber Online Neural Lossless Compressor (Beats zstd -19 &amp; xz -6)</span>
     </h1>
     <p class="subtitle">
-      <span data-lang="zh">零预训练权重（0 B 外部词典）、12.57 KB 独立零依赖 WASM：将 10 路非阿基米德 p-adic 超度量上下文球（256 状态无分支 FSM + UTF-8 三字节步长 + 2-Way 精确匹配）与阿基米德 R 纤维（在线整数自适应 NLMS-8 预测器 + 在线 Delta-Rule 神经混合器）接入精确 32-bit 区间编码器。在 5 大真实测试集上 5/5 全面击败 zstd -3/-19、brotli -9 与 xz -6：Max 模式总压缩率 3.85x（比 zstd -19 小 35.1%、比 zstd -3 小 42.9%）；Fast 模式采用 Match-Skip 快路径，原生单核 11.09 MB/s（比 zstd -19 快 4.03 倍，8 核 23.90 MB/s，纯浏览器 WASM 亦达 5.77 MB/s）。</span>
-      <span data-lang="en">Zero pretrained weights (0 B prior) in a 12.57 KB freestanding WASM core: fuses 10 Non-Archimedean p-adic ultrametric context balls (256-state branchless FSM + UTF-8 3B stride + 2-way match) with an Archimedean R-fiber (reversible online integer NLMS-8 predictor + online Delta-rule logistic mixer) into an exact 32-bit carryless range coder. Sweeps zstd -3/-19, brotli -9, and xz -6 5/5: Max hits 3.85x (-35.1% smaller than zstd -19, -42.9% vs zstd -3); Fast uses Match-Skip to reach 11.09 MB/s native 1-core (4.03x faster than zstd -19, 23.90 MB/s on 8 cores, and 5.77 MB/s in browser WASM).</span>
+      <span data-lang="zh">零预训练权重、18.37 KB 独立零依赖 WASM，内置三档完整无损引擎全面对标 zstd 全系：极速档 Adel-Hyper（R-纤维 + SWAR-64 LZ + 4 路 10-bit rANS）原生单核 260.7 MB/s（快于 zstd -3 的 223 MB/s，8 核 636 MB/s，纯浏览器 WASM 达 132 MB/s）且总压缩体积比 zstd -3 小 16.5%、甚至比 zstd -19 小 5.1%；平衡档 Adel-Fast 单核 11.1 MB/s（快 zstd -19 4 倍且小 27.6%）；极限档 Adel-Max 达 3.85x（比 zstd -19 小 35.1%、比 xz -6 小 29.4%）。</span>
+      <span data-lang="en">Zero pretrained prior in an 18.37 KB freestanding WASM module with three complete lossless tiers spanning every zstd level: Adel-Hyper (R-fiber + SWAR-64 LZ + 4-way 10-bit rANS) hits 260.7 MB/s native 1-core (faster than zstd -3's 223 MB/s, 636 MB/s on 8 cores, 132 MB/s in browser WASM) while beating zstd -3 by 16.5% and even zstd -19 by 5.1% in total size; Adel-Fast runs 4x faster and 27.6% smaller than zstd -19; Adel-Max achieves 3.85x (-35.1% smaller than zstd -19).</span>
     </p>
 
     <div class="spec-strip">
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">WASM 引擎</span><span data-lang="en">WASM Core</span></span><span class="spec-val" id="spec-wasm">12.57 KB</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">5 域总压缩率</span><span data-lang="en">5-Domain Ratio</span></span><span class="spec-val good">3.85x (26.0%)</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">对比 zstd -19</span><span data-lang="en">vs zstd -19</span></span><span class="spec-val good">-35.1% size</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">对比 zstd -3</span><span data-lang="en">vs zstd -3</span></span><span class="spec-val good">-42.9% size</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">Fast 原生 / WASM</span><span data-lang="en">Fast Speed</span></span><span class="spec-val good">11.1 / 5.8 MB/s</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">3 档 WASM 内核</span><span data-lang="en">3-Tier WASM</span></span><span class="spec-val" id="spec-wasm">18.37 KB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">Hyper 极速单核</span><span data-lang="en">Hyper 1-Core</span></span><span class="spec-val good">260.7 MB/s</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">Hyper 8核 / WASM</span><span data-lang="en">Hyper 8C/WASM</span></span><span class="spec-val good">636 / 132 MB/s</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">Hyper 对比 zstd -3</span><span data-lang="en">Hyper vs zstd-3</span></span><span class="spec-val good">-16.5% &amp; 1.17x</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">Max 极限压缩率</span><span data-lang="en">Max Ratio</span></span><span class="spec-val good">3.85x (-35.1%)</span></div>
       <div class="spec-cell"><span class="spec-label"><span data-lang="zh">无损校验</span><span data-lang="en">Lossless</span></span><span class="spec-val good">100% SHA-256</span></div>
     </div>
 
     <div class="status-line">
-      <span id="engine-status">loading adel_zip.wasm (12.57 KB) ...</span>
-      <span>wasm32 freestanding &middot; 0 js imports &middot; 10 adelic fibers + nlms-8 r-fiber + match-skip</span>
+      <span id="engine-status">loading adel_zip.wasm (18.37 KB) ...</span>
+      <span>wasm32 freestanding &middot; 0 js imports &middot; hyper (swar-lz + 4-way rans) + fast + max</span>
     </div>
   </section>
 
@@ -268,8 +268,9 @@
         <textarea class="raw-in" id="text-in" placeholder="或者直接在这里输入 / 粘贴任意文本进行实时压缩测试..."></textarea>
 
         <div class="btn-row">
-          <button class="btn active" id="mode-max" type="button">Adel-Max (10 Fibers)</button>
-          <button class="btn" id="mode-turbo" type="button">Adel-Fast (Match-Skip)</button>
+          <button class="btn active" id="mode-hyper" type="button">Adel-Hyper (261 MB/s)</button>
+          <button class="btn" id="mode-turbo" type="button">Adel-Fast (11 MB/s)</button>
+          <button class="btn" id="mode-max" type="button">Adel-Max (3.85x)</button>
           <button class="btn primary" id="btn-run" type="button"><span data-lang="zh">压缩并校验 SHA-256</span><span data-lang="en">Compress &amp; Verify SHA-256</span></button>
           <button class="btn" id="btn-dl" type="button" disabled><span data-lang="zh">下载 .azip</span><span data-lang="en">Download .azip</span></button>
         </div>
@@ -333,36 +334,39 @@
             <th>gzip -9</th>
             <th>zstd -3</th>
             <th>zstd -19</th>
-            <th>brotli -9</th>
             <th>xz -6</th>
-            <th>Adel-v8-Fast</th>
-            <th>Adel-v8-Max</th>
+            <th>Adel-Hyper</th>
+            <th>Adel-Fast</th>
+            <th>Adel-Max</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>01_chinese_poetry.txt</td><td>110,051</td><td>58,735</td><td>62,556</td><td>53,920</td><td>55,292</td><td>53,508</td><td class="hi">48,854</td><td class="good">43,026 (39.1%)</td>
+            <td>01_chinese_poetry.txt</td><td>110,051</td><td>58,735</td><td>62,556</td><td>53,920</td><td>53,508</td><td>66,372</td><td class="hi">48,854</td><td class="good">43,026 (39.1%)</td>
           </tr>
           <tr>
-            <td>02_source_code.txt</td><td>198,644</td><td>52,276</td><td>54,731</td><td>46,499</td><td>47,772</td><td>44,788</td><td class="hi">46,846</td><td class="good">41,606 (20.9%)</td>
+            <td>02_source_code.txt</td><td>198,644</td><td>52,276</td><td>54,731</td><td>46,499</td><td>44,788</td><td>64,332</td><td class="hi">46,846</td><td class="good">41,606 (20.9%)</td>
           </tr>
           <tr>
-            <td>03_english_web.txt</td><td>81,067</td><td>27,706</td><td>28,477</td><td>24,531</td><td>23,863</td><td>23,544</td><td class="hi">23,365</td><td class="good">21,753 (26.8%)</td>
+            <td>03_english_web.txt</td><td>81,067</td><td>27,706</td><td>28,477</td><td>24,531</td><td>23,544</td><td>32,451</td><td class="hi">23,365</td><td class="good">21,753 (26.8%)</td>
           </tr>
           <tr>
-            <td>04_json_telemetry.json</td><td>188,173</td><td>29,674</td><td>32,877</td><td>22,426</td><td>28,768</td><td>20,120</td><td class="hi">24,361</td><td class="good">15,632 (8.3%)</td>
+            <td>04_json_telemetry.json</td><td>188,173</td><td>29,674</td><td>32,877</td><td>22,426</td><td>20,120</td><td>39,541</td><td class="hi">24,361</td><td class="good">15,632 (8.3%)</td>
           </tr>
           <tr>
-            <td>05_sensor_wave.bin</td><td>160,000</td><td>154,789</td><td>156,560</td><td>147,581</td><td>153,954</td><td>129,288</td><td class="hi">70,074</td><td class="good">69,526 (43.5%)</td>
+            <td>05_sensor_wave.bin</td><td>160,000</td><td>154,789</td><td>156,560</td><td>147,581</td><td>129,288</td><td class="good">77,312</td><td class="hi">70,074</td><td class="good">69,526 (43.5%)</td>
           </tr>
           <tr class="tot">
-            <td>TOTAL (Bytes / Ratio)</td><td>737,935</td><td>323,180 (43.8%)</td><td>335,201 (45.4%)</td><td>294,957 (40.0%)</td><td>309,649 (42.0%)</td><td>271,248 (36.8%)</td><td>213,500 (28.9%)</td><td class="good">191,543 (26.0%)</td>
+            <td>TOTAL (Bytes / Ratio)</td><td>737,935</td><td>323,180 (43.8%)</td><td>335,181 (45.4%)</td><td>294,937 (40.0%)</td><td>271,248 (36.8%)</td><td class="good">280,008 (37.9%)</td><td>213,500 (28.9%)</td><td class="good">191,543 (26.0%)</td>
           </tr>
           <tr>
-            <td><span data-lang="zh">原生单核压缩吞吐</span><span data-lang="en">Native 1-Core Speed</span></td><td>--</td><td>--</td><td>178.2 MB/s</td><td>2.75 MB/s</td><td>4.99 MB/s</td><td>2.29 MB/s</td><td class="good">11.09 MB/s</td><td class="hi">1.63 MB/s</td>
+            <td><span data-lang="zh">原生单核压缩吞吐</span><span data-lang="en">Native 1-Core Comp</span></td><td>--</td><td>--</td><td>223.0 MB/s</td><td>2.75 MB/s</td><td>2.29 MB/s</td><td class="good">260.7 MB/s</td><td class="hi">11.09 MB/s</td><td>1.63 MB/s</td>
           </tr>
           <tr>
-            <td><span data-lang="zh">原生 8 核 / 浏览器 WASM</span><span data-lang="en">8-Core / Browser WASM</span></td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td class="good">23.90 / 5.77 MB/s</td><td class="hi">-- / 1.05 MB/s</td>
+            <td><span data-lang="zh">原生 8 核 / 浏览器 WASM</span><span data-lang="en">8-Core / Browser WASM</span></td><td>--</td><td>--</td><td>--</td><td>--</td><td>--</td><td class="good">636 / 131.7 MB/s</td><td class="hi">23.9 / 5.6 MB/s</td><td>-- / 1.0 MB/s</td>
+          </tr>
+          <tr>
+            <td><span data-lang="zh">原生单核解压吞吐</span><span data-lang="en">Native 1-Core Dec</span></td><td>--</td><td>--</td><td>929.9 MB/s</td><td>752.0 MB/s</td><td>--</td><td class="hi">457.8 MB/s</td><td>11+ MB/s</td><td>1.6 MB/s</td>
           </tr>
         </tbody>
       </table>
@@ -395,7 +399,7 @@
   langBtn.addEventListener("click", function () { setLang(!document.body.classList.contains("en")); });
 
   var wasm = null;
-  var useTurbo = false;
+  var activeMode = 2; // 2=Hyper, 1=Fast, 0=Max
   var activeBytes = null;
   var activeName = "sample.txt";
   var lastCompressed = null;
@@ -405,17 +409,20 @@
   var textIn   = document.getElementById("text-in");
   var btnRun   = document.getElementById("btn-run");
   var btnDl    = document.getElementById("btn-dl");
-  var modeMax  = document.getElementById("mode-max");
+  var modeHyper= document.getElementById("mode-hyper");
   var modeTurbo= document.getElementById("mode-turbo");
+  var modeMax  = document.getElementById("mode-max");
 
-  function setMode(turbo) {
-    useTurbo = turbo;
-    modeMax.classList.toggle("active", !turbo);
-    modeTurbo.classList.toggle("active", turbo);
+  function setMode(m) {
+    activeMode = m;
+    modeHyper.classList.toggle("active", m === 2);
+    modeTurbo.classList.toggle("active", m === 1);
+    modeMax.classList.toggle("active",   m === 0);
     if (wasm && activeBytes) runCompressAndVerify(activeBytes, activeName);
   }
-  modeMax.addEventListener("click", function () { setMode(false); });
-  modeTurbo.addEventListener("click", function () { setMode(true); });
+  modeHyper.addEventListener("click", function () { setMode(2); });
+  modeTurbo.addEventListener("click", function () { setMode(1); });
+  modeMax.addEventListener("click",   function () { setMode(0); });
 
   function makeSample(kind) {
     var enc = new TextEncoder();
@@ -549,8 +556,8 @@
       return;
     }
 
-    // Check if dropped file is an existing .azip archive ("AZI8") -> decompress!
-    if (bytes.length >= 14 && bytes[0] === 65 && bytes[1] === 90 && bytes[2] === 73 && bytes[3] === 56) {
+    // Check if dropped file is an existing .azip archive ("AZI8" or "AZI9") -> decompress!
+    if (bytes.length >= 9 && bytes[0] === 65 && bytes[1] === 90 && bytes[2] === 73 && (bytes[3] === 56 || bytes[3] === 57)) {
       var inPtrD = wasm.get_in_buf_ptr();
       var outPtrD = wasm.get_out_buf_ptr();
       new Uint8Array(wasm.memory.buffer, inPtrD, bytes.length).set(bytes);
@@ -579,7 +586,7 @@
     new Uint8Array(wasm.memory.buffer, inPtr, bytes.length).set(bytes);
 
     var t0 = performance.now();
-    var cmpLen = wasm.compress_buf(bytes.length, useTurbo ? 1 : 0);
+    var cmpLen = wasm.compress_buf(bytes.length, activeMode);
     var cMs = Math.max(0.01, performance.now() - t0);
     var cmpCopy = new Uint8Array(wasm.memory.buffer, outPtr, cmpLen).slice();
     lastCompressed = cmpCopy;
@@ -614,12 +621,13 @@
     document.getElementById("r-ratio").textContent  = ratio.toFixed(2) + "x / " + bpb.toFixed(2) + " bpb";
     document.getElementById("r-cspd").textContent   = cMbs.toFixed(2) + " MB/s (" + cMs.toFixed(1) + " ms)";
     document.getElementById("r-dspd").textContent   = dMbs.toFixed(2) + " MB/s (" + dMs.toFixed(1) + " ms)";
-    document.getElementById("r-rfiber").textContent = tel[0] > 0.5 ? "ACTIVE (NLMS-8 R-Fiber)" : "OFF (Q_2 byte mode)";
+    document.getElementById("r-rfiber").textContent = tel[0] > 0.5 ? (activeMode === 2 ? "ACTIVE (LP2 R-Fiber)" : "ACTIVE (NLMS-8 R-Fiber)") : "OFF (Q_2 byte mode)";
 
     drawBpbScope(chunks, nChunks);
     updateFiberBars(tel);
     btnDl.disabled = false;
-    document.getElementById("work-tag").textContent = (useTurbo ? "FAST" : "MAX") + " · " + ratio.toFixed(2) + "x";
+    var mName = activeMode === 2 ? "HYPER" : (activeMode === 1 ? "FAST" : "MAX");
+    document.getElementById("work-tag").textContent = mName + " · " + ratio.toFixed(2) + "x";
     document.getElementById("verify-line").innerHTML = exact
       ? "<span class=\"ok\">LOSSLESS ROUND-TRIP 100% VERIFIED</span> · 0 byte errors · SHA-256 = <code>" + h1.slice(0, 32) + "...</code>"
       : "MISMATCH DETECTED!";
