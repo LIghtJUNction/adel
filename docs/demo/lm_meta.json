@@ -1,0 +1,34 @@
+{
+  "architecture": "Adel-Shi (3L 1.58-bit Wold + SO(5)^20 + Bilinear FFN)",
+  "vocab_size": 2048,
+  "d_model": 100,
+  "n_layers": 3,
+  "so5_blocks": 20,
+  "ternary_weights": 384800,
+  "aux_params": 5168,
+  "total_params": 389968,
+  "exact_zero_fraction": 0.36,
+  "model_bytes": 100904,
+  "state_bytes": 1200,
+  "train_poems": 10416,
+  "val_poems": 905,
+  "val_ppl_64": 71.66,
+  "val_ppl_256": 66.73,
+  "val_ppl_512": 65.25,
+  "golden_logits": [
+    -2.893159,
+    -1.247103,
+    -1.416747,
+    1.728315,
+    -0.083901
+  ],
+  "rope_baseline": {
+    "architecture": "Matched FP32 RoPE-GPT (3L, D=96, 4H, H_ffn=192)",
+    "total_params": 420512,
+    "fp32_kb": 1642.6,
+    "kv_cache_512_kb": 1152.0,
+    "val_ppl_64": 77.73,
+    "val_ppl_256": 273.53,
+    "val_ppl_512": 489.57
+  }
+}

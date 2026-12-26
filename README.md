@@ -11,6 +11,7 @@ Live Browser WASM Demos:
 - **05 / 9x9 Go + AlphaZero PUCT MCTS** (`5.26 KB` 1.58-bit weights + `8.52 KB` WASM, playable + GNU Go / KataGo matches): https://lightjunction.github.io/adel/demo/go.html
 - **06 / Quadrotor Drone Flight Control** (`546 B` 1.58-bit neural controller under wind, turbulence, payload & rotor faults): https://lightjunction.github.io/adel/demo/drone.html
 - **07 / 3D Remote-Controlled Running Humanoid** (`582 B` 1.58-bit neural locomotion controller, `3.47 m/s` sprint, WASD/joystick + 3D tackles & crosswind): https://lightjunction.github.io/adel/demo/humanoid.html
+- **08 / 98.5 KB 1.58-bit Chinese Poetry LM (`Adel-Shi`)** (`98.54 KB` weights+vocab + `5.64 KB` WASM, `1.17 KB` constant $O(1)$ state, zero KV-cache, live Chinese generation): https://lightjunction.github.io/adel/demo/lm.html
 
 `Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**21 theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **45 experimental series** on the geometric and arithmetic limits of neural networks.
 
@@ -84,11 +85,12 @@ adel/
 │   ├── adel_go.c             # Freestanding C99 -> wasm32 9x9 Go + PUCT MCTS engine (8.52 KB)
 │   ├── adel_drone.c          # Freestanding C99 -> wasm32 546 B Quadrotor Drone engine (4.72 KB)
 │   ├── adel_humanoid.c       # Freestanding C99 -> wasm32 582 B 3D Running Humanoid engine (8.92 KB)
+│   ├── adel_lm.c             # Freestanding C99 -> wasm32 98.5 KB Chinese Poetry LM engine (5.64 KB)
 │   ├── Makefile
-│   └── verify_*.js           # Node.js bit-exact audits & latency benchmarks for all 7 WASM demos
+│   └── verify_*.js           # Node.js bit-exact audits & latency benchmarks for all 8 WASM demos
 ├── docs/
 │   ├── index.html            # Project site (https://lightjunction.github.io/adel/)
-│   └── demo/                 # 7 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid)
+│   └── demo/                 # 8 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid, Poetry LM)
 └── lean/                   # Machine-checked Lean 4 formal proofs (0 sorry, 0 external deps)
     ├── Adel/
     │   ├── OddBlockParity.lean   # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)
