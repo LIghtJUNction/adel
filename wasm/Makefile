@@ -5,8 +5,9 @@ LDFLAGS = -Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all -Wl,--initial-memo
 OUT_MNIST = ../docs/demo/adel_mnist.wasm
 OUT_LP    = ../docs/demo/adel_lie_poisson.wasm
 OUT_PADIC = ../docs/demo/adel_padic.wasm
+OUT_CP    = ../docs/demo/adel_cartpole.wasm
 
-all: $(OUT_MNIST) $(OUT_LP) $(OUT_PADIC)
+all: $(OUT_MNIST) $(OUT_LP) $(OUT_PADIC) $(OUT_CP)
 
 $(OUT_MNIST): adel_mnist.c
 	mkdir -p ../docs/demo
@@ -23,5 +24,10 @@ $(OUT_PADIC): adel_padic.c
 	$(CC) $(CFLAGS) -Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all -Wl,--initial-memory=131072 -o $(OUT_PADIC) adel_padic.c
 	ls -lh $(OUT_PADIC)
 
+$(OUT_CP): adel_cartpole.c
+	mkdir -p ../docs/demo
+	$(CC) $(CFLAGS) -Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all -Wl,--initial-memory=131072 -o $(OUT_CP) adel_cartpole.c
+	ls -lh $(OUT_CP)
+
 clean:
-	rm -f $(OUT_MNIST) $(OUT_LP) $(OUT_PADIC)
+	rm -f $(OUT_MNIST) $(OUT_LP) $(OUT_PADIC) $(OUT_CP)

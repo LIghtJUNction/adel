@@ -1,0 +1,11 @@
+{
+  "architecture": "Adel-Tiny-CartPole (1.58-bit H=1 Ternary Bilinear + SO(5)^5 Weyl Fiber)",
+  "total_params": 561,
+  "ternary_weights": 460,
+  "fp32_aux_params": 106,
+  "exact_zero_fraction": 0.2826,
+  "packed_trits_bytes": 92,
+  "total_model_bytes": 528,
+  "swingup_success_rate": 1.0000,
+  "heavy_kick_recovery_rate": 1.0000
+}
