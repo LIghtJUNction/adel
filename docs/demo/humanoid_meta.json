@@ -1,0 +1,10 @@
+{
+  "architecture": "Adel-Tiny-Humanoid (1.58-bit H=1 Ternary Bilinear + SO(5)^5 Ankle+Hip Balance)",
+  "total_params": 602,
+  "ternary_weights": 500,
+  "fp32_aux_params": 107,
+  "exact_zero_fraction": 0.2700,
+  "total_model_bytes": 540,
+  "heavy_shove_survival": 1.0000,
+  "quake_wind_survival": 0.6000
+}

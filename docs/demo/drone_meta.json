@@ -1,0 +1,10 @@
+{
+  "architecture": "Adel-Tiny-Quad (1.58-bit H=1 Ternary Bilinear + SO(5)^5 Drone Controller)",
+  "total_params": 632,
+  "ternary_weights": 530,
+  "fp32_aux_params": 107,
+  "exact_zero_fraction": 0.2396,
+  "total_model_bytes": 546,
+  "storm_survival_rate": 1.0000,
+  "hover_pos_error_m": 0.1416
+}

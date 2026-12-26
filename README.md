@@ -9,6 +9,8 @@ Live Browser WASM Demos:
 - **03 / 4-Byte $p$-adic Tree Zero-Hallucination** (`4 B` core, `D=5..50` / $7.18\times 10^{23}$ leaves): https://lightjunction.github.io/adel/demo/padic.html
 - **04 / Robotic Cart-Pole Swing-Up & Balance** (`528 B` 1.58-bit neural controller, interactive disturbance): https://lightjunction.github.io/adel/demo/cartpole.html
 - **05 / 9x9 Go + AlphaZero PUCT MCTS** (`5.26 KB` 1.58-bit weights + `8.52 KB` WASM, playable + GNU Go / KataGo matches): https://lightjunction.github.io/adel/demo/go.html
+- **06 / Quadrotor Drone Flight Control** (`546 B` 1.58-bit neural controller under wind, turbulence, payload & rotor faults): https://lightjunction.github.io/adel/demo/drone.html
+- **07 / Humanoid Robot Ankle+Hip Balance** (`540 B` 1.58-bit neural controller under heavy shoves, earthquake & wind): https://lightjunction.github.io/adel/demo/humanoid.html
 
 `Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**21 theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **45 experimental series** on the geometric and arithmetic limits of neural networks.
 
@@ -80,15 +82,13 @@ adel/
 │   ├── adel_padic.c          # Freestanding C99 -> wasm32 4-byte p-adic vs Euclid/Hyperbolic (4.45 KB)
 │   ├── adel_cartpole.c       # Freestanding C99 -> wasm32 528 B 1.58-bit Cart-Pole engine (3.87 KB)
 │   ├── adel_go.c             # Freestanding C99 -> wasm32 9x9 Go + PUCT MCTS engine (8.52 KB)
+│   ├── adel_drone.c          # Freestanding C99 -> wasm32 546 B Quadrotor Drone engine (4.72 KB)
+│   ├── adel_humanoid.c       # Freestanding C99 -> wasm32 540 B Humanoid Balance engine (4.49 KB)
 │   ├── Makefile
-│   ├── verify_wasm.js        # Node.js bit-exact MNIST audit & microsecond latency benchmark
-│   ├── verify_lie_poisson_wasm.js # Node.js bit-exact 1,024-step Lie-Poisson vs GRU benchmark
-│   ├── verify_padic_wasm.js  # Node.js 1,000-query stress test across D=5..50
-│   ├── verify_cartpole_wasm.js # Node.js swing-up, heavy kick & kHz control-loop audit
-│   └── verify_go_wasm.js     # Node.js 9x9 Go neural eval & PUCT MCTS benchmark
+│   └── verify_*.js           # Node.js bit-exact audits & latency benchmarks for all 7 WASM demos
 ├── docs/
 │   ├── index.html            # Project site (https://lightjunction.github.io/adel/)
-│   └── demo/                 # 5 client-side WASM demos (MNIST + 3D + p-adic + Cart-Pole + 9x9 Go)
+│   └── demo/                 # 7 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid)
 └── lean/                   # Machine-checked Lean 4 formal proofs (0 sorry, 0 external deps)
     ├── Adel/
     │   ├── OddBlockParity.lean   # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)
