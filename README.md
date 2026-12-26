@@ -10,7 +10,7 @@ Live Browser WASM Demos:
 - **04 / Robotic Cart-Pole Swing-Up & Balance** (`528 B` 1.58-bit neural controller, interactive disturbance): https://lightjunction.github.io/adel/demo/cartpole.html
 - **05 / 9x9 Go + AlphaZero PUCT MCTS** (`5.26 KB` 1.58-bit weights + `8.52 KB` WASM, playable + GNU Go / KataGo matches): https://lightjunction.github.io/adel/demo/go.html
 - **06 / Quadrotor Drone Flight Control** (`546 B` 1.58-bit neural controller under wind, turbulence, payload & rotor faults): https://lightjunction.github.io/adel/demo/drone.html
-- **07 / Humanoid Robot Ankle+Hip Balance** (`540 B` 1.58-bit neural controller under heavy shoves, earthquake & wind): https://lightjunction.github.io/adel/demo/humanoid.html
+- **07 / 3D Remote-Controlled Running Humanoid** (`582 B` 1.58-bit neural locomotion controller, `3.47 m/s` sprint, WASD/joystick + 3D tackles & crosswind): https://lightjunction.github.io/adel/demo/humanoid.html
 
 `Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**21 theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **45 experimental series** on the geometric and arithmetic limits of neural networks.
 
@@ -83,7 +83,7 @@ adel/
 │   ├── adel_cartpole.c       # Freestanding C99 -> wasm32 528 B 1.58-bit Cart-Pole engine (3.87 KB)
 │   ├── adel_go.c             # Freestanding C99 -> wasm32 9x9 Go + PUCT MCTS engine (8.52 KB)
 │   ├── adel_drone.c          # Freestanding C99 -> wasm32 546 B Quadrotor Drone engine (4.72 KB)
-│   ├── adel_humanoid.c       # Freestanding C99 -> wasm32 540 B Humanoid Balance engine (4.49 KB)
+│   ├── adel_humanoid.c       # Freestanding C99 -> wasm32 582 B 3D Running Humanoid engine (8.92 KB)
 │   ├── Makefile
 │   └── verify_*.js           # Node.js bit-exact audits & latency benchmarks for all 7 WASM demos
 ├── docs/
