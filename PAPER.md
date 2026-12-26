@@ -1,6 +1,6 @@
 # Adel: Arithmetic Tensor Geometry and the Limits of Neural Intelligence
 
-**Sixteen Structural Laws, Machine-Checked Lean 4 Invariants, and a Linear-Time Six-Fiber Architecture**
+**Seventeen Structural Laws, Machine-Checked Lean 4 Invariants, and a Linear-Time Six-Fiber Architecture**
 
 ---
 
@@ -8,7 +8,7 @@
 
 Contemporary deep learning relies almost exclusively on high-precision Archimedean floating-point inner products over unconstrained Euclidean spaces, orchestrated via quadratic-time attention or diagonal state-space recurrences. These primitives exhibit systematic structural failure modes: length-extrapolation collapse on $\text{NC}^1$-complete non-Abelian state tracking, exponential phase chaos under multi-register arithmetic, secular energy drift in Hamiltonian physics, cross-branch hierarchical hallucination in Euclidean and hyperbolic spaces, inability to compile unseen symmetry laws without test-time backpropagation, and quadratic $O(L^2)$ memory walls.
 
-We present **Adel** (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$), a theoretical and architectural framework grounded in **Arithmetic Tensor Geometry**—unifying Weil arithmetic height, Ostrowski's theorem, classical Lie groups ($O(n), SO(n), Sp(2n), U(n), SE(3)$), finite-field cohomology ($H^1(G, \mathbb{F}_p)$), non-Archimedean ultrametric ball containment, and polar/coercive single-forward-pass operator compilation. Across **39 controlled experimental series** trained strictly from scratch without hardcoded task rules—audited via central finite-difference gradient checks (`max_abs_err` $9.02\times 10^{-12}$ to $2.92\times 10^{-7}$ across 24 architectures), exact invariants, `0.00%` train-test overlap, bit-exact native C99/ARMv9 NEON validation, and **machine-checked Lean 4 formal proofs (19 theorems, 0 `sorry`)**—we establish **sixteen structural laws** and unify them into a six-fiber linear-time ($O(L \cdot D)$) architecture.
+We present **Adel** (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$), a theoretical and architectural framework grounded in **Arithmetic Tensor Geometry**—unifying Weil arithmetic height, Ostrowski's theorem, classical Lie groups ($O(n), SO(n), Sp(2n), U(n), SE(3)$), finite-field cohomology ($H^1(G, \mathbb{F}_p)$), non-Archimedean ultrametric ball containment, and polar/coercive single-forward-pass operator compilation. Across **42 controlled experimental series** trained strictly from scratch without hardcoded task rules—audited via central finite-difference gradient checks (`max_abs_err` $9.02\times 10^{-12}$ to $2.92\times 10^{-7}$ across 25 architectures), exact invariants, `0.00%` train-test overlap, bit-exact native C99/ARMv9 NEON validation, and **machine-checked Lean 4 formal proofs (20 theorems, 0 `sorry`)**—we establish **seventeen structural laws** and unify them into a six-fiber linear-time ($O(L \cdot D)$) architecture.
 
 ---
 
@@ -22,7 +22,7 @@ Every recurrent fiber operates in **$O(L \cdot D)$ time and $O(1)$ state memory*
 
 ---
 
-## 2. Sixteen Structural Laws (With Lean 4 Formalizations)
+## 2. Seventeen Structural Laws (With Lean 4 Formalizations)
 
 ### Law 1 — Arithmetic Weil Height vs. Border-Rank Barrier
 For the order-$d$ W-state tensor $W_d$ (rank $d$, border rank $2$), real border-rank-2 approximation decays as $\Theta(M^{-2d})$ with factor norm $M$, inducing $10^8\times$ cancellation in FP16/FP32 and degrading to $\Theta(H^{-2d/(d-1)})$ under rational Weil height $H$ (with integer floor $\ge 1$). In contrast, **$H=1$ ternary (1.58-bit) exact rank-$d$** achieves **`0.0000%` error** in `50.7 bits` for $W_4$ (fewer bits than 64-bit INT4 rank-2 at `2.04%`).  
@@ -81,8 +81,8 @@ Adding Per-Fiber RMSNorm + causal Conv1D eliminates multi-layer long-context dri
 ### Law 13 — Tensor-vs-Additive Weil Height Grokking Law
 On the elliptic curve $E(\mathbb{F}_{29}): y^2 = x^3 + 4x + 20 \pmod{29}$ ($|E|=37$, identical 40% train split, 14,208 weights), hard $H=1$ ternary quantization fails on additive ReLU MLPs (`2.2%`, 0/3 grok) because ReLU must simulate multiplicative group characters via continuous multi-bit kinks, yet leaps **`+97.8%` to `100.0%` (3/3 seeds, `2.75 KB`)** on multiplicative Bilinear CP-Tensors—beating 111 KB FP64 (`98.1%`) at **`40.4x` smaller size**, while `INT3` (`4.87 KB`) groks faster than FP64 (`step 633` vs `750`).
 
-### Law 14 — Non-Archimedean Abstraction Boundary & Representation-First Rule *(Honest Boundary Law)*
-Across five causal-LM ablations on `HierLang` ($L=63\to 175$, pure next-token CE), explicit **Clause-Committed Episodic Memory** (committing at punctuation `;`) boosts OOD accuracy `4.4x–8.3x` (`87.3%` Seed 1, `6.5x` lower OOD PPL `2.24` vs `14.65`), while confirming that discrete-digit `Latent p-adic` retrieval starves upstream encoders when trained jointly from scratch on sparse token CE. **Design rule**: train dense clause embeddings first (representation-first), then attach the `Latent p-adic` ultrametric index on top of mature clause slots.
+### Law 14 — Non-Archimedean Abstraction Boundary & Representation-First Surgery
+Jointly training a discrete-digit `Latent p-adic` causal LM from scratch under sparse next-token CE starves the upstream clause encoder (`50.9% -> 4.5%`). **Constructive Resolution (Exp 40)**: pretraining a dense `FullConv6 + Clause-Bank Euclidean` encoder first (Stage 1), freezing it, and surgically replacing ONLY the retrieval head with `Latent p-adic Full-Ball` (Stage 2, strictly pure next-token CE, zero rule/path labels) beats Stage-1 Euclidean **8/8 across all 3-seed accuracy and hallucination metrics** (`OOD_Trap_L119: 47.9%` vs `33.3%`; `OOD_Trap_L175: 38.1%` vs `23.3%`, `3.63x` Raw RoPE `10.5%`; converged Seed 1 hits **`Trap_L63 = 98.1% (1.2% Hall)`, `OOD_Trap_L119 = 92.5% (5.3% Hall)`, `OOD_Trap_L175 = 79.4% (18.5% Hall, +26.9% over Euclidean)`**).
 
 ### Law 15 — Coercive Symplectic In-Context Compilation
 Symplectic conservation ($J_f^\top J J_f = J$) alone does not prevent escape orbits if compiled potential weights $w_{V,k} < 0$ make $V_e(q) \to -\infty$. Decomposing the learned potential into strictly non-negative coercive unbounded channels ($w_{\mathrm{unb}} \ge 0$ via warm-started Ridge + Coercive PGD) plus bounded harmonic channels guarantees compact sublevel sets (`0.00%` escapes): on **160 brand-new unseen nonlinear Duffing+Pendulum universes** ($L=16\to 1,024$, 64x, zero test-time backprop), 88-parameter `Exact-Coercive Symplectic-Adel-TTT` (`226x` smaller than 19.9k GRU) achieves **`RMSE@16 = 0.0626` (`3.94x` lower)**, **`RMSE@64 = 0.1901` (`3.04x` lower)**, **`Mean dH@1024 = 0.0397` (`31.2x` lower)**, and **`Med dH@1024 = 0.01457` (`80.8x` lower than GRU; `46 trillion x` lower than Euler-TTT)**!  
@@ -94,6 +94,11 @@ On opaque shuffled 60-state multi-prime composite worlds ($\mathbb{Z}_4 \times \
 2. **Ostrowski Gradient Decoupling** (`stop_grad` from continuous real MSE onto discrete prime fibers) slashes `RealMSE@1024` by `7.1x` (`1.79 -> 0.253`).
 3. **Unsupervised Spherical Orbit Phase-Lock on $S^4 \subset \mathbb{R}^5$** generalizes Law 8 beyond Abelian $U(1)$ circles to arbitrary non-Abelian finite-order $SO(5)$ representations: unsupervised clustering spontaneously discovers exact `5`-point ($\mathbb{Z}_5$) and `12`-point ($\mathbb{Z}_4\times\mathbb{Z}_3$) constellations, flipping `L=4,096` accuracy on identical 3,586-param weights from `0.0%–2.7%` to **`100.0%` across `L=12..4,096` (0 errors over 614,400 steps!)** on converged seeds (`69.33%` vs `2.00%` raw 3-seed mean).  
 *Lean 4*: `Adel.PolarExactness.orbit_phaselock_zero_drift`.
+
+### Law 17 — Continuous $SU(3)$ Spanning-Tree `L_inf` Max-Chord Wilson Defect (and Real Python Code Boundary)
+For continuous non-Abelian QCD gauge connections ($SU(3)$ edges encoded as secret-rotated 8D $\mathfrak{su}(3)$ vectors, zero Gell-Mann matrices given), fixed-step local message passing hits a diffusion horizon ($T < N/2$) and summing $L_1$ discrepancies accumulates $O(E\cdot\varepsilon)$ generator noise. Applying $O(E)$ BFS spanning-tree parallel transport + **`L_inf` Max-Chord Wilson Defect** to a 291-parameter Complex Cayley $SU(3)$ verifier trained ONLY on $N=8$ graphs generalizes zero-shot to **32x-larger lattices**: `N=8: 99.33%`, `N=32: 100.00%`, `N=64: 98.33%`, `N=128: 95.33%`, **`N=256: 91.00%`** (vs `48.3%` MPNN).  
+*Real-World Code Finding (Exp 42)*: On 64 train / 16 unseen held-out Python source files (`L=64 -> 512`, 8x), pure $O(L)$ `2L Adel` eliminates `2L RoPE-GPT`'s 8x collapse (`BPC@512 = 2.435` vs `6.579`, `Struct = 56.28%` vs `27.95%`), while `2L Mamba-2` leads raw local character smoothing (`2.274` / `62.99%`)—showing that pairing a lightweight diagonal-decay channel with Adel's isometric fibers combines both strengths.  
+*Lean 4*: `Adel.HolonomyTV.flat_gauge_zero_max_chord`.
 
 ---
 

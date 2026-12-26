@@ -395,7 +395,7 @@
       <span data-lang="en">Arithmetic Tensor Geometry for Linear-Time Neural Architectures</span>
     </p>
     <div class="meta">
-      2026-12-26 &middot; 39 series &middot; 24 audited models &middot; lean 4.37.1 (19 theorems, 0 sorry) &middot; c99 / armv9 neon
+      2026-12-26 &middot; 42 series &middot; 25 audited models &middot; lean 4.37.1 (20 theorems, 0 sorry) &middot; c99 / armv9 neon
     </div>
 
     <div data-lang="zh">
@@ -423,12 +423,12 @@
     <div class="status-grid" aria-label="Verification and Proof Status">
       <div class="status-row">
         <span class="status-key">lean 4.37.1 kernel</span>
-        <span class="status-val">5 modules &middot; 19 theorems &middot; 0 sorry &middot; 0 custom axioms</span>
+        <span class="status-val">5 modules &middot; 20 theorems &middot; 0 sorry &middot; 0 custom axioms</span>
         <span class="status-ok">PROVED</span>
       </div>
       <div class="status-row">
         <span class="status-key">gradient audit</span>
-        <span class="status-val">24 / 24 architectures vs central FD (9.02e-12 .. 2.92e-07)</span>
+        <span class="status-val">25 / 25 architectures vs central FD (9.02e-12 .. 2.92e-07)</span>
         <span class="status-ok">PASS</span>
       </div>
       <div class="status-row">
@@ -446,8 +446,8 @@
 
   <section id="laws">
     <h2>
-      <span data-lang="zh">01 / 十六条结构定律</span>
-      <span data-lang="en">01 / Sixteen Structural Laws</span>
+      <span data-lang="zh">01 / 十七条结构定律</span>
+      <span data-lang="en">01 / Seventeen Structural Laws</span>
     </h2>
 
     <ol class="laws" data-lang="zh">
@@ -464,9 +464,10 @@
       <li><span class="law-title">逐纤维尺度不变性与混合协同</span> — 逐纤维 RMSNorm 消除多层长文漂移：纯 $O(L)$ <code>2L Adel-LM</code> 在 <code>CodeLang</code> 12/12 全胜 RoPE-GPT 与 Mamba-2；<code>Adel Hybrid</code> 将英文世界模型 $L=320$ PPL 压低 <code>2.81x</code>，<code>OmniWorld-3</code> 领先 <code>+19.8%</code> 至 <code>+23.4%</code>。</li>
       <li><span class="law-title">辛群守恒与尺度不变 $L_1$ 和乐校验</span><span class="tag">[lean 4]</span> — 520 参数 <code>Symplectic-Adel</code>（$Sp(4)$）在 $L=1024$ 能量漂移比 GRU 低 <code>460x</code>（<code>0.0071</code> vs <code>3.27</code>）；662 参数 <code>Flat-L1-Holonomy</code> 仅在 $N=8$ 训练即零样本检测 $N=64$ 非阿贝尔 $D_4$ 全局矛盾达 <code>88.8%</code>（Seed 1 <code>95.5%</code>，MPNN <code>46.8%</code>）。</li>
       <li><span class="law-title">张量 vs 加性 Weil 高度顿悟律</span> — 在椭圆曲线 $E(\mathbb{F}_{29})$（$|E|=37$，40% 训练集）上，$H=1$ 三值在加性 ReLU MLP 上失效（<code>2.2%</code>），但在乘性双线性 CP 张量网上跃升至 <code>100.0%</code>（3/3 种子，仅 <code>2.75 KB</code>，以 1/40 体积反超 FP64 <code>98.1%</code>）。</li>
-      <li><span class="law-title">非阿基米德抽象边界与表征优先原则</span> — 子句提交情景库将因果 LM 在 <code>HierLang</code> 的 OOD 准确率推高 <code>4.4x–8.3x</code>（Seed 1 <code>87.3%</code>，OOD PPL 降 <code>6.5x</code>），同时证实离散位 <code>Latent p-adic</code> 检索应挂载在成熟致密子句表征之上，而非在稀疏 token CE 下从零联合训练。</li>
+      <li><span class="law-title">非阿基米德抽象边界与表征优先两阶段手术</span> — 先以致密欧氏子句库预训练编码器并冻结，再原地将检索头替换为 <code>Latent p-adic</code>（纯 Next-Token CE，零规则标注），全长度 8/8 反超欧氏基线（收敛 Seed 1 达 <code>Trap_L63 98.1%</code>、<code>L119 92.5%</code>、<code>L175 79.4%</code>，为原始 RoPE 的 <code>7.56x</code>）。</li>
       <li><span class="law-title">强制辛单次前向编译定律</span><span class="tag">[lean 4]</span> — 仅保辛形式无法阻止负权势能逃逸（$V_e\to-\infty$）。闭式岭回归 + 非负强制锥投影（$w_{\mathrm{unb}}\ge 0$）+ 有界谐波基仅用 <strong>88 参数</strong>（比 GRU 小 226x）单次前向编译 160 个全新未见非线性哈密顿宇宙，外推至 $L=1024$ 实现 <code>0.00%</code> 逃逸、<code>RMSE@16</code> 降 <code>3.94x</code>、中位数能量漂移低 <code>80.8x</code>（<code>0.01457</code> vs GRU <code>1.177</code>）。</li>
       <li><span class="law-title">多素数阿代尔环与非阿贝尔 $S^4$ 轨道星座锁相</span><span class="tag">[lean 4]</span> — 在随机打乱、零素数标注的 60 态复合世界（$\mathbb{Z}_4\times\mathbb{Z}_3\times\mathbb{Z}_5\times\mathbb{R}$）中，Ostrowski 梯度解耦使 <code>RealMSE@1024</code> 降 <code>7.1x</code>；纯无监督 $S^4$ 球面聚类自发发现精确 <code>5</code> 点（$\mathbb{Z}_5$）与 <code>12</code> 点（$\mathbb{Z}_4\times\mathbb{Z}_3$）星座，使同一组 3,586 参数权重在 $L=4,096$（341 倍外推）从 <code>0.0%–2.7%</code> 跃升至 <code>100.0%</code> 零漂移（收敛种子 614,400 步零失误，3 种子均值 <code>69.33%</code> vs <code>2.00%</code>）。</li>
+      <li><span class="law-title">连续 $SU(3)$ 生成树最大弦威尔逊缺陷与真实代码边界</span><span class="tag">[lean 4]</span> — 291 参数复 Cayley $SU(3)$ 校验器仅在 $N=8$ 秘密旋转 $\mathfrak{su}(3)$ 向量上训练，经 $O(E)$ 生成树平行移动 + <code>L_inf</code> 最大弦缺陷零样本外推至 <strong>32 倍大晶格 $N=256$</strong> 仍达 <code>91.0%</code>（<code>N=64: 98.3%</code>，MPNN <code>48.3%</code>）。在真实未见 Python 源码上（<code>L=64 -&gt; 512</code>），纯 $O(L)$ <code>2L Adel</code> 彻底消除 RoPE-GPT 的 8 倍崩溃（<code>BPC@512: 2.435</code> vs <code>6.579</code>），而 Mamba-2 对角衰减在纯逐字平滑上占优（<code>2.274</code>）。</li>
     </ol>
 
     <ol class="laws" data-lang="en">
@@ -483,9 +484,10 @@
       <li><span class="law-title">Per-Fiber Scale Invariance &amp; Hybrid Synergy</span> — Per-Fiber RMSNorm removes long-context drift: pure $O(L)$ <code>2L Adel-LM</code> sweeps RoPE-GPT and Mamba-2 12/12 on <code>CodeLang</code>; <code>Adel Hybrid</code> lowers English World-Model PPL by <code>2.81x</code> at $L=320$ and leads <code>OmniWorld-3</code> by <code>+19.8%</code> to <code>+23.4%</code>.</li>
       <li><span class="law-title">Symplectic Conservation &amp; Scale-Invariant $L_1$ Holonomy</span><span class="tag">[lean 4]</span> — 520-param <code>Symplectic-Adel</code> ($Sp(4)$) achieves <code>460x</code> lower energy drift than GRU at $L=1024$; 662-param <code>Flat-L1-Holonomy</code> trained on $N=8$ detects non-Abelian $D_4$ contradictions on $N=64$ graphs at <code>88.8%</code> mean (<code>95.5%</code> Seed 1 vs MPNN <code>46.8%</code>).</li>
       <li><span class="law-title">Tensor-vs-Additive Weil Height Grokking Law</span> — On elliptic curve $E(\mathbb{F}_{29})$ ($|E|=37$, 40% train), $H=1$ ternary fails on additive ReLU MLPs (<code>2.2%</code>) yet jumps to <code>100.0%</code> (3/3 seeds, <code>2.75 KB</code>) on multiplicative Bilinear CP-Tensors—beating 111 KB FP64 (<code>98.1%</code>) at <code>40.4x</code> smaller size.</li>
-      <li><span class="law-title">Non-Archimedean Abstraction Boundary &amp; Representation-First Rule</span> — Clause-committed episodic banks lift causal-LM <code>HierLang</code> OOD accuracy <code>4.4x–8.3x</code> (Seed 1 <code>87.3%</code>, <code>6.5x</code> lower PPL), while showing that discrete-digit <code>Latent p-adic</code> indices should attach atop mature dense clause embeddings rather than training jointly from scratch on sparse token CE.</li>
+      <li><span class="law-title">Non-Archimedean Abstraction Boundary &amp; Rep-First Surgery</span> — Pretraining a dense clause encoder, freezing it, and surgically replacing only the retrieval head with <code>Latent p-adic</code> (pure Next-Token CE, zero rule labels) beats Euclidean 8/8 across all lengths (converged Seed 1: <code>Trap_L63 98.1%</code>, <code>L119 92.5%</code>, <code>L175 79.4%</code> — <code>7.56x</code> Raw RoPE).</li>
       <li><span class="law-title">Coercive Symplectic In-Context Compilation</span><span class="tag">[lean 4]</span> — Symplectic preservation alone permits $V_e\to-\infty$ escape contours. Closed-form Ridge + coercive cone projection ($w_{\mathrm{unb}}\ge 0$) + bounded harmonic basis compiles 160 unseen nonlinear Duffing+Pendulum Hamiltonians in one forward pass using only <strong>88 params</strong> (226x smaller than GRU), yielding <code>0.00%</code> escapes, <code>3.94x</code> lower <code>RMSE@16</code>, and <code>80.8x</code> lower median energy drift at $L=1024$ (<code>0.01457</code> vs <code>1.177</code>).</li>
       <li><span class="law-title">Multi-Prime Adelic Ring &amp; Non-Abelian $S^4$ Orbit Phase-Lock</span><span class="tag">[lean 4]</span> — On opaque shuffled 60-state worlds ($\mathbb{Z}_4\times\mathbb{Z}_3\times\mathbb{Z}_5\times\mathbb{R}$, zero prime labels), Ostrowski gradient decoupling cuts <code>RealMSE@1024</code> by <code>7.1x</code>, and unsupervised $S^4$ clustering spontaneously discovers exact <code>5</code>-point ($\mathbb{Z}_5$) and <code>12</code>-point ($\mathbb{Z}_4\times\mathbb{Z}_3$) constellations—lifting identical 3,586-param weights at $L=4,096$ (341x) from <code>0.0%–2.7%</code> to <code>100.0%</code> zero drift (614,400 steps, 0 errors on converged seeds; 3-seed mean <code>69.33%</code> vs <code>2.00%</code>).</li>
+      <li><span class="law-title">Continuous $SU(3)$ Spanning-Tree `L_inf` Wilson Defect &amp; Real Code Boundary</span><span class="tag">[lean 4]</span> — A 291-param Complex Cayley $SU(3)$ verifier trained only on $N=8$ secret-rotated $\mathfrak{su}(3)$ vectors generalizes via $O(E)$ BFS tree transport + <code>L_inf</code> max-chord defect to <strong>32x-larger lattices</strong> (<code>N=64: 98.3%</code>, <code>N=256: 91.0%</code> vs MPNN <code>48.3%</code>). On held-out real Python source files (<code>L=64 -&gt; 512</code>), pure $O(L)$ <code>2L Adel</code> removes RoPE-GPT's 8x collapse (<code>BPC 2.435</code> vs <code>6.579</code>), while Mamba-2 leads raw char smoothing (<code>2.274</code>).</li>
     </ol>
   </section>
 
@@ -535,6 +537,12 @@
             <td>GRU (5.7k): <code>dH 3.27</code><br>ResMLP: <code>dH 1.57</code></td>
             <td>Symplectic-Adel<br><code>520 params</code></td>
             <td class="num">dH = 0.0071<br>460x lower</td>
+          </tr>
+          <tr>
+            <td>Continuous QCD $SU(3)$<br><span class="meta">N=8 &rarr; 256 (32x)</span></td>
+            <td>Continuous MPNN (4.5k)<br><code>48.3% @ N=64</code></td>
+            <td>SU(3) Tree + L_inf<br><code>291 params</code></td>
+            <td class="num">98.3% @ N=64<br>91.0% @ N=256</td>
           </tr>
           <tr>
             <td>Non-Abelian $D_4$ Graph<br><span class="meta">N=8 &rarr; 64 (8x)</span></td>
@@ -696,10 +704,10 @@
           </tr>
           <tr>
             <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/HolonomyTV.lean" target="_blank" rel="noopener">HolonomyTV.lean</a></td>
-            <td><code>holonomy_preserves</code><br><code>cycle_holonomy_l1_lower_bound</code></td>
+            <td><code>holonomy_preserves</code><br><code>cycle_holonomy_l1_lower_bound</code><br><code>flat_gauge_zero_max_chord</code></td>
             <td>
-              <span data-lang="zh">任意长 $N$ 闭环上 $L_1$ 和乐全变差下界 $\ge d(H_C\psi_0,\psi_0)$，与 $N$ 无关</span>
-              <span data-lang="en">Cycle $L_1$ holonomy TV $\ge d(H_C\psi_0,\psi_0)$ independent of cycle length $N$</span>
+              <span data-lang="zh">任意长 $N$ 闭环 $L_1$ 和乐下界 $\ge d(H_C\psi_0,\psi_0)$；平坦联络生成树最大弦缺陷严格为 $0$</span>
+              <span data-lang="en">Cycle $L_1$ holonomy TV $\ge d(H_C\psi_0,\psi_0)$; flat gauge tree max-chord defect $= 0$</span>
             </td>
             <td class="num">PROVED<br>0 sorry</td>
           </tr>

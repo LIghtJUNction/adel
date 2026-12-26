@@ -87,4 +87,26 @@ theorem cycle_holonomy_l1_lower_bound {X : Type} (M : MetricSpaceNat X)
   have h := chainTV_ge_holonomy_dist M ψ0 edges
   rwa [hclosed] at h
 
+/-- **Law 17 (Exact Flat-Gauge Zero Max-Chord Theorem for Spanning-Tree Transport)**:
+    If a gauge connection `U` on any graph of arbitrary size `N` is globally flat (pure gauge:
+    there exists a vertex gauge `g : V → X` with `U(u, v) (g u) = g v` on every edge), then
+    evaluating edge discrepancies on `g` yields EXACTLY `0` on EVERY chord edge — hence the
+    `L_∞` max-chord Wilson defect is strictly `0`, completely independent of graph size `N`! -/
+def maxChordDefect {V X : Type} (M : MetricSpaceNat X) (ψ : V → X) :
+    List (V × V × Isometry M) → Nat
+  | [] => 0
+  | (u, v, U) :: rest => max (M.dist (U.fn (ψ u)) (ψ v)) (maxChordDefect M ψ rest)
+
+theorem flat_gauge_zero_max_chord {V X : Type} (M : MetricSpaceNat X)
+    (g : V → X) :
+    ∀ (chords : List (V × V × Isometry M)),
+      (∀ e ∈ chords, e.2.2.fn (g e.1) = g e.2.1) →
+      maxChordDefect M g chords = 0
+  | [], _ => rfl
+  | (u, v, U) :: rest, hflat => by
+    have hhead : U.fn (g u) = g v := hflat (u, v, U) (List.mem_cons_self ..)
+    have htail : ∀ e ∈ rest, e.2.2.fn (g e.1) = g e.2.1 :=
+      fun e he => hflat e (List.mem_cons_of_mem _ he)
+    simp [maxChordDefect, hhead, M.dist_self, flat_gauge_zero_max_chord M g rest htail]
+
 end Adel.HolonomyTV
