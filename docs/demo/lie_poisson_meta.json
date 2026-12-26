@@ -1,0 +1,26 @@
+{
+  "adel_params": 11,
+  "adel_bytes": 44,
+  "gru_hidden": 40,
+  "gru_params": 5883,
+  "gru_bytes": 23532,
+  "param_ratio": 534.8,
+  "eval_universes": 160,
+  "eval_horizon": 1024,
+  "adel_eval": {
+    "rmse_16": 0.001151,
+    "rmse_64": 0.007709,
+    "rmse_256": 0.027719,
+    "dcas_1024": 3.46e-15,
+    "dh_1024": 0.000255,
+    "med_dh_1024": 0.000139
+  },
+  "gru_eval": {
+    "rmse_16": 0.297078,
+    "rmse_64": 0.648698,
+    "rmse_256": 0.645959,
+    "dcas_1024": 0.8896,
+    "dh_1024": 0.675378,
+    "med_dh_1024": 0.658703
+  }
+}

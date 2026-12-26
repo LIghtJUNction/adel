@@ -103,8 +103,15 @@
       padding: 5px 10px;
       font-family: var(--mono);
       font-size: 12px;
+      text-decoration: none;
+      display: inline-block;
       cursor: pointer;
       transition: border-color 0.15s, color 0.15s;
+    }
+
+    .demo-tab:hover:not(.planned) {
+      border-color: var(--border-strong);
+      color: var(--text-strong);
     }
 
     .demo-tab.active {
@@ -601,15 +608,15 @@
   </header>
 
   <div class="demo-tabs" id="demo-tabs" role="tablist" aria-label="Browser Demos">
-    <button class="demo-tab active" data-demo="mnist" type="button">01 / mnist 1.58-bit wasm</button>
-    <button class="demo-tab planned" type="button" disabled>
-      <span data-lang="zh">02 / 3d 刚体 lie-poisson (规划中)</span>
-      <span data-lang="en">02 / 3d lie-poisson (planned)</span>
-    </button>
-    <button class="demo-tab planned" type="button" disabled>
+    <a class="demo-tab active" href="./">01 / mnist 1.58-bit wasm</a>
+    <a class="demo-tab" href="./lie-poisson.html">
+      <span data-lang="zh">02 / 3d 太空陀螺 lie-poisson (11p)</span>
+      <span data-lang="en">02 / 3d lie-poisson (11p)</span>
+    </a>
+    <span class="demo-tab planned">
       <span data-lang="zh">03 / p-adic 超度量树 (规划中)</span>
       <span data-lang="en">03 / p-adic ultrametric (planned)</span>
-    </button>
+    </span>
   </div>
 
   <section class="intro">

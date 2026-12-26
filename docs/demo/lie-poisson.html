@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adel — 3D Lie-Poisson Dzhanibekov WASM Demo</title>
+  <meta name="description" content="Client-side WebAssembly comparison of 11-parameter (44-byte) Lie-Poisson-Adel-TTT vs 5,883-parameter ICL-GRU on unseen 3D rigid-body Dzhanibekov flips.">
+  <style>
+    :root {
+      --bg: #141414;
+      --surface: #1b1b1b;
+      --surface-2: #212121;
+      --border: #262626;
+      --border-strong: #404040;
+      --text: #d4d4d4;
+      --text-strong: #ededed;
+      --muted: #7e7e7e;
+      --dim: #525252;
+      --gru: #c26d5a;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14.5px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 20px 80px;
+      background: var(--bg);
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header.topbar {
+      padding: 28px 0 18px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .brand {
+      color: var(--text-strong);
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    nav.links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 16px;
+    }
+
+    nav.links a,
+    button.lang-btn {
+      color: var(--muted);
+      text-decoration: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    nav.links a.active,
+    nav.links a:hover,
+    button.lang-btn:hover {
+      color: var(--text-strong);
+    }
+
+    .demo-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .demo-tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-block;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .demo-tab:hover:not(.planned) {
+      border-color: var(--border-strong);
+      color: var(--text-strong);
+    }
+
+    .demo-tab.active {
+      color: var(--text-strong);
+      border-color: var(--text-strong);
+      background: var(--surface-2);
+    }
+
+    .demo-tab.planned {
+      opacity: 0.48;
+      cursor: default;
+    }
+
+    .intro {
+      padding: 28px 0 18px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-strong);
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .spec-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+    }
+
+    .spec-cell { padding: 10px 10px 10px 0; }
+    .spec-label {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .spec-val {
+      display: block;
+      font-size: 13px;
+      color: var(--text-strong);
+      margin-top: 2px;
+    }
+    .spec-val.gru { color: var(--gru); }
+
+    .status-line {
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Universe Controls */
+    .controls-panel {
+      margin-top: 20px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    button.btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    button.btn:hover {
+      border-color: var(--text-strong);
+      color: var(--text-strong);
+    }
+
+    button.btn.primary {
+      border-color: var(--text-strong);
+      color: var(--text-strong);
+    }
+
+    button.btn.small {
+      padding: 2px 7px;
+      font-size: 11px;
+    }
+
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .slider-item label span.val {
+      color: var(--text-strong);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #d4d4d4;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .scrub-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    /* Dual 3D viewports */
+    .viewports {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .vp-wrap {
+      position: relative;
+      background: #0d0d0d;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    .vp-wrap:active { cursor: grabbing; }
+
+    .vp-canvas {
+      display: block;
+      width: 100%;
+      height: 300px;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { display: inline-block; width: 14px; height: 2px; }
+    .swatch.adel { background: #ededed; height: 2.5px; }
+    .swatch.truth { border-top: 1.5px dashed #8a8a8a; }
+    .swatch.gru { background: var(--gru); }
+
+    /* Live Metrics Row */
+    .live-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+      font-family: var(--mono);
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+    }
+
+    .metric-card .mk {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .metric-card .mv-row {
+      margin-top: 4px;
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mv-adel { color: var(--text-strong); }
+    .mv-gru { color: var(--gru); }
+
+    /* 3 Synchronized Charts */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px;
+    }
+
+    .chart-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .chart-canvas {
+      display: block;
+      width: 100%;
+      height: 128px;
+      background: #0d0d0d;
+      border: 1px solid var(--border);
+    }
+
+    /* Compiled Tensor Readout */
+    .matrix-panel {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 16px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .mat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+    }
+
+    .mat-label {
+      color: var(--muted);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .mat-pre {
+      margin: 0;
+      color: var(--text-strong);
+      line-height: 1.55;
+      white-space: pre;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .arch-note {
+      margin-top: 20px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-left: 2px solid var(--border-strong);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .arch-note strong { color: var(--text-strong); font-weight: 600; }
+    .arch-note code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-strong);
+      background: var(--bg);
+      padding: 1px 4px;
+      border: 1px solid var(--border);
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    footer a {
+      color: var(--text);
+      text-decoration: underline;
+      text-decoration-color: var(--dim);
+      text-underline-offset: 3px;
+    }
+
+    [data-lang="en"] { display: none; }
+    html.lang-en [data-lang="zh"] { display: none; }
+    html.lang-en [data-lang="en"] { display: revert; }
+
+    @media (max-width: 820px) {
+      .spec-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sliders-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .viewports { grid-template-columns: 1fr; }
+      .live-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .charts-grid { grid-template-columns: 1fr; }
+      .matrix-panel { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      header.topbar { flex-direction: column; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <a class="brand" href="../">adel</a>
+    <nav class="links">
+      <a href="../"><span data-lang="zh">主页</span><span data-lang="en">home</span></a>
+      <a href="./" class="active"><span data-lang="zh">在线演示</span><span data-lang="en">demo</span></a>
+      <a href="https://github.com/LIghtJUNction/adel/blob/main/PAPER.md" target="_blank" rel="noopener"><span data-lang="zh">论文</span><span data-lang="en">paper</span></a>
+      <a href="https://github.com/LIghtJUNction/adel" target="_blank" rel="noopener">github</a>
+      <button class="lang-btn" id="lang-toggle" type="button">[en]</button>
+    </nav>
+  </header>
+
+  <div class="demo-tabs" role="tablist" aria-label="Browser Demos">
+    <a class="demo-tab" href="./">01 / mnist 1.58-bit wasm</a>
+    <a class="demo-tab active" href="./lie-poisson.html">
+      <span data-lang="zh">02 / 3d 太空陀螺 lie-poisson (11p)</span>
+      <span data-lang="en">02 / 3d lie-poisson (11p)</span>
+    </a>
+    <span class="demo-tab planned">
+      <span data-lang="zh">03 / p-adic 超度量树 (规划中)</span>
+      <span data-lang="en">03 / p-adic ultrametric (planned)</span>
+    </span>
+  </div>
+
+  <section class="intro">
+    <h1>
+      <span data-lang="zh">3D 太空陀螺翻转 — 11 参数 Lie-Poisson-Adel vs 5,883 参数 GRU</span>
+      <span data-lang="en">3D Dzhanibekov Flip — 11-Param Lie-Poisson-Adel vs 5,883-Param GRU</span>
+    </h1>
+    <p class="subtitle">
+      <span data-lang="zh">失重下的不对称 T 字扳手会周期性自发 180 度翻面（贾尼别科夫效应）。拖动滑块制造一个模型从未见过的新航天器：两个已训练模型都在浏览器 WASM 里只看前 20 步（零反向传播），直接外推 1,024 步实时对比。</span>
+      <span data-lang="en">In microgravity, an asymmetric T-handle spontaneously flips 180 degrees (the Dzhanibekov effect). Dial any brand-new unseen spacecraft below: both trained models run live in browser WASM, observing only 20 transitions with zero backprop before rolling out 1,024 steps.</span>
+    </p>
+
+    <div class="spec-strip">
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">Adel 参数 / 体积</span><span data-lang="en">Adel Size</span></span>
+        <span class="spec-val" id="spec-adel">11p / 44 B</span>
+      </div>
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">GRU 基线 (535x)</span><span data-lang="en">GRU (535x)</span></span>
+        <span class="spec-val gru" id="spec-gru">5,883p / 23 KB</span>
+      </div>
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">WASM 引擎</span><span data-lang="en">WASM Core</span></span>
+        <span class="spec-val" id="spec-wasm">--</span>
+      </div>
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">Adel 1024步耗时</span><span data-lang="en">Adel 1024-Step</span></span>
+        <span class="spec-val" id="spec-t-adel">-- ms</span>
+      </div>
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">GRU 1024步耗时</span><span data-lang="en">GRU 1024-Step</span></span>
+        <span class="spec-val gru" id="spec-t-gru">-- ms</span>
+      </div>
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">160 宇宙中位能量漂移</span><span data-lang="en">160-Univ Med dH</span></span>
+        <span class="spec-val" id="spec-med-dh">1.4e-4 vs 0.66</span>
+      </div>
+    </div>
+
+    <div class="status-line">
+      <span id="engine-status">loading adel_lie_poisson.wasm, adel_lp11.bin (44 B), gru_lp40.bin ...</span>
+      <span>wasm32 freestanding &middot; 0 js imports &middot; f64 coadjoint cayley</span>
+    </div>
+  </section>
+
+  <!-- Universe Forge & Playback Controls -->
+  <section class="panel controls-panel">
+    <div class="panel-title">
+      <span><span data-lang="zh">自定义未见航天器物理参数（实时 WASM 重编译）</span><span data-lang="en">Unseen Spacecraft Forge (Instant Live WASM Recompile)</span></span>
+      <span id="frame-tag">secret frame R = I</span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn primary" id="btn-play" type="button">pause</button>
+      <button class="btn" id="btn-restart" type="button">restart</button>
+      <button class="btn" id="btn-speed" type="button">speed: 1x</button>
+      <button class="btn" id="btn-preset-flip" type="button">
+        <span data-lang="zh">经典 T 字扳手</span><span data-lang="en">t-handle flip</span>
+      </button>
+      <button class="btn" id="btn-preset-fast" type="button">
+        <span data-lang="zh">剧烈翻滚</span><span data-lang="en">rapid flip</span>
+      </button>
+      <button class="btn" id="btn-preset-rand" type="button">
+        <span data-lang="zh">随机新宇宙 + 旋转秘密坐标系</span><span data-lang="en">random unseen + secret frame</span>
+      </button>
+      <button class="btn" id="btn-bench" type="button">
+        <span data-lang="zh">测速 100x</span><span data-lang="en">bench 100x</span>
+      </button>
+    </div>
+
+    <div class="sliders-grid">
+      <div class="slider-item">
+        <label><span>M1 (1/I1)</span><span class="val" id="val-d1">0.45</span></label>
+        <input id="sl-d1" type="range" min="0.35" max="0.70" step="0.01" value="0.45">
+      </div>
+      <div class="slider-item">
+        <label><span>M2 (mid axis)</span><span class="val" id="val-d2">1.15</span></label>
+        <input id="sl-d2" type="range" min="0.95" max="1.35" step="0.01" value="1.15">
+      </div>
+      <div class="slider-item">
+        <label><span>M3 (1/I3)</span><span class="val" id="val-d3">2.05</span></label>
+        <input id="sl-d3" type="range" min="1.65" max="2.30" step="0.01" value="2.05">
+      </div>
+      <div class="slider-item">
+        <label>
+          <span><span data-lang="zh">初始偏角</span><span data-lang="en">Tilt Angle</span></span>
+          <span class="val" id="val-tilt">8.0 deg</span>
+        </label>
+        <input id="sl-tilt" type="range" min="3" max="32" step="0.5" value="8">
+      </div>
+    </div>
+
+    <div class="scrub-row">
+      <span id="step-label">step 0 / 1024</span>
+      <input id="scrub" type="range" min="0" max="1024" step="1" value="0">
+      <span id="flip-count">flips: 0</span>
+    </div>
+  </section>
+
+  <!-- Dual 3D Viewports -->
+  <section class="viewports">
+    <div class="panel">
+      <div class="panel-title">
+        <span><span data-lang="zh">3D 航天器 T 字扳手实时翻转（拖拽旋转视角）</span><span data-lang="en">3D Spacecraft T-Handle Flip (Drag to Orbit)</span></span>
+        <span class="btn-row">
+          <button class="btn small" id="tog-truth" type="button">truth: on</button>
+          <button class="btn small" id="tog-gru" type="button">gru: on</button>
+        </span>
+      </div>
+      <div class="vp-wrap" id="vp-body-wrap">
+        <canvas class="vp-canvas" id="vp-body"></canvas>
+      </div>
+      <div class="legend-bar">
+        <span class="leg-item"><span class="swatch adel"></span>Adel (11p, 44 B)</span>
+        <span class="leg-item"><span class="swatch truth"></span>Ground Truth</span>
+        <span class="leg-item"><span class="swatch gru"></span>ICL-GRU (5,883p)</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span><span data-lang="zh">角动量卡西米尔球面 S^2 轨迹（拖拽旋转）</span><span data-lang="en">Casimir Sphere S^2 Orbit (Drag to Orbit)</span></span>
+        <span id="sphere-radius">||L(0)|| = --</span>
+      </div>
+      <div class="vp-wrap" id="vp-sphere-wrap">
+        <canvas class="vp-canvas" id="vp-sphere"></canvas>
+      </div>
+      <div class="legend-bar">
+        <span class="leg-item"><span class="swatch adel"></span><span data-lang="zh">Adel 紧锁球面</span><span data-lang="en">Adel locked on S^2</span></span>
+        <span class="leg-item"><span class="swatch gru"></span><span data-lang="zh">GRU 脱轨坍塌</span><span data-lang="en">GRU off-sphere drift</span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Live Instantaneous Error Telemetry -->
+  <section class="live-metrics">
+    <div class="metric-card">
+      <div class="mk"><span data-lang="zh">当前步轨迹误差 ||L - L_true||</span><span data-lang="en">Step Error ||L - L_true||</span></div>
+      <div class="mv-row"><span class="mv-adel">Adel: <strong id="m-err-a">--</strong></span><span class="mv-gru">GRU: <strong id="m-err-g">--</strong></span></div>
+    </div>
+    <div class="metric-card">
+      <div class="mk"><span data-lang="zh">卡西米尔漂移 | ||L|| - ||L0|| |</span><span data-lang="en">Casimir Drift | ||L|| - ||L0|| |</span></div>
+      <div class="mv-row"><span class="mv-adel">Adel: <strong id="m-cas-a">--</strong></span><span class="mv-gru">GRU: <strong id="m-cas-g">--</strong></span></div>
+    </div>
+    <div class="metric-card">
+      <div class="mk"><span data-lang="zh">转动动能漂移 |H(t) - H(0)|</span><span data-lang="en">Energy Drift |H(t) - H(0)|</span></div>
+      <div class="mv-row"><span class="mv-adel">Adel: <strong id="m-eng-a">--</strong></span><span class="mv-gru">GRU: <strong id="m-eng-g">--</strong></span></div>
+    </div>
+    <div class="metric-card">
+      <div class="mk"><span data-lang="zh">单次编译惯量误差</span><span data-lang="en">Compiled M_e Error</span></div>
+      <div class="mv-row"><span class="mv-adel" id="m-mat-err">--</span><span style="color:var(--muted);">0 backprop</span></div>
+    </div>
+  </section>
+
+  <!-- 3 Synchronized Time-Series Charts -->
+  <section class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">
+        <span><span data-lang="zh">中间轴角动量 L_mid(t) — 翻转信号</span><span data-lang="en">Intermediate Axis L_mid(t) — Flips</span></span>
+        <span>0..1024</span>
+      </div>
+      <canvas class="chart-canvas" id="ch-flip"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">
+        <span><span data-lang="zh">卡西米尔漂移 | ||L(t)|| - ||L(0)|| |</span><span data-lang="en">Casimir Drift | ||L(t)|| - ||L(0)|| |</span></span>
+        <span id="ch-cas-max">max --</span>
+      </div>
+      <canvas class="chart-canvas" id="ch-cas"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">
+        <span><span data-lang="zh">能量漂移 |H(t) - H(0)|</span><span data-lang="en">Energy Drift |H(t) - H(0)|</span></span>
+        <span id="ch-eng-max">max --</span>
+      </div>
+      <canvas class="chart-canvas" id="ch-eng"></canvas>
+    </div>
+  </section>
+
+  <!-- Live Compiled Tensor Inspection -->
+  <section class="panel" style="margin-top:16px;">
+    <div class="panel-title">
+      <span><span data-lang="zh">单次前向编译结果：Adel 从 20 步原始观测反推的未知逆惯量张量 M</span><span data-lang="en">One-Pass Compilation: Unseen Inverse Inertia Tensor M Inferred From 20 Transitions</span></span>
+      <span id="bench-msg">ready</span>
+    </div>
+    <div class="matrix-panel">
+      <div class="mat-box">
+        <div class="mat-label">True Unseen M_inv (hidden)</div>
+        <pre class="mat-pre" id="mat-true">--</pre>
+      </div>
+      <div class="mat-box">
+        <div class="mat-label">Adel 11p Compiled M_e (0 grad)</div>
+        <pre class="mat-pre" id="mat-adel">--</pre>
+      </div>
+      <div class="mat-box">
+        <div class="mat-label">Absolute Diff |M_e - M_true|</div>
+        <pre class="mat-pre" id="mat-diff">--</pre>
+      </div>
+    </div>
+  </section>
+
+  <div class="arch-note">
+    <div data-lang="zh">
+      <strong>为什么 11 个参数（44 字节）能碾压 5,883 个参数的 GRU？</strong> 自由刚体方程 <code>dL/dt = L x (M L)</code> 并不是普通欧氏空间轨迹，它活在非正则李–泊松流形 <code>so(3)*</code> 上，同时锁死两个守恒律：角动量球面 <code>||L|| = const</code>（卡西米尔不变量）与转动动能 <code>0.5 L^T M L = const</code>（已由 Lean 4 定理 <code>lie_poisson_double_invariant</code> 机器形式化证明）。<code>Lie-Poisson-Adel-TTT</code> 用 11 个标量学到协变正交标架与耦合尺度，遇到全新航天器时仅需解一次 <code>6x6</code> 对称线性系统即可编译未知惯量，再用隐式中点 Cayley 步在球面上精确推进，因此 1,024 步后卡西米尔误差仍停留在 IEEE-754 双精度机器极限 <code>~1e-15</code>，且 WASM 耗时比 535 倍大的 GRU 快约 30 倍。
+    </div>
+    <div data-lang="en">
+      <strong>Why do 11 parameters (44 bytes) crush a 5,883-parameter GRU?</strong> Free rigid-body dynamics <code>dL/dt = L x (M L)</code> live on the non-canonical Lie-Poisson manifold <code>so(3)*</code> with two simultaneous invariants: the Casimir sphere <code>||L|| = const</code> and kinetic energy <code>0.5 L^T M L = const</code> (machine-proved in Lean 4 via <code>lie_poisson_double_invariant</code>). Using 11 learned scalars, <code>Lie-Poisson-Adel-TTT</code> compiles any unseen symmetric inertia tensor via one <code>6x6</code> Ridge solve (zero test-time backprop) and advances via an implicit-midpoint Cayley map—holding Casimir drift at IEEE-754 machine epsilon <code>~1e-15</code> across 1,024 steps while running ~30x faster in WASM than a 535x larger GRU.
+    </div>
+  </div>
+
+  <footer>
+    <span>adel &middot; client-side wasm32 &middot; mit license</span>
+    <span>
+      <a href="../">home</a>
+      &middot;
+      <a href="./">mnist demo</a>
+      &middot;
+      <a href="https://github.com/LIghtJUNction/adel/blob/main/wasm/adel_lie_poisson.c" target="_blank" rel="noopener">adel_lie_poisson.c</a>
+      &middot;
+      <a href="https://github.com/LIghtJUNction/adel" target="_blank" rel="noopener">github</a>
+    </span>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Bilingual toggle
+  var root = document.documentElement;
+  var langBtn = document.getElementById("lang-toggle");
+  function setLang(en) {
+    if (en) {
+      root.classList.add("lang-en");
+      root.lang = "en";
+      langBtn.textContent = "[zh]";
+    } else {
+      root.classList.remove("lang-en");
+      root.lang = "zh-CN";
+      langBtn.textContent = "[en]";
+    }
+  }
+  setLang(!(navigator.language || "zh").toLowerCase().startsWith("zh"));
+  langBtn.addEventListener("click", function () {
+    setLang(!root.classList.contains("lang-en"));
+  });
+
+  // Simulation state
+  var STEPS = 1024;
+  var DT = 0.14;
+  var wasm = null;
+  var ptrs = {};
+
+  var curStep = 0;
+  var playing = true;
+  var speedMult = 1.0;
+  var showTruth = true;
+  var showGru = true;
+  var lastFrameTime = 0;
+  var stepAcc = 0;
+
+  // Secret orthogonal frame R_sec (3x3 row-major)
+  var Rsec = [1, 0, 0,  0, 1, 0,  0, 0, 1];
+  var Mtrue = [0.45, 0, 0,  0, 1.15, 0,  0, 0, 2.05];
+
+  // Precomputed per-step arrays for fast charts
+  var flipTrue = new Float64Array(STEPS + 1);
+  var flipAdel = new Float64Array(STEPS + 1);
+  var flipGru  = new Float64Array(STEPS + 1);
+  var casAdel  = new Float64Array(STEPS + 1);
+  var casGru   = new Float64Array(STEPS + 1);
+  var engAdel  = new Float64Array(STEPS + 1);
+  var engGru   = new Float64Array(STEPS + 1);
+  var flipCountByStep = new Int32Array(STEPS + 1);
+  var L0Norm = 1.0;
+
+  // Camera orbit angles for both 3D viewports
+  var camBody = { yaw: 0.55, pitch: 0.32 };
+  var camSphere = { yaw: 0.65, pitch: 0.38 };
+
+  // DOM refs
+  var vpBody = document.getElementById("vp-body");
+  var vpSphere = document.getElementById("vp-sphere");
+  var chFlip = document.getElementById("ch-flip");
+  var chCas = document.getElementById("ch-cas");
+  var chEng = document.getElementById("ch-eng");
+
+  var slD1 = document.getElementById("sl-d1");
+  var slD2 = document.getElementById("sl-d2");
+  var slD3 = document.getElementById("sl-d3");
+  var slTilt = document.getElementById("sl-tilt");
+  var scrub = document.getElementById("scrub");
+
+  function setupHiDPI(canvas) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var rect = canvas.getBoundingClientRect();
+    var w = Math.max(100, Math.round(rect.width));
+    var h = Math.max(80, Math.round(rect.height));
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  // Drag orbit helper
+  function attachOrbit(el, cam) {
+    var dragging = false, lx = 0, ly = 0;
+    el.addEventListener("pointerdown", function (e) {
+      dragging = true; lx = e.clientX; ly = e.clientY;
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (!dragging) return;
+      cam.yaw += (e.clientX - lx) * 0.01;
+      cam.pitch = Math.max(-1.4, Math.min(1.4, cam.pitch + (e.clientY - ly) * 0.01));
+      lx = e.clientX; ly = e.clientY;
+    });
+    function up(e) {
+      dragging = false;
+      try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  }
+  attachOrbit(document.getElementById("vp-body-wrap"), camBody);
+  attachOrbit(document.getElementById("vp-sphere-wrap"), camSphere);
+
+  // Random SO(3) via QR of Gaussian 3x3
+  function randomSO3() {
+    function g() {
+      var u = 1 - Math.random(), v = Math.random();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+    }
+    var a = [g(), g(), g()];
+    var b = [g(), g(), g()];
+    var na = Math.hypot(a[0], a[1], a[2]);
+    a = [a[0] / na, a[1] / na, a[2] / na];
+    var dab = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    b = [b[0] - dab * a[0], b[1] - dab * a[1], b[2] - dab * a[2]];
+    var nb = Math.hypot(b[0], b[1], b[2]);
+    b = [b[0] / nb, b[1] / nb, b[2] / nb];
+    var c = [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0]
+    ];
+    return [a[0], b[0], c[0],  a[1], b[1], c[1],  a[2], b[2], c[2]];
+  }
+
+  function mat3Mul(A, B) {
+    var C = new Array(9);
+    for (var i = 0; i < 3; i++) {
+      for (var j = 0; j < 3; j++) {
+        C[i * 3 + j] = A[i * 3 + 0] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j];
+      }
+    }
+    return C;
+  }
+
+  function mat3Vec(M, v) {
+    return [
+      M[0] * v[0] + M[1] * v[1] + M[2] * v[2],
+      M[3] * v[0] + M[4] * v[1] + M[5] * v[2],
+      M[6] * v[0] + M[7] * v[1] + M[8] * v[2]
+    ];
+  }
+
+  function mat3TVec(M, v) {
+    return [
+      M[0] * v[0] + M[3] * v[1] + M[6] * v[2],
+      M[1] * v[0] + M[4] * v[1] + M[7] * v[2],
+      M[2] * v[0] + M[5] * v[1] + M[8] * v[2]
+    ];
+  }
+
+  function fmtMat3(M) {
+    var rows = [];
+    for (var r = 0; r < 3; r++) {
+      var cols = [];
+      for (var c = 0; c < 3; c++) {
+        var v = M[r * 3 + c];
+        cols.push((v >= 0 ? " " : "") + v.toFixed(4));
+      }
+      rows.push("[ " + cols.join("  ") + " ]");
+    }
+    return rows.join("\n");
+  }
+
+  // Recompile & run Truth + Adel (11p) + GRU (5,883p) live in WASM
+  function simulateUniverse() {
+    if (!wasm) return;
+    var d1 = parseFloat(slD1.value);
+    var d2 = parseFloat(slD2.value);
+    var d3 = parseFloat(slD3.value);
+    var tiltDeg = parseFloat(slTilt.value);
+
+    document.getElementById("val-d1").textContent = d1.toFixed(2);
+    document.getElementById("val-d2").textContent = d2.toFixed(2);
+    document.getElementById("val-d3").textContent = d3.toFixed(2);
+    document.getElementById("val-tilt").textContent = tiltDeg.toFixed(1) + " deg";
+
+    // Build M_true = Rsec * diag(d1, d2, d3) * Rsec^T
+    var RD = [
+      Rsec[0] * d1, Rsec[1] * d2, Rsec[2] * d3,
+      Rsec[3] * d1, Rsec[4] * d2, Rsec[5] * d3,
+      Rsec[6] * d1, Rsec[7] * d2, Rsec[8] * d3
+    ];
+    var Rt = [
+      Rsec[0], Rsec[3], Rsec[6],
+      Rsec[1], Rsec[4], Rsec[7],
+      Rsec[2], Rsec[5], Rsec[8]
+    ];
+    Mtrue = mat3Mul(RD, Rt);
+
+    // Initial angular momentum near unstable intermediate principal axis (body e_2)
+    var rad = (tiltDeg * Math.PI) / 180.0;
+    var Lbody0 = [Math.sin(rad) * 0.85, Math.cos(rad), Math.sin(rad) * 0.526];
+    var L0 = mat3Vec(Rsec, Lbody0);
+    // Scale norm slightly to ~1.10 (center of training distribution [0.9, 1.3])
+    var n0 = Math.hypot(L0[0], L0[1], L0[2]);
+    L0 = [L0[0] * 1.10 / n0, L0[1] * 1.10 / n0, L0[2] * 1.10 / n0];
+    L0Norm = Math.hypot(L0[0], L0[1], L0[2]);
+    document.getElementById("sphere-radius").textContent = "||L(0)|| = " + L0Norm.toFixed(3);
+
+    new Float64Array(wasm.memory.buffer, ptrs.Mtrue, 9).set(Mtrue);
+    new Float64Array(wasm.memory.buffer, ptrs.L0, 3).set(L0);
+
+    wasm.run_truth_and_context(STEPS, DT);
+
+    var ta0 = performance.now();
+    wasm.run_adel(STEPS, DT);
+    var taMs = performance.now() - ta0;
+
+    var tg0 = performance.now();
+    wasm.run_gru(STEPS, DT);
+    var tgMs = performance.now() - tg0;
+
+    // Micro-average 10x Adel if timer is quantized to 0.1ms
+    if (taMs < 0.25) {
+      var tb0 = performance.now();
+      wasm.bench_adel(20, STEPS, DT);
+      taMs = (performance.now() - tb0) / 20.0;
+    }
+
+    document.getElementById("spec-t-adel").textContent = taMs.toFixed(2) + " ms";
+    document.getElementById("spec-t-gru").textContent = tgMs.toFixed(2) + " ms";
+
+    // Inspect compiled M_e vs M_true
+    var Mcomp = Array.from(new Float64Array(wasm.memory.buffer, ptrs.Mcomp, 9));
+    var Mdiff = new Array(9);
+    var diffNorm = 0, trueNorm = 0;
+    for (var i = 0; i < 9; i++) {
+      Mdiff[i] = Math.abs(Mcomp[i] - Mtrue[i]);
+      diffNorm += Mdiff[i] * Mdiff[i];
+      trueNorm += Mtrue[i] * Mtrue[i];
+    }
+    var relMatErr = Math.sqrt(diffNorm) / Math.sqrt(trueNorm);
+    document.getElementById("mat-true").textContent = fmtMat3(Mtrue);
+    document.getElementById("mat-adel").textContent = fmtMat3(Mcomp);
+    document.getElementById("mat-diff").textContent = fmtMat3(Mdiff);
+    document.getElementById("m-mat-err").textContent = (relMatErr * 100).toFixed(2) + "% rel";
+
+    // Precompute conservation & flip curves across 0..1024
+    var tL = new Float64Array(wasm.memory.buffer, ptrs.tL, (STEPS + 1) * 3);
+    var aL = new Float64Array(wasm.memory.buffer, ptrs.aL, (STEPS + 1) * 3);
+    var gL = new Float64Array(wasm.memory.buffer, ptrs.gL, (STEPS + 1) * 3);
+
+    function energyOf(v) {
+      var mv = mat3Vec(Mtrue, v);
+      return 0.5 * (v[0] * mv[0] + v[1] * mv[1] + v[2] * mv[2]);
+    }
+    var H0 = energyOf(L0);
+    var flips = 0;
+    var prevSign = 1;
+    var maxCas = 1e-6, maxEng = 1e-6;
+
+    for (var t = 0; t <= STEPS; t++) {
+      var vt = [tL[t * 3], tL[t * 3 + 1], tL[t * 3 + 2]];
+      var va = [aL[t * 3], aL[t * 3 + 1], aL[t * 3 + 2]];
+      var vg = [gL[t * 3], gL[t * 3 + 1], gL[t * 3 + 2]];
+
+      // Project onto true intermediate principal axis (Rsec column 1) to see clean +- flips!
+      flipTrue[t] = Rsec[1] * vt[0] + Rsec[4] * vt[1] + Rsec[7] * vt[2];
+      flipAdel[t] = Rsec[1] * va[0] + Rsec[4] * va[1] + Rsec[7] * va[2];
+      flipGru[t]  = Rsec[1] * vg[0] + Rsec[4] * vg[1] + Rsec[7] * vg[2];
+
+      if (t > 0 && ((prevSign > 0 && flipTrue[t] < -0.35) || (prevSign < 0 && flipTrue[t] > 0.35))) {
+        flips++;
+        prevSign = -prevSign;
+      }
+      flipCountByStep[t] = flips;
+
+      casAdel[t] = Math.abs(Math.hypot(va[0], va[1], va[2]) - L0Norm);
+      casGru[t]  = Math.abs(Math.hypot(vg[0], vg[1], vg[2]) - L0Norm);
+      engAdel[t] = Math.abs(energyOf(va) - H0);
+      engGru[t]  = Math.abs(energyOf(vg) - H0);
+
+      if (casGru[t] > maxCas) maxCas = casGru[t];
+      if (engGru[t] > maxEng) maxEng = engGru[t];
+    }
+
+    document.getElementById("ch-cas-max").textContent = "GRU max " + maxCas.toFixed(2);
+    document.getElementById("ch-eng-max").textContent = "GRU max " + maxEng.toFixed(2);
+
+    curStep = 0;
+    scrub.value = "0";
+    renderAll();
+  }
+
+  // Simple 3D camera projection
+  function project3D(p, cam, cx, cy, scale) {
+    var cyaw = Math.cos(cam.yaw), syaw = Math.sin(cam.yaw);
+    var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    var x1 = cyaw * p[0] + syaw * p[2];
+    var z1 = -syaw * p[0] + cyaw * p[2];
+    var y2 = cp * p[1] - sp * z1;
+    var z2 = sp * p[1] + cp * z1;
+    var persp = 4.2 / (4.2 - z2);
+    return { x: cx + x1 * scale * persp, y: cy - y2 * scale * persp, z: z2 };
+  }
+
+  // Build 3D T-handle wingnut geometry (shaft along body y = intermediate axis, crossbar along body x = min inertia!)
+  // Wait: M1 < M2 < M3 => I1 > I2 > I3, so x is max inertia (crossbar), y is intermediate (shaft), z is min inertia!
+  function makeBoxMesh(x0, x1, y0, y1, z0, z1) {
+    var v = [
+      [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+      [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]
+    ];
+    var faces = [
+      [0,3,2,1], [4,5,6,7], [0,1,5,4],
+      [2,3,7,6], [0,4,7,3], [1,2,6,5]
+    ];
+    return { v: v, faces: faces };
+  }
+  var T_PARTS = [
+    // Crossbar along Z (short inertia axis) & X (long inertia axis)
+    { mesh: makeBoxMesh(-0.92, 0.92, -0.58, -0.34, -0.14, 0.14), tag: "bar" },
+    // Main shaft along Y (intermediate unstable axis!)
+    { mesh: makeBoxMesh(-0.15, 0.15, -0.34, 0.82, -0.15, 0.15), tag: "shaft" },
+    // Tip cap at +Y so 180-degree flips are unmistakably visible!
+    { mesh: makeBoxMesh(-0.20, 0.20, 0.82, 0.98, -0.20, 0.20), tag: "tip" }
+  ];
+
+  function drawTHandle(ctx, Qflat, cam, cx, cy, scale, mode) {
+    // Full body-to-lab matrix: M = Q(t) * Rsec
+    var Q = [
+      Qflat[0], Qflat[1], Qflat[2],
+      Qflat[3], Qflat[4], Qflat[5],
+      Qflat[6], Qflat[7], Qflat[8]
+    ];
+    var M = mat3Mul(Q, Rsec);
+
+    if (mode === "solid") {
+      var polys = [];
+      for (var pi = 0; pi < T_PARTS.length; pi++) {
+        var part = T_PARTS[pi];
+        var tv = part.mesh.v.map(function (pt) { return mat3Vec(M, pt); });
+        for (var fi = 0; fi < part.mesh.faces.length; fi++) {
+          var f = part.mesh.faces[fi];
+          var p0 = tv[f[0]], p1 = tv[f[1]], p2 = tv[f[2]], p3 = tv[f[3]];
+          var proj = [p0, p1, p2, p3].map(function (pt) { return project3D(pt, cam, cx, cy, scale); });
+          var avgZ = (proj[0].z + proj[1].z + proj[2].z + proj[3].z) * 0.25;
+          // Face normal for flat shading
+          var e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+          var e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+          var nx = e1[1] * e2[2] - e1[2] * e2[1];
+          var ny = e1[2] * e2[0] - e1[0] * e2[2];
+          var nz = e1[0] * e2[1] - e1[1] * e2[0];
+          var nl = Math.hypot(nx, ny, nz) || 1;
+          var light = Math.abs((nx * 0.45 + ny * 0.72 + nz * 0.53) / nl);
+          polys.push({ proj: proj, z: avgZ, light: light, tag: part.tag });
+        }
+      }
+      polys.sort(function (a, b) { return a.z - b.z; });
+      for (var k = 0; k < polys.length; k++) {
+        var pl = polys[k];
+        var base = pl.tag === "tip" ? 185 : (pl.tag === "shaft" ? 105 : 75);
+        var g = Math.min(248, Math.round(base + pl.light * 78));
+        ctx.fillStyle = "rgb(" + g + "," + g + "," + g + ")";
+        ctx.strokeStyle = "#1a1a1a";
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(pl.proj[0].x, pl.proj[0].y);
+        for (var q = 1; q < 4; q++) ctx.lineTo(pl.proj[q].x, pl.proj[q].y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else {
+      ctx.strokeStyle = mode === "gru" ? "rgba(194,109,90,0.82)" : "rgba(210,210,210,0.42)";
+      ctx.lineWidth = mode === "gru" ? 1.35 : 1.0;
+      ctx.setLineDash(mode === "truth" ? [3, 3] : []);
+      var edges = [
+        [0,1],[1,2],[2,3],[3,0],
+        [4,5],[5,6],[6,7],[7,4],
+        [0,4],[1,5],[2,6],[3,7]
+      ];
+      for (var pi2 = 0; pi2 < T_PARTS.length; pi2++) {
+        var tv2 = T_PARTS[pi2].mesh.v.map(function (pt) {
+          return project3D(mat3Vec(M, pt), cam, cx, cy, scale);
+        });
+        ctx.beginPath();
+        for (var ei = 0; ei < edges.length; ei++) {
+          var a = tv2[edges[ei][0]], b = tv2[edges[ei][1]];
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+        }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+  }
+
+  function renderBodyViewport() {
+    var vp = setupHiDPI(vpBody);
+    var ctx = vp.ctx, w = vp.w, h = vp.h;
+    ctx.fillStyle = "#0d0d0d";
+    ctx.fillRect(0, 0, w, h);
+
+    var cx = w * 0.5, cy = h * 0.52;
+    var scale = Math.min(w, h) * 0.34;
+
+    // Subtle coordinate crosshair
+    ctx.strokeStyle = "#1f1f1f";
+    ctx.lineWidth = 1;
+    var axes = [[[ -1.3, 0, 0 ], [ 1.3, 0, 0 ]], [[ 0, -1.3, 0 ], [ 0, 1.3, 0 ]], [[ 0, 0, -1.3 ], [ 0, 0, 1.3 ]]];
+    for (var i = 0; i < 3; i++) {
+      var pa = project3D(axes[i][0], camBody, cx, cy, scale);
+      var pb = project3D(axes[i][1], camBody, cx, cy, scale);
+      ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+    }
+
+    if (!wasm) return;
+    var aQ = new Float32Array(wasm.memory.buffer, ptrs.aQ + curStep * 9 * 4, 9);
+    var tQ = new Float32Array(wasm.memory.buffer, ptrs.tQ + curStep * 9 * 4, 9);
+    var gQ = new Float32Array(wasm.memory.buffer, ptrs.gQ + curStep * 9 * 4, 9);
+
+    if (showGru) drawTHandle(ctx, gQ, camBody, cx, cy, scale, "gru");
+    drawTHandle(ctx, aQ, camBody, cx, cy, scale, "solid");
+    if (showTruth) drawTHandle(ctx, tQ, camBody, cx, cy, scale, "truth");
+  }
+
+  function renderSphereViewport() {
+    var vp = setupHiDPI(vpSphere);
+    var ctx = vp.ctx, w = vp.w, h = vp.h;
+    ctx.fillStyle = "#0d0d0d";
+    ctx.fillRect(0, 0, w, h);
+
+    var cx = w * 0.5, cy = h * 0.52;
+    var scale = Math.min(w, h) * 0.34;
+
+    // Draw minimalist Casimir sphere S^2 of radius 1 (normalized by L0Norm)
+    ctx.strokeStyle = "#222222";
+    ctx.lineWidth = 1;
+    for (var ring = 0; ring < 3; ring++) {
+      ctx.beginPath();
+      for (var a = 0; a <= 64; a++) {
+        var th = (a / 64) * Math.PI * 2;
+        var pt = ring === 0 ? [Math.cos(th), Math.sin(th), 0]
+               : ring === 1 ? [Math.cos(th), 0, Math.sin(th)]
+               : [0, Math.cos(th), Math.sin(th)];
+        var p = project3D(pt, camSphere, cx, cy, scale);
+        if (a === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+
+    if (!wasm) return;
+    var tL = new Float64Array(wasm.memory.buffer, ptrs.tL, (STEPS + 1) * 3);
+    var aL = new Float64Array(wasm.memory.buffer, ptrs.aL, (STEPS + 1) * 3);
+    var gL = new Float64Array(wasm.memory.buffer, ptrs.gL, (STEPS + 1) * 3);
+    var invR = 1.0 / (L0Norm || 1.0);
+    var startT = Math.max(0, curStep - 380);
+
+    function drawTrail(arr, color, width, dashed) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dashed ? [3, 3] : []);
+      ctx.beginPath();
+      for (var t = startT; t <= curStep; t++) {
+        // Transform into body principal frame so the sphere saddle is always clearly oriented!
+        var vb = mat3TVec(Rsec, [arr[t * 3] * invR, arr[t * 3 + 1] * invR, arr[t * 3 + 2] * invR]);
+        var p = project3D(vb, camSphere, cx, cy, scale);
+        if (t === startT) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      var vNow = mat3TVec(Rsec, [arr[curStep * 3] * invR, arr[curStep * 3 + 1] * invR, arr[curStep * 3 + 2] * invR]);
+      var pNow = project3D(vNow, camSphere, cx, cy, scale);
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(pNow.x, pNow.y, 3.6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    if (showGru) drawTrail(gL, "#c26d5a", 1.5, false);
+    if (showTruth) drawTrail(tL, "#707070", 1.1, true);
+    drawTrail(aL, "#ededed", 1.9, false);
+  }
+
+  function renderChart(canvas, arrTruth, arrAdel, arrGru, yMin, yMax) {
+    var vp = setupHiDPI(canvas);
+    var ctx = vp.ctx, w = vp.w, h = vp.h;
+    ctx.fillStyle = "#0d0d0d";
+    ctx.fillRect(0, 0, w, h);
+
+    var pad = 6;
+    var span = Math.max(1e-9, yMax - yMin);
+    function sx(t) { return pad + (t / STEPS) * (w - 2 * pad); }
+    function sy(v) {
+      var cl = Math.max(yMin, Math.min(yMax, v));
+      return h - pad - ((cl - yMin) / span) * (h - 2 * pad);
+    }
+
+    // Zero baseline if in range
+    if (yMin < 0 && yMax > 0) {
+      ctx.strokeStyle = "#222222";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad, sy(0)); ctx.lineTo(w - pad, sy(0)); ctx.stroke();
+    }
+
+    function plot(arr, color, lw, dashed) {
+      if (!arr) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.setLineDash(dashed ? [3, 3] : []);
+      ctx.beginPath();
+      for (var t = 0; t <= STEPS; t += 2) {
+        var x = sx(t), y = sy(arr[t]);
+        if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    plot(arrGru, "#c26d5a", 1.3, false);
+    plot(arrTruth, "#666666", 1.0, true);
+    plot(arrAdel, "#ededed", 1.6, false);
+
+    // Current step playhead
+    var px = sx(curStep);
+    ctx.strokeStyle = "#525252";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+  }
+
+  function updateStepReadouts() {
+    document.getElementById("step-label").textContent = "step " + curStep + " / " + STEPS;
+    document.getElementById("flip-count").textContent = "flips: " + flipCountByStep[curStep];
+    scrub.value = String(curStep);
+
+    if (!wasm) return;
+    var tL = new Float64Array(wasm.memory.buffer, ptrs.tL + curStep * 3 * 8, 3);
+    var aL = new Float64Array(wasm.memory.buffer, ptrs.aL + curStep * 3 * 8, 3);
+    var gL = new Float64Array(wasm.memory.buffer, ptrs.gL + curStep * 3 * 8, 3);
+
+    var errA = Math.hypot(aL[0] - tL[0], aL[1] - tL[1], aL[2] - tL[2]);
+    var errG = Math.hypot(gL[0] - tL[0], gL[1] - tL[1], gL[2] - tL[2]);
+
+    document.getElementById("m-err-a").textContent = errA.toFixed(4);
+    document.getElementById("m-err-g").textContent = errG.toFixed(3);
+    document.getElementById("m-cas-a").textContent = casAdel[curStep].toExponential(1);
+    document.getElementById("m-cas-g").textContent = casGru[curStep].toFixed(3);
+    document.getElementById("m-eng-a").textContent = engAdel[curStep].toExponential(1);
+    document.getElementById("m-eng-g").textContent = engGru[curStep].toFixed(3);
+  }
+
+  function renderAll() {
+    updateStepReadouts();
+    renderBodyViewport();
+    renderSphereViewport();
+
+    var maxCas = 0.05, maxEng = 0.05;
+    for (var i = 0; i <= STEPS; i++) {
+      if (casGru[i] > maxCas) maxCas = casGru[i];
+      if (engGru[i] > maxEng) maxEng = engGru[i];
+    }
+    renderChart(chFlip, flipTrue, flipAdel, flipGru, -L0Norm * 1.15, L0Norm * 1.15);
+    renderChart(chCas, null, casAdel, casGru, 0, maxCas * 1.1);
+    renderChart(chEng, null, engAdel, engGru, 0, maxEng * 1.1);
+  }
+
+  function tick(ts) {
+    if (lastFrameTime === 0) lastFrameTime = ts;
+    var dtMs = Math.min(80, ts - lastFrameTime);
+    lastFrameTime = ts;
+    if (playing && wasm) {
+      stepAcc += (dtMs / 1000.0) * 32.0 * speedMult;
+      var adv = Math.floor(stepAcc);
+      if (adv > 0) {
+        stepAcc -= adv;
+        curStep = (curStep + adv) % (STEPS + 1);
+      }
+      renderAll();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Event listeners
+  var playBtn = document.getElementById("btn-play");
+  playBtn.addEventListener("click", function () {
+    playing = !playing;
+    playBtn.textContent = playing ? "pause" : "play";
+  });
+
+  document.getElementById("btn-restart").addEventListener("click", function () {
+    curStep = 0;
+    renderAll();
+  });
+
+  var speeds = [1.0, 2.0, 4.0, 0.5];
+  var spIdx = 0;
+  var speedBtn = document.getElementById("btn-speed");
+  speedBtn.addEventListener("click", function () {
+    spIdx = (spIdx + 1) % speeds.length;
+    speedMult = speeds[spIdx];
+    speedBtn.textContent = "speed: " + speedMult + "x";
+  });
+
+  document.getElementById("btn-preset-flip").addEventListener("click", function () {
+    slD1.value = "0.45"; slD2.value = "1.15"; slD3.value = "2.05"; slTilt.value = "8";
+    Rsec = [1, 0, 0,  0, 1, 0,  0, 0, 1];
+    document.getElementById("frame-tag").textContent = "secret frame R = I";
+    simulateUniverse();
+  });
+
+  document.getElementById("btn-preset-fast").addEventListener("click", function () {
+    slD1.value = "0.36"; slD2.value = "1.18"; slD3.value = "2.28"; slTilt.value = "5.5";
+    Rsec = [1, 0, 0,  0, 1, 0,  0, 0, 1];
+    document.getElementById("frame-tag").textContent = "secret frame R = I";
+    simulateUniverse();
+  });
+
+  document.getElementById("btn-preset-rand").addEventListener("click", function () {
+    slD1.value = (0.35 + Math.random() * 0.35).toFixed(2);
+    slD2.value = (0.95 + Math.random() * 0.40).toFixed(2);
+    slD3.value = (1.65 + Math.random() * 0.65).toFixed(2);
+    slTilt.value = (5 + Math.random() * 14).toFixed(1);
+    Rsec = randomSO3();
+    document.getElementById("frame-tag").textContent = "secret SO(3) rotated";
+    simulateUniverse();
+  });
+
+  document.getElementById("btn-bench").addEventListener("click", function () {
+    if (!wasm) return;
+    var ta0 = performance.now();
+    wasm.bench_adel(100, STEPS, DT);
+    var msA = (performance.now() - ta0) / 100.0;
+
+    var tg0 = performance.now();
+    wasm.bench_gru(20, STEPS, DT);
+    var msG = (performance.now() - tg0) / 20.0;
+
+    document.getElementById("spec-t-adel").textContent = msA.toFixed(3) + " ms";
+    document.getElementById("spec-t-gru").textContent = msG.toFixed(2) + " ms";
+    document.getElementById("bench-msg").textContent =
+      "bench: Adel " + (msA * 1000).toFixed(0) + " us vs GRU " + msG.toFixed(2) + " ms (" + (msG / msA).toFixed(1) + "x faster)";
+  });
+
+  var togTruth = document.getElementById("tog-truth");
+  togTruth.addEventListener("click", function () {
+    showTruth = !showTruth;
+    togTruth.textContent = showTruth ? "truth: on" : "truth: off";
+    renderAll();
+  });
+
+  var togGru = document.getElementById("tog-gru");
+  togGru.addEventListener("click", function () {
+    showGru = !showGru;
+    togGru.textContent = showGru ? "gru: on" : "gru: off";
+    renderAll();
+  });
+
+  [slD1, slD2, slD3, slTilt].forEach(function (sl) {
+    sl.addEventListener("input", simulateUniverse);
+  });
+
+  scrub.addEventListener("input", function () {
+    curStep = parseInt(scrub.value, 10) || 0;
+    renderAll();
+  });
+
+  window.addEventListener("resize", renderAll);
+
+  // Boot WASM + binaries
+  async function init() {
+    try {
+      var t0 = performance.now();
+      var res = await Promise.all([
+        fetch("./adel_lie_poisson.wasm"),
+        fetch("./adel_lp11.bin"),
+        fetch("./gru_lp40.bin"),
+        fetch("./lie_poisson_meta.json")
+      ]);
+      var wasmBuf = await res[0].arrayBuffer();
+      var adelBuf = new Uint8Array(await res[1].arrayBuffer());
+      var gruBuf  = new Uint8Array(await res[2].arrayBuffer());
+      var meta    = await res[3].json();
+
+      var inst = await WebAssembly.instantiate(wasmBuf, {});
+      wasm = inst.instance.exports;
+
+      ptrs = {
+        adelW: wasm.get_adel_buf_ptr(),
+        gruW:  wasm.get_gru_buf_ptr(),
+        Mtrue: wasm.get_M_true_ptr(),
+        Mcomp: wasm.get_M_compiled_ptr(),
+        L0:    wasm.get_L0_ptr(),
+        tL:    wasm.get_truth_L_ptr(),
+        aL:    wasm.get_adel_L_ptr(),
+        gL:    wasm.get_gru_L_ptr(),
+        tQ:    wasm.get_truth_Q_ptr(),
+        aQ:    wasm.get_adel_Q_ptr(),
+        gQ:    wasm.get_gru_Q_ptr()
+      };
+
+      new Uint8Array(wasm.memory.buffer, ptrs.adelW, adelBuf.length).set(adelBuf);
+      new Uint8Array(wasm.memory.buffer, ptrs.gruW, gruBuf.length).set(gruBuf);
+      wasm.init_adel();
+      wasm.init_gru();
+
+      document.getElementById("spec-adel").textContent = meta.adel_params + "p / " + meta.adel_bytes + " B";
+      document.getElementById("spec-gru").textContent =
+        meta.gru_params.toLocaleString() + "p / " + (meta.gru_bytes / 1024).toFixed(1) + " KB";
+      document.getElementById("spec-wasm").textContent = (wasmBuf.byteLength / 1024).toFixed(2) + " KB";
+      document.getElementById("spec-med-dh").textContent =
+        meta.adel_eval.med_dh_1024.toExponential(1) + " vs " + meta.gru_eval.med_dh_1024.toFixed(2);
+
+      document.getElementById("engine-status").textContent =
+        "ready (Adel 44 B + GRU 23.0 KB + WASM " + (wasmBuf.byteLength / 1024).toFixed(2) +
+        " KB loaded in " + (performance.now() - t0).toFixed(0) + " ms)";
+
+      simulateUniverse();
+      requestAnimationFrame(tick);
+    } catch (err) {
+      document.getElementById("engine-status").textContent = "error: " + err.message;
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
