@@ -141,4 +141,46 @@ theorem mat4_mul_assoc (A B C : Mat4) :
   simp only [Int.add_mul, Int.mul_add, Int.mul_assoc]
   omega
 
+
+/-! ### Part 4: Coercive Symplectic Zero-Escape & Orbit Phase-Lock Zero-Drift Theorems (Laws 15 & 16) -/
+
+/-- **Law 15 (Coercive Symplectic Zero-Escape Theorem)**:
+    If kinetic energy `T ≥ 0`, coercive unbounded potential `V_unb ≥ normSq`, bounded oscillatory
+    potential satisfies `-B ≤ V_bdd`, and total conserved energy obeys `T + V_unb + V_bdd ≤ E0`,
+    then `normSq ≤ E0 + B` holds for ALL time (compact sublevel set -> zero escape orbits!). -/
+theorem coercive_energy_bounds_orbit
+    (T V_unb V_bdd normSq B E0 : Int)
+    (hT : 0 ≤ T)
+    (hcoerc : normSq ≤ V_unb)
+    (hbdd : -B ≤ V_bdd)
+    (henergy : T + V_unb + V_bdd ≤ E0) :
+    normSq ≤ E0 + B := by
+  omega
+
+/-- **Law 16 (Self-Restoring Orbit Phase-Lock Zero-Drift Induction)**:
+    If a single-step transition `step_noisy` followed by nearest-constellation snap `snap`
+    recovers the exact orbit transition `step_exact` on every valid constellation state `c`,
+    then the phase-locked rollout equals the exact orbit for ALL sequence lengths `L : Nat`! -/
+def lockedRollout {S Tok : Type} (stepNoisy : Tok → S → S) (snap : S → S) :
+    S → List Tok → S
+  | s, [] => s
+  | s, tk :: rest => lockedRollout stepNoisy snap (snap (stepNoisy tk s)) rest
+
+def exactRollout {S Tok : Type} (stepExact : Tok → S → S) :
+    S → List Tok → S
+  | s, [] => s
+  | s, tk :: rest => exactRollout stepExact (stepExact tk s) rest
+
+theorem orbit_phaselock_zero_drift {S Tok : Type}
+    (stepNoisy stepExact : Tok → S → S) (snap : S → S) (inOrbit : S → Prop)
+    (hclosed : ∀ tk s, inOrbit s → inOrbit (stepExact tk s))
+    (hsnap : ∀ tk s, inOrbit s → snap (stepNoisy tk s) = stepExact tk s) :
+    ∀ (s0 : S) (toks : List Tok), inOrbit s0 →
+      lockedRollout stepNoisy snap s0 toks = exactRollout stepExact s0 toks
+  | _, [], _ => rfl
+  | s0, tk :: rest, hs0 => by
+    simp only [lockedRollout, exactRollout, hsnap tk s0 hs0]
+    exact orbit_phaselock_zero_drift stepNoisy stepExact snap inOrbit hclosed hsnap
+      (stepExact tk s0) rest (hclosed tk s0 hs0)
+
 end Adel.PolarExactness

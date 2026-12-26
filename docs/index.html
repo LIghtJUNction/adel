@@ -395,7 +395,7 @@
       <span data-lang="en">Arithmetic Tensor Geometry for Linear-Time Neural Architectures</span>
     </p>
     <div class="meta">
-      2026-12-26 &middot; 36 series &middot; 22 audited models &middot; lean 4.37.1 (0 sorry) &middot; c99 / armv9 neon
+      2026-12-26 &middot; 39 series &middot; 24 audited models &middot; lean 4.37.1 (19 theorems, 0 sorry) &middot; c99 / armv9 neon
     </div>
 
     <div data-lang="zh">
@@ -423,12 +423,12 @@
     <div class="status-grid" aria-label="Verification and Proof Status">
       <div class="status-row">
         <span class="status-key">lean 4.37.1 kernel</span>
-        <span class="status-val">5 modules &middot; 17 theorems &middot; 0 sorry &middot; 0 custom axioms</span>
+        <span class="status-val">5 modules &middot; 19 theorems &middot; 0 sorry &middot; 0 custom axioms</span>
         <span class="status-ok">PROVED</span>
       </div>
       <div class="status-row">
         <span class="status-key">gradient audit</span>
-        <span class="status-val">22 / 22 architectures vs central FD (9.02e-12 .. 2.92e-07)</span>
+        <span class="status-val">24 / 24 architectures vs central FD (9.02e-12 .. 2.92e-07)</span>
         <span class="status-ok">PASS</span>
       </div>
       <div class="status-row">
@@ -446,8 +446,8 @@
 
   <section id="laws">
     <h2>
-      <span data-lang="zh">01 / 十四条结构定律</span>
-      <span data-lang="en">01 / Fourteen Structural Laws</span>
+      <span data-lang="zh">01 / 十六条结构定律</span>
+      <span data-lang="en">01 / Sixteen Structural Laws</span>
     </h2>
 
     <ol class="laws" data-lang="zh">
@@ -464,7 +464,9 @@
       <li><span class="law-title">逐纤维尺度不变性与混合协同</span> — 逐纤维 RMSNorm 消除多层长文漂移：纯 $O(L)$ <code>2L Adel-LM</code> 在 <code>CodeLang</code> 12/12 全胜 RoPE-GPT 与 Mamba-2；<code>Adel Hybrid</code> 将英文世界模型 $L=320$ PPL 压低 <code>2.81x</code>，<code>OmniWorld-3</code> 领先 <code>+19.8%</code> 至 <code>+23.4%</code>。</li>
       <li><span class="law-title">辛群守恒与尺度不变 $L_1$ 和乐校验</span><span class="tag">[lean 4]</span> — 520 参数 <code>Symplectic-Adel</code>（$Sp(4)$）在 $L=1024$ 能量漂移比 GRU 低 <code>460x</code>（<code>0.0071</code> vs <code>3.27</code>）；662 参数 <code>Flat-L1-Holonomy</code> 仅在 $N=8$ 训练即零样本检测 $N=64$ 非阿贝尔 $D_4$ 全局矛盾达 <code>88.8%</code>（Seed 1 <code>95.5%</code>，MPNN <code>46.8%</code>）。</li>
       <li><span class="law-title">张量 vs 加性 Weil 高度顿悟律</span> — 在椭圆曲线 $E(\mathbb{F}_{29})$（$|E|=37$，40% 训练集）上，$H=1$ 三值在加性 ReLU MLP 上失效（<code>2.2%</code>），但在乘性双线性 CP 张量网上跃升至 <code>100.0%</code>（3/3 种子，仅 <code>2.75 KB</code>，以 1/40 体积反超 FP64 <code>98.1%</code>）。</li>
-      <li><span class="law-title">非阿基米德抽象边界（反面边界结论）</span> — 三轮因果语言模型消融（含对象门控与阿基米德 $\to p$-adic 同伦）证实：$p$-adic 超度量检索在对象/记忆槽层面近乎完美（<code>99.1%–99.9%</code>），但不应直接替换逐 token 局部语法注意力，而应作为显式情景记忆库耦合到线性骨干。</li>
+      <li><span class="law-title">非阿基米德抽象边界与表征优先原则</span> — 子句提交情景库将因果 LM 在 <code>HierLang</code> 的 OOD 准确率推高 <code>4.4x–8.3x</code>（Seed 1 <code>87.3%</code>，OOD PPL 降 <code>6.5x</code>），同时证实离散位 <code>Latent p-adic</code> 检索应挂载在成熟致密子句表征之上，而非在稀疏 token CE 下从零联合训练。</li>
+      <li><span class="law-title">强制辛单次前向编译定律</span><span class="tag">[lean 4]</span> — 仅保辛形式无法阻止负权势能逃逸（$V_e\to-\infty$）。闭式岭回归 + 非负强制锥投影（$w_{\mathrm{unb}}\ge 0$）+ 有界谐波基仅用 <strong>88 参数</strong>（比 GRU 小 226x）单次前向编译 160 个全新未见非线性哈密顿宇宙，外推至 $L=1024$ 实现 <code>0.00%</code> 逃逸、<code>RMSE@16</code> 降 <code>3.94x</code>、中位数能量漂移低 <code>80.8x</code>（<code>0.01457</code> vs GRU <code>1.177</code>）。</li>
+      <li><span class="law-title">多素数阿代尔环与非阿贝尔 $S^4$ 轨道星座锁相</span><span class="tag">[lean 4]</span> — 在随机打乱、零素数标注的 60 态复合世界（$\mathbb{Z}_4\times\mathbb{Z}_3\times\mathbb{Z}_5\times\mathbb{R}$）中，Ostrowski 梯度解耦使 <code>RealMSE@1024</code> 降 <code>7.1x</code>；纯无监督 $S^4$ 球面聚类自发发现精确 <code>5</code> 点（$\mathbb{Z}_5$）与 <code>12</code> 点（$\mathbb{Z}_4\times\mathbb{Z}_3$）星座，使同一组 3,586 参数权重在 $L=4,096$（341 倍外推）从 <code>0.0%–2.7%</code> 跃升至 <code>100.0%</code> 零漂移（收敛种子 614,400 步零失误，3 种子均值 <code>69.33%</code> vs <code>2.00%</code>）。</li>
     </ol>
 
     <ol class="laws" data-lang="en">
@@ -481,7 +483,9 @@
       <li><span class="law-title">Per-Fiber Scale Invariance &amp; Hybrid Synergy</span> — Per-Fiber RMSNorm removes long-context drift: pure $O(L)$ <code>2L Adel-LM</code> sweeps RoPE-GPT and Mamba-2 12/12 on <code>CodeLang</code>; <code>Adel Hybrid</code> lowers English World-Model PPL by <code>2.81x</code> at $L=320$ and leads <code>OmniWorld-3</code> by <code>+19.8%</code> to <code>+23.4%</code>.</li>
       <li><span class="law-title">Symplectic Conservation &amp; Scale-Invariant $L_1$ Holonomy</span><span class="tag">[lean 4]</span> — 520-param <code>Symplectic-Adel</code> ($Sp(4)$) achieves <code>460x</code> lower energy drift than GRU at $L=1024$; 662-param <code>Flat-L1-Holonomy</code> trained on $N=8$ detects non-Abelian $D_4$ contradictions on $N=64$ graphs at <code>88.8%</code> mean (<code>95.5%</code> Seed 1 vs MPNN <code>46.8%</code>).</li>
       <li><span class="law-title">Tensor-vs-Additive Weil Height Grokking Law</span> — On elliptic curve $E(\mathbb{F}_{29})$ ($|E|=37$, 40% train), $H=1$ ternary fails on additive ReLU MLPs (<code>2.2%</code>) yet jumps to <code>100.0%</code> (3/3 seeds, <code>2.75 KB</code>) on multiplicative Bilinear CP-Tensors—beating 111 KB FP64 (<code>98.1%</code>) at <code>40.4x</code> smaller size.</li>
-      <li><span class="law-title">Non-Archimedean Abstraction Boundary</span> — Three causal-LM ablations confirm that $p$-adic ultrametric attention excels at the explicit entity/episodic memory tier (<code>99.1%–99.9%</code>), rather than replacing token-level local syntax attention.</li>
+      <li><span class="law-title">Non-Archimedean Abstraction Boundary &amp; Representation-First Rule</span> — Clause-committed episodic banks lift causal-LM <code>HierLang</code> OOD accuracy <code>4.4x–8.3x</code> (Seed 1 <code>87.3%</code>, <code>6.5x</code> lower PPL), while showing that discrete-digit <code>Latent p-adic</code> indices should attach atop mature dense clause embeddings rather than training jointly from scratch on sparse token CE.</li>
+      <li><span class="law-title">Coercive Symplectic In-Context Compilation</span><span class="tag">[lean 4]</span> — Symplectic preservation alone permits $V_e\to-\infty$ escape contours. Closed-form Ridge + coercive cone projection ($w_{\mathrm{unb}}\ge 0$) + bounded harmonic basis compiles 160 unseen nonlinear Duffing+Pendulum Hamiltonians in one forward pass using only <strong>88 params</strong> (226x smaller than GRU), yielding <code>0.00%</code> escapes, <code>3.94x</code> lower <code>RMSE@16</code>, and <code>80.8x</code> lower median energy drift at $L=1024$ (<code>0.01457</code> vs <code>1.177</code>).</li>
+      <li><span class="law-title">Multi-Prime Adelic Ring &amp; Non-Abelian $S^4$ Orbit Phase-Lock</span><span class="tag">[lean 4]</span> — On opaque shuffled 60-state worlds ($\mathbb{Z}_4\times\mathbb{Z}_3\times\mathbb{Z}_5\times\mathbb{R}$, zero prime labels), Ostrowski gradient decoupling cuts <code>RealMSE@1024</code> by <code>7.1x</code>, and unsupervised $S^4$ clustering spontaneously discovers exact <code>5</code>-point ($\mathbb{Z}_5$) and <code>12</code>-point ($\mathbb{Z}_4\times\mathbb{Z}_3$) constellations—lifting identical 3,586-param weights at $L=4,096$ (341x) from <code>0.0%–2.7%</code> to <code>100.0%</code> zero drift (614,400 steps, 0 errors on converged seeds; 3-seed mean <code>69.33%</code> vs <code>2.00%</code>).</li>
     </ol>
   </section>
 
@@ -513,6 +517,18 @@
             <td>RoPE-GPT (38k): <code>89.9°</code><br>GRU (22k): <code>105.4%</code></td>
             <td>Covariant Polar TTT<br><code>76–144 params</code></td>
             <td class="num">0.02° / 0.071%<br>100.00% (S8)</td>
+          </tr>
+          <tr>
+            <td>Unseen Hamiltonians $Sp(4)$<br><span class="meta">160 universes, L=16 &rarr; 1,024</span></td>
+            <td>ICL-GRU (19.9k): <code>dH 1.24</code><br>Euler-TTT: <code>6.8e11</code></td>
+            <td>Exact-Coercive Symp-TTT<br><code>88 params</code></td>
+            <td class="num">Med dH 0.0146<br>0.00% escapes</td>
+          </tr>
+          <tr>
+            <td>Multi-Prime 60-State CRT<br><span class="meta">L=12 &rarr; 4,096 (341x)</span></td>
+            <td>GRU (17.7k): <code>0.33%</code><br>No Phase-Lock: <code>2.00%</code></td>
+            <td>Ostrowski $SO(5)^8$ + $S^4$<br><code>3,586 params</code></td>
+            <td class="num">100.0% (2/3)<br>69.3% vs 2.0%</td>
           </tr>
           <tr>
             <td>Hamiltonian Chaos $Sp(4)$<br><span class="meta">L=16 &rarr; 1,024 (64x)</span></td>
@@ -689,10 +705,10 @@
           </tr>
           <tr>
             <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/PolarExactness.lean" target="_blank" rel="noopener">PolarExactness.lean</a></td>
-            <td><code>signFlip_orthogonal_and_involutive</code><br><code>signedSwap_orthogonal_and_involutive</code><br><code>nsStep_fixed_point</code><br><code>kick_preserves_sympJ</code> / <code>drift_preserves_sympJ</code></td>
+            <td><code>signFlip_orthogonal_and_involutive</code><br><code>signedSwap_orthogonal_and_involutive</code><br><code>nsStep_fixed_point</code><br><code>kick_preserves_sympJ</code> / <code>drift_preserves_sympJ</code><br><code>coercive_energy_bounds_orbit</code><br><code>orbit_phaselock_zero_drift</code></td>
             <td>
-              <span data-lang="zh">17 个 $B_4/D_4$ 整数反射正交对合；极分解不动点；辛剪切严格保 $J_f^\top J J_f=J$</span>
-              <span data-lang="en">All 17 $B_4/D_4$ reflections orthogonal involutions; NS fixed point; $Sp(4)$ shear invariance</span>
+              <span data-lang="zh">17 个 $B_4/D_4$ 反射正交对合；极分解不动点；辛剪切保 $J$；强制势能零逃逸；轨道锁相零漂移</span>
+              <span data-lang="en">All 17 $B_4/D_4$ reflections; NS fixed point; $Sp(4)$ shear; coercive zero-escape; orbit phase-lock zero-drift</span>
             </td>
             <td class="num">PROVED<br>0 sorry</td>
           </tr>

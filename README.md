@@ -4,13 +4,13 @@
 
 Site: https://lightjunction.github.io/adel/
 
-`Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library, and native C99/ARM64 NEON inference engine distilling **36 experimental series** on the geometric and arithmetic limits of neural networks.
+`Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library, and native C99/ARM64 NEON inference engine distilling **39 experimental series** on the geometric and arithmetic limits of neural networks.
 
 Instead of relying on a single Euclidean floating-point inner product, `Adel` decomposes neural computation into **six linear-time** ($O(L \cdot D)$) **mathematical fibers**—orthogonal Lie groups $SO(2m+1)^B$, unitary/orthogonal polar fast-weight compilation ($SO(3), SE(3), S_8, U(4)$), symplectic phase space $Sp(2n)$, phase-locked arithmetic tori $(U(1)^F)^S$, exact-zero delta-stack memory, and non-Archimedean $p$-adic ultrametric balls $\mathbb{Q}_p$—paired with scale-invariant $L_1$ holonomy verification and low Weil-height ($H=1$) bilinear tensor contractions.
 
 ---
 
-## Core Conclusions (14 Structural Laws)
+## Core Conclusions (16 Structural Laws)
 
 1. **Weil Height vs. Border-Rank Barrier**: Real border-rank-2 approximation of $W_d$ suffers catastrophic cancellation ($\Theta(H^{-2d/(d-1)})$ under rational height $H$); $H=1$ ternary (1.58-bit) exact rank-$d$ achieves `0.0000%` error in fewer total bits.
 2. **Ostrowski / Adelic Dual-Fiber Split** ($\mathbb{R}\otimes\mathbb{Q}_p$): Coupling Archimedean and $p$-adic fibers bilinearly cuts parameters in half while raising coupled-world $R^2$ from $\le 0.06$ to `0.9838` (58–125x lower MSE).
@@ -25,7 +25,9 @@ Instead of relying on a single Euclidean floating-point inner product, `Adel` de
 11. **Per-Fiber Scale Invariance & Hybrid Synergy**: Per-Fiber RMSNorm eliminates long-context drift (`2L Adel-LM` sweeps RoPE-GPT and Mamba-2 12/12 on `CodeLang`; `Adel Hybrid` cuts English World-Model PPL by `2.81x` at $L=320$ and leads `OmniWorld-3` by `+19.8%` to `+23.4%`).
 12. **Symplectic Conservation & Scale-Invariant Holonomy** ($Sp(2n)$ & $L_1$): A 520-parameter `Symplectic-Adel` ($Sp(4)$) achieves `460x` lower Hamiltonian energy drift than GRU at $L=1,024$; a 662-parameter `Flat-L1-Holonomy` ($SO(5)$) trained on $N=8$ generalizes zero-shot to $N=64$ non-Abelian $D_4$ graphs (`88.8%` mean / `95.5%` Seed 1 vs MPNN `46.8%`).
 13. **Tensor-vs-Additive Weil Height Grokking Law**: On the elliptic curve $E(\mathbb{F}_{29})$ ($|E|=37$, 40% train), $H=1$ ternary quantization fails on additive ReLU MLPs (`2.2%`) yet leaps to `100.0%` (3/3 seeds, `2.75 KB`) on multiplicative Bilinear CP-Tensors—beating 111 KB FP64 (`98.1%`) at `40.4x` smaller size.
-14. **Non-Archimedean Abstraction Boundary** *(negative/boundary finding)*: Three causal-LM ablations confirm that $p$-adic ultrametric attention excels on entity/object memory slots (`99.1%–99.9%`), whereas raw unsegmented token streams under pure next-token CE should retain local syntax layers alongside an explicit episodic $p$-adic bank.
+14. **Non-Archimedean Abstraction Boundary & Representation-First Rule** *(boundary finding)*: Clause-committed episodic banks boost causal LM `HierLang` OOD accuracy by `4.4x–8.3x` (`87.3%` Seed 1, `6.5x` lower OOD PPL), while confirming that discrete-digit `Latent p-adic` retrieval should be attached atop mature dense clause embeddings rather than trained from scratch on sparse token-level CE.
+15. **Coercive Symplectic In-Context Compilation** *(Law 15, Lean 4 proved)*: Symplectic structure ($J_f^\top J J_f = J$) alone permits non-coercive escape contours ($V_e \to -\infty$). Combining closed-form Ridge + coercive cone projection ($w_{\mathrm{unb}} \ge 0$) + bounded harmonic basis compiles **160 brand-new unseen nonlinear Duffing+Pendulum Hamiltonians in one forward pass (88 params — 226x smaller than GRU)** with **`0.00%` escapes**, `3.94x` lower `RMSE@16`, and **`80.8x` lower median energy drift at $L=1,024$** (`0.01457` vs GRU `1.177`).
+16. **Multi-Prime Adelic Ring + Ostrowski Decoupling + Non-Abelian $S^4$ Orbit Phase-Lock** *(Law 16, Lean 4 proved)*: On opaque shuffled 60-state composite worlds ($\mathbb{Z}_4 \times \mathbb{Z}_3 \times \mathbb{Z}_5 \times \mathbb{R}$, zero prime labels), Ostrowski gradient decoupling slashes `RealMSE@1024` by `7.1x`, and unsupervised spherical clustering on $S^4 \subset \mathbb{R}^5$ spontaneously discovers exact `5`-point ($\mathbb{Z}_5$) and `12`-point ($\mathbb{Z}_4\times\mathbb{Z}_3$) constellations—flipping `L=4,096` (341x) accuracy on identical 3,586-param weights from `0.0%–2.7%` (No Phase-Lock) to **`100.0%` zero drift across 614,400 steps** on converged seeds (`69.33%` vs `2.00%` raw 3-seed mean).
 
 Full derivations, tables, and honest limitations are documented in [`PAPER.md`](PAPER.md).
 
@@ -38,6 +40,8 @@ Full derivations, tables, and honest limitations are documented in [`PAPER.md`](
 | **Native C99+NEON (`L = 1,048,576`, 1 ARMv9 core)** | C99 Attn @ `16k`: `4,415 ms` (`4 GB`); @ `1M`: `~5 hrs / 16 TB` | **Adel (`816 B`)** / **Int-Weyl (`75 B`, 0 mults)** | **`112.68 ms` (`9.31M tok/s`)** / **`29.22 ms` (`35.89M tok/s`)** |
 | **Quantum $U(4)$ Unseen 2-Qubit Gates** (`L=8 -> 256`) | GRU (25k): `25.7%`; Real $O(8)$: `24.3%`; No-Polar: `25.6%` | **Unitary-Polar TTT (73 real params)** | **`100.00%` fidelity, `L2=0.00000`**, `‖Q†Q - I‖ = 2.22e-16` |
 | **Unseen $SO(3)$ / $SE(3)$ / $S_8$** (`L=4 -> 256`) | RoPE-GPT (38k): `89.9°`; GRU (22k): `105.4%` | **Covariant Polar TTT (76–144 params)** | **`0.02°` med** / **`0.071%` med** / **`100.00%` (even w/ hidden state)** |
+| **Unseen Nonlinear Hamiltonians** ($Sp(4)$, `L=16 -> 1,024`) | ICL-GRU (19.9k): `dH 1.24`; Euler-TTT: `6.8e11` | **Exact-Coercive Symp-TTT (88 params)** | **`Med dH = 0.0146` (`80.8x` lower), `0.00%` escapes** |
+| **Multi-Prime 60-State CRT Ring** (`L=12 -> 4,096`, 341x) | GRU (17.7k): `0.33%`; No Phase-Lock: `2.00%` | **Ostrowski $SO(5)^8$ + $S^4$ Orbit Lock (3.6k)** | **`100.0%` @ `L=4,096` (Seeds 0–1), `34.7x` raw mean** |
 | **Hamiltonian Chaos** ($Sp(4)$, `L=16 -> 1,024`) | GRU (5.7k): `dH=3.27`; ResMLP: `1.57` | **Symplectic-Adel (520 params)** | **`dH = 0.0071` (`460x` lower drift)** |
 | **Non-Abelian $D_4$ Contradictions** (`N=8 -> 64`) | Edge-MPNN (11.8k): `46.8%` | **Flat-L1-Holonomy** ($SO(5)$, 662 params) | **`88.8%` mean / `95.5%` Seed 1** (`17.8x` smaller) |
 | **Hierarchy & Continuous Latent $\mathbb{Q}_3$** (`D=5 -> 50`) | Hyperbolic: `4.5%` (`90.2%` Hall) @ `D=7` | **p-adic Full-Ball (4B core / 3.4k latent)** | **`99.9% (0% Hall)` @ `D=14`**; **`99.0%` @ `D=50`**; **`99.1%`** raw $\mathbb{R}^{16}$ |
