@@ -428,11 +428,13 @@
   slTopK.addEventListener("input", function () { document.getElementById("val-topk").textContent = slTopK.value; });
   slRep.addEventListener("input",  function () { document.getElementById("val-rep").textContent  = parseFloat(slRep.value).toFixed(2); });
 
+  var genSession = 0;
+
   document.getElementById("preset-chips").addEventListener("click", function (e) {
     var btn = e.target.closest(".chip");
     if (!btn) return;
     promptIn.value = btn.getAttribute("data-p");
-    if (wasm && !running) startGenerate(false);
+    if (wasm) startGenerate(false);
   });
 
   function decodeVocabFromWasm(w) {
@@ -532,9 +534,10 @@
   }
 
   function startGenerate(longMode) {
-    if (!wasm || running) return;
+    if (!wasm) return;
+    var mySession = ++genSession;
     running = true; stopFlag = false;
-    btnGen.disabled = true; btnLong.disabled = true; btnStop.disabled = false;
+    btnGen.disabled = false; btnLong.disabled = false; btnStop.disabled = false;
     document.getElementById("gen-tag").textContent = longMode ? "STREAMING 256 CHARS..." : "COMPOSING...";
 
     var rawPrompt = (promptIn.value || "").trim();
@@ -562,6 +565,7 @@
     renderPoem(matchedPrefix, generated, true);
 
     function tick() {
+      if (mySession !== genSession) return;
       if (stopFlag || genCount >= maxNew) {
         finish();
         return;
@@ -624,17 +628,20 @@
   btnLong.addEventListener("click", function () { startGenerate(true); });
   btnStop.addEventListener("click", function () { stopFlag = true; });
   btnClear.addEventListener("click", function () {
-    stopFlag = true;
+    genSession++;
+    running = false; stopFlag = false; btnStop.disabled = true;
+    document.getElementById("gen-tag").textContent = "READY";
     promptIn.value = "";
     poemOut.textContent = "";
     drawMemScope(0);
   });
   promptIn.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && wasm && !running) startGenerate(false);
+    if (e.key === "Enter" && wasm) startGenerate(false);
   });
 
   btnBench.addEventListener("click", function () {
-    if (!wasm || running) return;
+    if (!wasm) return;
+    genSession++; running = false; stopFlag = false; btnStop.disabled = true;
     wasm.bench_tokens(16);
     var t0 = performance.now();
     wasm.bench_tokens(512);
@@ -661,7 +668,7 @@
       var meta = res[2] && res[2].ok ? await res[2].json() : null;
 
       var inst = await WebAssembly.instantiate(wb, {});
-      wasm = inst.exports;
+      wasm = inst.instance.exports;
       new Uint8Array(wasm.memory.buffer, wasm.get_model_buf_ptr(), mb.length).set(mb);
       if (wasm.init_model(mb.length) !== 0) throw new Error("init_model failed");
       decodeVocabFromWasm(wasm);
