@@ -12,7 +12,7 @@ Live Browser WASM Demos:
 - **06 / Quadrotor Drone Flight Control** (`546 B` 1.58-bit neural controller under wind, turbulence, payload & rotor faults): https://lightjunction.github.io/adel/demo/drone.html
 - **07 / 3D Remote-Controlled Running Humanoid** (`582 B` 1.58-bit neural locomotion controller, `3.47 m/s` sprint, WASD/joystick + 3D tackles & crosswind): https://lightjunction.github.io/adel/demo/humanoid.html
 - **08 / 98.5 KB 1.58-bit Chinese Poetry LM (`Adel-Shi`)** (`98.54 KB` weights+vocab + `5.64 KB` WASM, `1.17 KB` constant $O(1)$ state, zero KV-cache, live Chinese generation): https://lightjunction.github.io/adel/demo/lm.html
-- **09 / Adel-Zip Lossless Compressor** (`10.69 KB` freestanding WASM, `0 B` pretrained prior, `-32.4%` smaller than `zstd -19` & `1.92x` faster in Turbo mode, live browser drag-and-drop + SHA-256 verification): https://lightjunction.github.io/adel/demo/zip.html
+- **09 / Adel-Zip v8 Lossless Compressor** (`12.57 KB` freestanding WASM, `0 B` pretrained prior, `3.85x` / `-35.1%` smaller than `zstd -19`; Fast mode `11.09 MB/s` native = `4.03x` faster than `zstd -19` & `5.77 MB/s` in browser WASM): https://lightjunction.github.io/adel/demo/zip.html
 
 `Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**21 theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **45 experimental series** on the geometric and arithmetic limits of neural networks.
 
@@ -88,7 +88,7 @@ adel/
 │   ├── adel_drone.c          # Freestanding C99 -> wasm32 546 B Quadrotor Drone engine (4.72 KB)
 │   ├── adel_humanoid.c       # Freestanding C99 -> wasm32 582 B 3D Running Humanoid engine (8.92 KB)
 │   ├── adel_lm.c             # Freestanding C99 -> wasm32 98.5 KB Chinese Poetry LM engine (5.64 KB)
-│   ├── adel_zip.c            # Freestanding C99 -> wasm32 Adel-Zip lossless compressor (10.69 KB)
+│   ├── adel_zip.c            # Freestanding C99 -> wasm32 Adel-Zip v8 lossless compressor (12.57 KB)
 │   ├── Makefile
 │   └── verify_*.js           # Node.js bit-exact audits & latency benchmarks for all 9 WASM demos
 ├── docs/
