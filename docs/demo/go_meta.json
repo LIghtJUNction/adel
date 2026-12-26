@@ -1,0 +1,11 @@
+{
+  "architecture": "Adel-Tiny-Go 9x9 (1.58-bit H=1 Ternary 4xResConv3 + Bilinear + SO(5)^2 Value + PUCT MCTS)",
+  "total_params": 23397,
+  "ternary_weights": 23226,
+  "fp32_aux_params": 182,
+  "exact_zero_fraction": 0.3781,
+  "packed_trits_bytes": 4646,
+  "total_model_bytes": 5386,
+  "val_policy_top1": 0.4420,
+  "val_outcome_acc": 0.6413
+}

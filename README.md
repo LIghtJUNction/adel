@@ -8,6 +8,7 @@ Live Browser WASM Demos:
 - **02 / 3D Dzhanibekov Lie–Poisson** (`11 params / 44 B` vs `5,883p` GRU): https://lightjunction.github.io/adel/demo/lie-poisson.html
 - **03 / 4-Byte $p$-adic Tree Zero-Hallucination** (`4 B` core, `D=5..50` / $7.18\times 10^{23}$ leaves): https://lightjunction.github.io/adel/demo/padic.html
 - **04 / Robotic Cart-Pole Swing-Up & Balance** (`528 B` 1.58-bit neural controller, interactive disturbance): https://lightjunction.github.io/adel/demo/cartpole.html
+- **05 / 9x9 Go + AlphaZero PUCT MCTS** (`5.26 KB` 1.58-bit weights + `8.52 KB` WASM, playable + GNU Go / KataGo matches): https://lightjunction.github.io/adel/demo/go.html
 
 `Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**21 theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **45 experimental series** on the geometric and arithmetic limits of neural networks.
 
@@ -78,14 +79,16 @@ adel/
 │   ├── adel_lie_poisson.c    # Freestanding C99 -> wasm32 3D Lie-Poisson + GRU engine (9.29 KB)
 │   ├── adel_padic.c          # Freestanding C99 -> wasm32 4-byte p-adic vs Euclid/Hyperbolic (4.45 KB)
 │   ├── adel_cartpole.c       # Freestanding C99 -> wasm32 528 B 1.58-bit Cart-Pole engine (3.87 KB)
+│   ├── adel_go.c             # Freestanding C99 -> wasm32 9x9 Go + PUCT MCTS engine (8.52 KB)
 │   ├── Makefile
 │   ├── verify_wasm.js        # Node.js bit-exact MNIST audit & microsecond latency benchmark
 │   ├── verify_lie_poisson_wasm.js # Node.js bit-exact 1,024-step Lie-Poisson vs GRU benchmark
 │   ├── verify_padic_wasm.js  # Node.js 1,000-query stress test across D=5..50
-│   └── verify_cartpole_wasm.js # Node.js swing-up, heavy kick & kHz control-loop audit
+│   ├── verify_cartpole_wasm.js # Node.js swing-up, heavy kick & kHz control-loop audit
+│   └── verify_go_wasm.js     # Node.js 9x9 Go neural eval & PUCT MCTS benchmark
 ├── docs/
 │   ├── index.html            # Project site (https://lightjunction.github.io/adel/)
-│   └── demo/                 # 4 client-side WASM demos (MNIST + 3D + p-adic + Cart-Pole)
+│   └── demo/                 # 5 client-side WASM demos (MNIST + 3D + p-adic + Cart-Pole + 9x9 Go)
 └── lean/                   # Machine-checked Lean 4 formal proofs (0 sorry, 0 external deps)
     ├── Adel/
     │   ├── OddBlockParity.lean   # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)
