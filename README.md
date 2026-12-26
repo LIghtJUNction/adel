@@ -2,6 +2,8 @@
 
 **Arithmetic Tensor Geometry for Linear-Time Neural Architectures**
 
+Site: https://lightjunction.github.io/adel/
+
 `Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library, and native C99/ARM64 NEON inference engine distilling **36 experimental series** on the geometric and arithmetic limits of neural networks.
 
 Instead of relying on a single Euclidean floating-point inner product, `Adel` decomposes neural computation into **six linear-time** ($O(L \cdot D)$) **mathematical fibers**—orthogonal Lie groups $SO(2m+1)^B$, unitary/orthogonal polar fast-weight compilation ($SO(3), SE(3), S_8, U(4)$), symplectic phase space $Sp(2n)$, phase-locked arithmetic tori $(U(1)^F)^S$, exact-zero delta-stack memory, and non-Archimedean $p$-adic ultrametric balls $\mathbb{Q}_p$—paired with scale-invariant $L_1$ holonomy verification and low Weil-height ($H=1$) bilinear tensor contractions.

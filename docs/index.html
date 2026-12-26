@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adel — Arithmetic Tensor Geometry</title>
+  <meta name="description" content="Arithmetic Tensor Geometry for linear-time neural architectures: fourteen structural laws, Lean 4 formal proofs, and a native C99/ARM64 NEON 1M-token engine.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #141414;
+      --surface: #1b1b1b;
+      --border: #262626;
+      --text: #d4d4d4;
+      --text-strong: #ededed;
+      --muted: #7e7e7e;
+      --link-line: #525252;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 20px 96px;
+      background: var(--bg);
+    }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header.topbar {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 0 20px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .brand {
+      color: var(--text-strong);
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    nav.links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 16px;
+    }
+
+    nav.links a,
+    button.lang-btn {
+      color: var(--muted);
+      text-decoration: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    nav.links a:hover,
+    button.lang-btn:hover {
+      color: var(--text-strong);
+    }
+
+    article.intro {
+      padding: 56px 0 36px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-strong);
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .meta {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 32px;
+    }
+
+    h2 {
+      margin: 56px 0 20px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-strong);
+    }
+
+    p {
+      margin: 0 0 16px;
+    }
+
+    strong {
+      color: var(--text-strong);
+      font-weight: 600;
+    }
+
+    a {
+      color: var(--text-strong);
+      text-decoration: underline;
+      text-decoration-color: var(--link-line);
+      text-underline-offset: 3px;
+    }
+
+    a:hover {
+      text-decoration-color: var(--text-strong);
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--surface);
+      color: var(--text-strong);
+      padding: 1px 5px;
+      border: 1px solid var(--border);
+    }
+
+    pre {
+      margin: 20px 0;
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--text);
+    }
+
+    pre code {
+      background: none;
+      border: 0;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    .math-block {
+      margin: 26px 0;
+      padding: 18px 16px;
+      background: var(--surface);
+      border-left: 2px solid var(--muted);
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    ol.laws {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      counter-reset: law;
+    }
+
+    ol.laws li {
+      counter-increment: law;
+      position: relative;
+      padding: 12px 0 12px 36px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    ol.laws li:last-child {
+      border-bottom: 0;
+    }
+
+    ol.laws li::before {
+      content: counter(law, decimal-leading-zero);
+      position: absolute;
+      left: 0;
+      top: 13px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .law-title {
+      color: var(--text-strong);
+      font-weight: 600;
+    }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 6px;
+    }
+
+    .table-wrap {
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px 10px 0;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    td.num {
+      font-family: var(--mono);
+      white-space: nowrap;
+      color: var(--text-strong);
+    }
+
+    ul.lean-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    ul.lean-list li {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    ul.lean-list li:last-child {
+      border-bottom: 0;
+    }
+
+    .lean-file {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .note {
+      margin: 24px 0;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-left: 2px solid var(--border);
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .status-grid {
+      margin: 28px 0 12px;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+
+    .status-row {
+      display: grid;
+      grid-template-columns: 165px 1fr 72px;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      align-items: baseline;
+    }
+
+    .status-row:last-child {
+      border-bottom: 0;
+    }
+
+    .status-key {
+      color: var(--muted);
+    }
+
+    .status-val {
+      color: var(--text);
+    }
+
+    .status-ok {
+      text-align: right;
+      color: var(--text-strong);
+      letter-spacing: 0.06em;
+    }
+
+    @media (max-width: 600px) {
+      .status-row {
+        grid-template-columns: 1fr auto;
+      }
+      .status-key {
+        grid-column: 1 / -1;
+        margin-bottom: -8px;
+      }
+    }
+
+    footer {
+      max-width: 720px;
+      margin: 64px auto 0;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .katex {
+      color: var(--text-strong);
+      font-size: 1.02em;
+    }
+
+    [data-lang="en"] { display: none; }
+    html.lang-en [data-lang="zh"] { display: none; }
+    html.lang-en [data-lang="en"] { display: revert; }
+
+    @media (max-width: 600px) {
+      header.topbar {
+        flex-direction: column;
+        gap: 10px;
+      }
+      article.intro {
+        padding-top: 36px;
+      }
+      h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#top">adel</a>
+  <nav class="links">
+    <a href="#laws"><span data-lang="zh">定律</span><span data-lang="en">laws</span></a>
+    <a href="#benchmarks"><span data-lang="zh">结果</span><span data-lang="en">results</span></a>
+    <a href="#hardware"><span data-lang="zh">硬件</span><span data-lang="en">c99</span></a>
+    <a href="#lean"><span data-lang="zh">证明</span><span data-lang="en">lean 4</span></a>
+    <a href="#verify"><span data-lang="zh">复现</span><span data-lang="en">verify</span></a>
+    <a href="https://github.com/LIghtJUNction/adel" target="_blank" rel="noopener">github</a>
+    <button class="lang-btn" id="lang-toggle" type="button">[en]</button>
+  </nav>
+</header>
+
+<main id="top">
+
+  <article class="intro">
+    <h1>Adel</h1>
+    <p class="subtitle">
+      <span data-lang="zh">面向线性时间神经网络的算术张量几何研究</span>
+      <span data-lang="en">Arithmetic Tensor Geometry for Linear-Time Neural Architectures</span>
+    </p>
+    <div class="meta">
+      2026-12-26 &middot; 36 series &middot; 22 audited models &middot; lean 4.37.1 (0 sorry) &middot; c99 / armv9 neon
+    </div>
+
+    <div data-lang="zh">
+      <p>
+        当前神经网络几乎完全建立在单一几何原语之上：无约束欧氏空间中的浮点内积，配以二次方复杂度注意力或对角线性递推。这套范式在长程外推上存在系统性的数学墙——非阿贝尔状态追踪崩塌、多寄存器算术混沌发散、哈密顿物理能量漂移、层次知识跨分支幻觉，以及 $O(L^2)$ 内存墙。
+      </p>
+      <p>
+        <strong>Adel</strong>（取自阿代尔环 $\mathbb{R}\otimes\mathbb{Q}_p$）从算术张量几何出发，将计算按数学不变量分解为六个线性时间 $O(L\cdot D)$、常数状态内存的纤维：奇数维正交李群、极分解单次前向编译器、辛相空间、锁相算术环面、精确零快权重堆栈与非阿基米德 $p$-adic 超度量球，并辅以尺度不变 $L_1$ 和乐校验与低 Weil 高度双线性张量收缩。
+      </p>
+    </div>
+
+    <div data-lang="en">
+      <p>
+        Contemporary neural networks rely almost exclusively on a single geometric primitive: floating-point Euclidean inner products orchestrated via quadratic attention or diagonal recurrences. That design hits structural walls under extrapolation—non-Abelian state collapse, multi-register arithmetic chaos, secular Hamiltonian drift, cross-branch hierarchical hallucination, and quadratic $O(L^2)$ memory scaling.
+      </p>
+      <p>
+        <strong>Adel</strong> (from <em>Adelic</em>, $\mathbb{R}\otimes\mathbb{Q}_p$) decomposes sequence computation into six linear-time $O(L\cdot D)$, constant-memory mathematical fibers—odd-block orthogonal Lie groups, covariant polar test-time compilation, symplectic phase space, phase-locked arithmetic tori, exact-zero delta-stack memory, and non-Archimedean $p$-adic ultrametric balls—paired with scale-invariant $L_1$ holonomy verification and low Weil-height bilinear contractions.
+      </p>
+    </div>
+
+    <div class="math-block">
+      $$\mathcal{S} = \underbrace{SO(2m+1)^B}_{\text{orth}} \;\oplus\; \underbrace{Sp(2n)}_{\text{symp}} \;\oplus\; \underbrace{U(d)}_{\text{unit}} \;\oplus\; \underbrace{(U(1)^F)^S}_{\text{torus}} \;\oplus\; \underbrace{\Delta\text{-Stack}}_{\text{exact-zero}} \;\oplus\; \underbrace{\mathbb{Q}_p\text{-Ball}}_{\text{ultrametric}}$$
+    </div>
+
+    <div class="status-grid" aria-label="Verification and Proof Status">
+      <div class="status-row">
+        <span class="status-key">lean 4.37.1 kernel</span>
+        <span class="status-val">5 modules &middot; 17 theorems &middot; 0 sorry &middot; 0 custom axioms</span>
+        <span class="status-ok">PROVED</span>
+      </div>
+      <div class="status-row">
+        <span class="status-key">gradient audit</span>
+        <span class="status-val">22 / 22 architectures vs central FD (9.02e-12 .. 2.92e-07)</span>
+        <span class="status-ok">PASS</span>
+      </div>
+      <div class="status-row">
+        <span class="status-key">invariants &amp; split</span>
+        <span class="status-val">SO(4), Sp(4), U(4), E(F_29), 3-adic &middot; 0.00% data overlap</span>
+        <span class="status-ok">PASS</span>
+      </div>
+      <div class="status-row">
+        <span class="status-key">c99 + armv9 neon</span>
+        <span class="status-val">1,048,576 tok in 113.61 ms (816 B) &middot; int-weyl diff = 0</span>
+        <span class="status-ok">EXACT</span>
+      </div>
+    </div>
+  </article>
+
+  <section id="laws">
+    <h2>
+      <span data-lang="zh">01 / 十四条结构定律</span>
+      <span data-lang="en">01 / Fourteen Structural Laws</span>
+    </h2>
+
+    <ol class="laws" data-lang="zh">
+      <li><span class="law-title">Weil 高度与边界秩壁垒</span><span class="tag">[lean 4]</span> — 实数边界秩 2 逼近 $W_d$ 在有理高度约束下误差退化为 $\Theta(H^{-2d/(d-1)})$ 且触发抵消灾难；$H=1$ 三值（1.58-bit）精确秩 $d$ 用更少总比特实现严格 <code>0.0000%</code> 误差。</li>
+      <li><span class="law-title">Ostrowski / Adelic 双纤维分裂</span> — 实数网络盲于离散层级，纯 $p$-adic 网络盲于平滑物理；通过 $\mathbb{R}\otimes\mathbb{Q}_3$ 双线性耦合，参数减半同时 $R^2$ 从 $\le 0.06$ 跃升至 <code>0.9838</code>（MSE 降 58–125x）。</li>
+      <li><span class="law-title">硬高度截断顿悟与精确零必要性</span><span class="tag">[lean 4]</span> — 前向硬截断（<code>Ternary 1.58b</code> / <code>INT3</code>）直接剪除高高度死记硬背，在 $S_4$ 上以 1/20 体积反超 FP64 <code>+16.4%</code>；快权重记忆引入精确零写门控后，250 步干扰泄漏从 <code>0.285</code> 降至 <code>0.00000</code>。</li>
+      <li><span class="law-title">幻觉的上同调障碍</span><span class="tag">[lean 4]</span> — 存在非平凡上同调类 $[c]\in H^1(G,\mathbb{F}_5)$ 时，16k 参数 MLP 崩至 <code>46.6%</code>（<code>46.0%</code> 幻觉）；70 参数三值上同调张量实现 <code>100.0%</code> 零幻觉。</li>
+      <li><span class="law-title">Cartan–Dieudonné 分块等距与线性读出纯度</span> — 分块 Householder 反射以 $O(D)$ 线性时间覆盖非阿贝尔 $O(d)^B$；移除非线性 MLP 读出迫使状态学习忠实线性群表示，在 $\mathrm{NC}^1$-完全单群 $A_5$ 上于 $L=256$ 达 <code>99.8%</code>（Mamba/GRU <code>2.2%</code>）。</li>
+      <li><span class="law-title">偶数维行列式宇称障碍与奇数维块原则</span><span class="tag">[lean 4]</span> — 偶数次反射行列式恒为 $+1$，拓扑上盲于 $\det=-1$ 生成元。取奇数维 $d=2m+1$ 经 $M\mapsto\mathrm{diag}(M,\det M)$ 将完整 $O(2m)$ 嵌入 $SO(2m+1)$，嵌套 Dyck-2 代码在 $L=256$ 从 <code>21.0%</code> 跃至 <code>78.3%</code>（Seed 0 <code>100.0%</code>）。</li>
+      <li><span class="law-title">规范多面体同伦</span><span class="tag">[lean 4]</span> — 在 Birkhoff 或 17 个纯整数 $B_4/D_4$ 反射多面体凸包上做同伦坍缩，避开事后量化基对齐失败，得到 54–75 字节、零乘法、$L=4096$ 零漂移算子（<code>100.00%</code> / <code>98.8%</code>）。</li>
+      <li><span class="law-title">阿诺德猫映射混沌与自修复锁相</span> — 跨寄存器算术（<code>R0 += R1 mod 5</code>）具有正李雅普诺夫指数 $\ln\varphi>0$。因子化环面张量配合无监督子群封闭与每步码本锁相，自发涌现 5 次单位根 $\mu_5$，在 $L=1024$ 达 <code>100.0%</code> 精确 625 态执行。</li>
+      <li><span class="law-title">非阿基米德全包含超度量球无幻觉律</span><span class="tag">[lean 4]</span> — 利用强三角不等式 $d_p(x,z)\le\max(d_p(x,y),d_p(y,z))$ 构造 $P_{\mathrm{full}}=\prod_l c_l$：4 字节核在 478 万叶兄弟陷阱 <code>Trap_D14</code> 达 <code>99.9%</code>（<code>0.0%</code> 幻觉），在 $D=50$（$7.18\times 10^{23}$ 叶）达 <code>99.0%</code>；在旋转加噪原始 $\mathbb{R}^{16}$ 向量上达 <code>99.1%</code>（双曲注意力在 $D=7$ 即崩至 <code>4.5% / 90.2% 幻觉</code>）。</li>
+      <li><span class="law-title">协变极分解单次前向编译（覆盖全部经典李群）</span><span class="tag">[lean 4]</span> — 73–144 参数、零测试期反传，以协变等距标架 + Delta 预条件 + Newton-Schulz 极分解编译未见对称群至机精 <code>1e-16</code>：量子酉群 $U(4)$（<code>100.00%</code> 保真，振幅 <code>L2=0.00000</code> @ $L=256$；实正交 $O(8)$ 因样本欠定彻底失败）、$SO(3)$（<code>0.02°</code>）、$SE(3)$（<code>0.071%</code>）与 $S_8$（<code>100.00%</code>，含未见第 8 态零样本正交演绎补全）。</li>
+      <li><span class="law-title">逐纤维尺度不变性与混合协同</span> — 逐纤维 RMSNorm 消除多层长文漂移：纯 $O(L)$ <code>2L Adel-LM</code> 在 <code>CodeLang</code> 12/12 全胜 RoPE-GPT 与 Mamba-2；<code>Adel Hybrid</code> 将英文世界模型 $L=320$ PPL 压低 <code>2.81x</code>，<code>OmniWorld-3</code> 领先 <code>+19.8%</code> 至 <code>+23.4%</code>。</li>
+      <li><span class="law-title">辛群守恒与尺度不变 $L_1$ 和乐校验</span><span class="tag">[lean 4]</span> — 520 参数 <code>Symplectic-Adel</code>（$Sp(4)$）在 $L=1024$ 能量漂移比 GRU 低 <code>460x</code>（<code>0.0071</code> vs <code>3.27</code>）；662 参数 <code>Flat-L1-Holonomy</code> 仅在 $N=8$ 训练即零样本检测 $N=64$ 非阿贝尔 $D_4$ 全局矛盾达 <code>88.8%</code>（Seed 1 <code>95.5%</code>，MPNN <code>46.8%</code>）。</li>
+      <li><span class="law-title">张量 vs 加性 Weil 高度顿悟律</span> — 在椭圆曲线 $E(\mathbb{F}_{29})$（$|E|=37$，40% 训练集）上，$H=1$ 三值在加性 ReLU MLP 上失效（<code>2.2%</code>），但在乘性双线性 CP 张量网上跃升至 <code>100.0%</code>（3/3 种子，仅 <code>2.75 KB</code>，以 1/40 体积反超 FP64 <code>98.1%</code>）。</li>
+      <li><span class="law-title">非阿基米德抽象边界（反面边界结论）</span> — 三轮因果语言模型消融（含对象门控与阿基米德 $\to p$-adic 同伦）证实：$p$-adic 超度量检索在对象/记忆槽层面近乎完美（<code>99.1%–99.9%</code>），但不应直接替换逐 token 局部语法注意力，而应作为显式情景记忆库耦合到线性骨干。</li>
+    </ol>
+
+    <ol class="laws" data-lang="en">
+      <li><span class="law-title">Weil Height vs. Border-Rank Barrier</span><span class="tag">[lean 4]</span> — Real border-rank-2 approximation of $W_d$ degrades to $\Theta(H^{-2d/(d-1)})$ under rational height $H$ with catastrophic cancellation; $H=1$ ternary (1.58-bit) exact rank-$d$ achieves <code>0.0000%</code> error in fewer total bits.</li>
+      <li><span class="law-title">Ostrowski / Adelic Dual-Fiber Split</span> — Pure real networks are blind to discrete hierarchies and pure $p$-adic nets to smooth physics; bilinear $\mathbb{R}\otimes\mathbb{Q}_3$ coupling halves parameters while raising $R^2$ from $\le 0.06$ to <code>0.9838</code> (58–125x lower MSE).</li>
+      <li><span class="law-title">Hard Height Cutoff Grokking &amp; Exact-Zero Necessity</span><span class="tag">[lean 4]</span> — Hard forward truncation (<code>Ternary 1.58b</code>, <code>INT3</code>) beats FP64 on $S_4$ by <code>+16.4%</code> at 20x smaller size; exact-zero write gates cut 250-step associative leakage from <code>0.285</code> to <code>0.00000</code>.</li>
+      <li><span class="law-title">Cohomological Obstruction of Hallucination</span><span class="tag">[lean 4]</span> — Under nontrivial $[c]\in H^1(G,\mathbb{F}_5)$, a 16k-param MLP collapses to <code>46.6%</code> (<code>46.0%</code> hallucination), whereas a 70-param ternary cohomology tensor hits <code>100.0%</code> with <code>0.0%</code> hallucination.</li>
+      <li><span class="law-title">Cartan–Dieudonné Block Isometry &amp; Linear Readout Purity</span> — Factored $O(d)^B$ Householder reflections run in $O(D)$ time; removing MLP readouts forces faithful linear group representations, reaching <code>99.8%</code> on $\mathrm{NC}^1$-complete $A_5$ at $L=256$ (vs Mamba/GRU <code>2.2%</code>).</li>
+      <li><span class="law-title">Determinant Parity Obstruction &amp; Odd-Block Rule</span><span class="tag">[lean 4]</span> — Even reflection counts lock transitions inside $SO(2m)$ ($\det=+1$). Choosing odd $d=2m+1$ embeds $O(2m)\hookrightarrow SO(2m+1)$ via $M\mapsto\mathrm{diag}(M,\det M)$, lifting nested Dyck-2 code at $L=256$ from <code>21.0%</code> to <code>78.3%</code> mean (<code>100.0%</code> Seed 0).</li>
+      <li><span class="law-title">Gauge-Polytope Homotopy</span><span class="tag">[lean 4]</span> — Homotopy collapse over Birkhoff or 17 pure-integer $B_4/D_4$ reflections avoids basis-misalignment quantization loss, yielding 54–75 byte zero-multiplication cores with <code>0%</code> drift to $L=4096$.</li>
+      <li><span class="law-title">Arnold's Cat Map Chaos &amp; Codebook Phase-Lock</span> — Cross-register arithmetic (<code>R0 += R1 mod 5</code>) has positive Lyapunov exponent $\ln\varphi>0$. Factorized Torus-Tensors with subgroup closure and per-step phase-lock spontaneously discover $\mu_5$ and reach <code>100.0%</code> exact 625-state CPU execution at $L=1024$.</li>
+      <li><span class="law-title">Non-Archimedean Full-Ball Ultrametric Zero-Hallucination</span><span class="tag">[lean 4]</span> — Full-ball containment $P_{\mathrm{full}}=\prod_l c_l$ achieves <code>99.9%</code> (<code>0.0%</code> Hall) on 4.78M-leaf <code>Trap_D14</code>, <code>99.0%</code> on $D=50$ ($7.18\times 10^{23}$ leaves), and <code>99.1%</code> on secret-rotated noisy $\mathbb{R}^{16}$ vectors (Hyperbolic collapses to <code>4.5% / 90.2% Hall</code> at $D=7$).</li>
+      <li><span class="law-title">Covariant Polar Compilation Across All Classical Lie Groups</span><span class="tag">[lean 4]</span> — With 73–144 parameters and zero test-time backprop, covariant frames + Delta-rule + Newton-Schulz Polar Retraction compile unseen symmetries to <code>1e-16</code>: quantum $U(4)$ (<code>100.00%</code> fidelity, <code>L2=0.00000</code> @ $L=256$; real $O(8)$ fails at <code>24.33%</code>), $SO(3)$ (<code>0.02°</code>), $SE(3)$ (<code>0.071%</code>), and $S_8$ (<code>100.00%</code>, including <code>100.00%</code> zero-shot deduction of hidden transitions).</li>
+      <li><span class="law-title">Per-Fiber Scale Invariance &amp; Hybrid Synergy</span> — Per-Fiber RMSNorm removes long-context drift: pure $O(L)$ <code>2L Adel-LM</code> sweeps RoPE-GPT and Mamba-2 12/12 on <code>CodeLang</code>; <code>Adel Hybrid</code> lowers English World-Model PPL by <code>2.81x</code> at $L=320$ and leads <code>OmniWorld-3</code> by <code>+19.8%</code> to <code>+23.4%</code>.</li>
+      <li><span class="law-title">Symplectic Conservation &amp; Scale-Invariant $L_1$ Holonomy</span><span class="tag">[lean 4]</span> — 520-param <code>Symplectic-Adel</code> ($Sp(4)$) achieves <code>460x</code> lower energy drift than GRU at $L=1024$; 662-param <code>Flat-L1-Holonomy</code> trained on $N=8$ detects non-Abelian $D_4$ contradictions on $N=64$ graphs at <code>88.8%</code> mean (<code>95.5%</code> Seed 1 vs MPNN <code>46.8%</code>).</li>
+      <li><span class="law-title">Tensor-vs-Additive Weil Height Grokking Law</span> — On elliptic curve $E(\mathbb{F}_{29})$ ($|E|=37$, 40% train), $H=1$ ternary fails on additive ReLU MLPs (<code>2.2%</code>) yet jumps to <code>100.0%</code> (3/3 seeds, <code>2.75 KB</code>) on multiplicative Bilinear CP-Tensors—beating 111 KB FP64 (<code>98.1%</code>) at <code>40.4x</code> smaller size.</li>
+      <li><span class="law-title">Non-Archimedean Abstraction Boundary</span> — Three causal-LM ablations confirm that $p$-adic ultrametric attention excels at the explicit entity/episodic memory tier (<code>99.1%–99.9%</code>), rather than replacing token-level local syntax attention.</li>
+    </ol>
+  </section>
+
+  <section id="benchmarks">
+    <h2>
+      <span data-lang="zh">02 / 核心实证对照</span>
+      <span data-lang="en">02 / Verified Empirical Results</span>
+    </h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th><span data-lang="zh">任务与外推</span><span data-lang="en">Benchmark</span></th>
+            <th><span data-lang="zh">主流基线</span><span data-lang="en">Baseline</span></th>
+            <th>Adel</th>
+            <th><span data-lang="zh">关键结果</span><span data-lang="en">Outcome</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Quantum $U(4)$<br><span class="meta">L=8 &rarr; 256 (32x)</span></td>
+            <td>GRU (25k): <code>25.7%</code><br>Real $O(8)$: <code>24.3%</code></td>
+            <td>Unitary-Polar TTT<br><code>73 params</code></td>
+            <td class="num">100.00% fid<br>L2 = 0.00000</td>
+          </tr>
+          <tr>
+            <td>Unseen $SO(3)$ / $SE(3)$ / $S_8$<br><span class="meta">L=4 &rarr; 256, 0 test grad</span></td>
+            <td>RoPE-GPT (38k): <code>89.9°</code><br>GRU (22k): <code>105.4%</code></td>
+            <td>Covariant Polar TTT<br><code>76–144 params</code></td>
+            <td class="num">0.02° / 0.071%<br>100.00% (S8)</td>
+          </tr>
+          <tr>
+            <td>Hamiltonian Chaos $Sp(4)$<br><span class="meta">L=16 &rarr; 1,024 (64x)</span></td>
+            <td>GRU (5.7k): <code>dH 3.27</code><br>ResMLP: <code>dH 1.57</code></td>
+            <td>Symplectic-Adel<br><code>520 params</code></td>
+            <td class="num">dH = 0.0071<br>460x lower</td>
+          </tr>
+          <tr>
+            <td>Non-Abelian $D_4$ Graph<br><span class="meta">N=8 &rarr; 64 (8x)</span></td>
+            <td>Edge-MPNN (11.8k)<br><code>46.8%</code></td>
+            <td>Flat-L1-Holonomy<br><code>662 params</code></td>
+            <td class="num">88.8% mean<br>95.5% Seed 1</td>
+          </tr>
+          <tr>
+            <td>Ultrametric Hierarchy<br><span class="meta">D=5 &rarr; 14 &rarr; 50</span></td>
+            <td>Hyperbolic @ D=7<br><code>4.5% (90.2% Hall)</code></td>
+            <td>p-adic Full-Ball<br><code>4B core / 3.4k lat</code></td>
+            <td class="num">99.9% @ D=14<br>99.1% raw R^16</td>
+          </tr>
+          <tr>
+            <td>Elliptic Curve $E(\mathbb{F}_{29})$<br><span class="meta">40% train pairs</span></td>
+            <td>ReLU MLP (FP64 / 1.58b)<br><code>34.0% / 2.2%</code></td>
+            <td>Bilinear CP-Tensor<br><code>Ternary 2.75 KB</code></td>
+            <td class="num">100.0% (3/3)<br>40.4x smaller</td>
+          </tr>
+          <tr>
+            <td>625-State Neural CPU<br><span class="meta">L=10 &rarr; 1,024 (102x)</span></td>
+            <td>Transformer / GRU<br><code>0.12% @ L=40</code></td>
+            <td>Torus-Tensor + Lock<br><code>4,406 params</code></td>
+            <td class="num">100.0% exact<br>1-in-625</td>
+          </tr>
+          <tr>
+            <td>Causal LMs (3 suites)<br><span class="meta">L=36 &rarr; 320, pure CE</span></td>
+            <td>2L RoPE-GPT / Mamba-2<br><code>28k–46k params</code></td>
+            <td>2L Adel / Hybrid<br><code>26k–27.7k params</code></td>
+            <td class="num">12/12 CodeLang<br>2.81x lower PPL</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="hardware">
+    <h2>
+      <span data-lang="zh">03 / 原生 C99 + ARMv9 NEON 百万 Token 实测</span>
+      <span data-lang="en">03 / Native C99 + ARMv9 NEON 1M-Token Benchmark</span>
+    </h2>
+
+    <p data-lang="zh">
+      单核 ARMv9 Cortex（<code>gcc -O3 -march=native</code>），与 NumPy FP64 逐比特核对通过（Adel <code>3.49e-7</code>，纯整数 <code>Int-Weyl</code> 差异严格为 <code>0</code>）。
+    </p>
+    <p data-lang="en">
+      Single ARMv9 Cortex core (<code>gcc -O3 -march=native</code>), verified against NumPy FP64 (Adel max diff <code>3.49e-7</code>; pure-integer <code>Int-Weyl</code> bit-exact diff <code>0</code>).
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Length L</th>
+            <th>C99+NEON Attn</th>
+            <th>Adel (816 B state)</th>
+            <th>Int-Weyl (75 B, 0 mult)</th>
+            <th>Speedup / Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num">1,024</td>
+            <td class="num">15.50 ms</td>
+            <td class="num">0.20 ms</td>
+            <td class="num">0.06 ms</td>
+            <td class="num">76x / 242x</td>
+          </tr>
+          <tr>
+            <td class="num">4,096</td>
+            <td class="num">234.91 ms</td>
+            <td class="num">0.58 ms</td>
+            <td class="num">0.15 ms</td>
+            <td class="num">404x / 1,533x</td>
+          </tr>
+          <tr>
+            <td class="num">16,384</td>
+            <td class="num">4,202.91 ms</td>
+            <td class="num">1.91 ms</td>
+            <td class="num">0.96 ms</td>
+            <td class="num">2,205x / 4,362x</td>
+          </tr>
+          <tr>
+            <td class="num">65,536</td>
+            <td>OOM / &gt;hours</td>
+            <td class="num">7.25 ms</td>
+            <td class="num">1.84 ms</td>
+            <td class="num">9.04M tok/s</td>
+          </tr>
+          <tr>
+            <td class="num">262,144</td>
+            <td>OOM / &gt;hours</td>
+            <td class="num">28.75 ms</td>
+            <td class="num">7.32 ms</td>
+            <td class="num">9.12M tok/s</td>
+          </tr>
+          <tr>
+            <td class="num">1,048,576</td>
+            <td>~5 hrs / 16 TB</td>
+            <td class="num">113.61 ms</td>
+            <td class="num">28.90 ms</td>
+            <td class="num">9.23M / 36.28M tok/s</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="lean">
+    <h2>
+      <span data-lang="zh">04 / Lean 4 机器形式化证明</span>
+      <span data-lang="en">04 / Machine-Checked Lean 4 Proofs</span>
+    </h2>
+
+    <p data-lang="zh">
+      以下五个模块已通过 <code>leanprover/lean4:v4.37.1</code> 内核编译验证（<code>lake build</code> 15/15 jobs），零 <code>sorry</code>，零自定义公理，零外部库依赖。
+    </p>
+    <p data-lang="en">
+      All five modules typecheck cleanly under <code>leanprover/lean4:v4.37.1</code> (<code>lake build</code>, 15/15 jobs) with zero <code>sorry</code>, zero custom axioms, and zero external dependencies.
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Module</th>
+            <th><span data-lang="zh">核心定理</span><span data-lang="en">Key Theorems</span></th>
+            <th><span data-lang="zh">形式化结论</span><span data-lang="en">Formal Statement</span></th>
+            <th><span data-lang="zh">证明状态</span><span data-lang="en">Status</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/OddBlockParity.lean" target="_blank" rel="noopener">OddBlockParity.lean</a></td>
+            <td><code>even_reflections_cannot_reach_neg_one</code><br><code>embed_preserves_orth_and_so</code></td>
+            <td>
+              <span data-lang="zh">偶数次反射恒 $\det=+1$；$\mathrm{diag}(M,\det M)$ 将 $O(2m)$ 忠实嵌入 $SO(2m+1)$</span>
+              <span data-lang="en">Even reflections stay in $\det=+1$; $\mathrm{diag}(M,\det M)$ embeds $O(2m)\hookrightarrow SO(2m+1)$</span>
+            </td>
+            <td class="num">PROVED<br>0 sorry</td>
+          </tr>
+          <tr>
+            <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/UltrametricBall.lean" target="_blank" rel="noopener">UltrametricBall.lean</a></td>
+            <td><code>uDist_strong_triangle</code><br><code>ball_disjoint_or_nested</code><br><code>fullBallProd_zero_on_mismatch</code></td>
+            <td>
+              <span data-lang="zh">强三角不等式、超度量球非离即含、任意深度跨分支陷阱 $P_{\mathrm{full}}=0$</span>
+              <span data-lang="en">Strong triangle inequality, ball dichotomy, exact $P_{\mathrm{full}}=0$ on any mismatch</span>
+            </td>
+            <td class="num">PROVED<br>0 sorry</td>
+          </tr>
+          <tr>
+            <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/ExactZeroLeak.lean" target="_blank" rel="noopener">ExactZeroLeak.lean</a></td>
+            <td><code>exact_zero_no_leak</code><br><code>w3_ternary_exact</code> / <code>w4_ternary_exact</code><br><code>nonzero_holonomy_no_global_potential</code></td>
+            <td>
+              <span data-lang="zh">精确零门控 $M_T=M_0$；$W_3/W_4$ 三值零误差；非零环路和乐无全局势函数</span>
+              <span data-lang="en">Exact-zero gate $M_T=M_0$; $W_3/W_4$ exact $H=1$; nonzero holonomy bars global potential</span>
+            </td>
+            <td class="num">PROVED<br>0 sorry</td>
+          </tr>
+          <tr>
+            <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/HolonomyTV.lean" target="_blank" rel="noopener">HolonomyTV.lean</a></td>
+            <td><code>holonomy_preserves</code><br><code>cycle_holonomy_l1_lower_bound</code></td>
+            <td>
+              <span data-lang="zh">任意长 $N$ 闭环上 $L_1$ 和乐全变差下界 $\ge d(H_C\psi_0,\psi_0)$，与 $N$ 无关</span>
+              <span data-lang="en">Cycle $L_1$ holonomy TV $\ge d(H_C\psi_0,\psi_0)$ independent of cycle length $N$</span>
+            </td>
+            <td class="num">PROVED<br>0 sorry</td>
+          </tr>
+          <tr>
+            <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/PolarExactness.lean" target="_blank" rel="noopener">PolarExactness.lean</a></td>
+            <td><code>signFlip_orthogonal_and_involutive</code><br><code>signedSwap_orthogonal_and_involutive</code><br><code>nsStep_fixed_point</code><br><code>kick_preserves_sympJ</code> / <code>drift_preserves_sympJ</code></td>
+            <td>
+              <span data-lang="zh">17 个 $B_4/D_4$ 整数反射正交对合；极分解不动点；辛剪切严格保 $J_f^\top J J_f=J$</span>
+              <span data-lang="en">All 17 $B_4/D_4$ reflections orthogonal involutions; NS fixed point; $Sp(4)$ shear invariance</span>
+            </td>
+            <td class="num">PROVED<br>0 sorry</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <pre><code>-- Adel/HolonomyTV.lean — Scale-Invariant L1 Cycle Holonomy Lower Bound
+theorem cycle_holonomy_l1_lower_bound {X : Type} (M : MetricSpaceNat X)
+    (ψ0 : X) (edges : List (Isometry M × X))
+    (hclosed : chainEnd ψ0 edges = ψ0) :
+    M.dist (holonomy (edges.map Prod.fst) ψ0) ψ0 ≤ chainTV M ψ0 edges := by
+  have h := chainTV_ge_holonomy_dist M ψ0 edges
+  rwa [hclosed] at h</code></pre>
+  </section>
+
+  <section id="verify">
+    <h2>
+      <span data-lang="zh">05 / 独立复现与边界说明</span>
+      <span data-lang="en">05 / Verification &amp; Scope</span>
+    </h2>
+
+    <pre><code>git clone https://github.com/LIghtJUNction/adel.git
+cd adel
+python3 verify.py                # invariants + FD grad checks + C99 bit-exactness
+python3 c_engine/bench_1m.py     # single-core C99/NEON benchmark to 1,048,576 tokens
+cd lean &amp;&amp; lake build            # kernel-check all Lean 4 proofs (0 sorry)</code></pre>
+
+    <div class="note" data-lang="zh">
+      边界说明：当前原型规模为 73 至 46,000 参数，用于验证算术张量几何原语的数学极限，未经大规模预训练，不能直接处理开放域自然语言考试。完整推导见 <a href="https://github.com/LIghtJUNction/adel/blob/main/PAPER.md" target="_blank" rel="noopener">PAPER.md</a>。
+    </div>
+    <div class="note" data-lang="en">
+      Scope note: Current prototypes (73–46k parameters) are architectural proofs-of-concept validating structural limits rather than pretrained general-purpose language models. Full derivations are in <a href="https://github.com/LIghtJUNction/adel/blob/main/PAPER.md" target="_blank" rel="noopener">PAPER.md</a>.
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span>adel &middot; mit license &middot; 2026</span>
+  <span>
+    <a href="https://github.com/LIghtJUNction/adel/blob/main/PAPER.md" target="_blank" rel="noopener">paper</a>
+    &middot;
+    <a href="https://github.com/LIghtJUNction/adel" target="_blank" rel="noopener">source</a>
+  </span>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById("lang-toggle");
+    function setLang(en) {
+      if (en) {
+        root.classList.add("lang-en");
+        root.lang = "en";
+        btn.textContent = "[zh]";
+      } else {
+        root.classList.remove("lang-en");
+        root.lang = "zh-CN";
+        btn.textContent = "[en]";
+      }
+    }
+    var initEn = !(navigator.language || "zh").toLowerCase().startsWith("zh");
+    setLang(initEn);
+    btn.addEventListener("click", function () {
+      setLang(!root.classList.contains("lang-en"));
+    });
+
+    window.addEventListener("DOMContentLoaded", function () {
+      if (typeof renderMathInElement === "function") {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    });
+  })();
+</script>
+
+</body>
+</html>
