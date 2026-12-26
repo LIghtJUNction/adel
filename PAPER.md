@@ -100,9 +100,13 @@ For continuous non-Abelian QCD gauge connections ($SU(3)$ edges encoded as secre
 *Real-World Code Finding (Exp 42)*: On 64 train / 16 unseen held-out Python source files (`L=64 -> 512`, 8x), pure $O(L)$ `2L Adel` eliminates `2L RoPE-GPT`'s 8x collapse (`BPC@512 = 2.435` vs `6.579`, `Struct = 56.28%` vs `27.95%`), while `2L Mamba-2` leads raw local character smoothing (`2.274` / `62.99%`)—showing that pairing a lightweight diagonal-decay channel with Adel's isometric fibers combines both strengths.  
 *Lean 4*: `Adel.HolonomyTV.flat_gauge_zero_max_chord`.
 
+### Law 18 — Non-Canonical Lie–Poisson $\mathfrak{so}(3)^*$ Implicit-Midpoint Compilation
+Unlike canonical $Sp(2n)$ mechanics, 3D free rigid-body rotation (Euler's equations $\dot{L} = L \times (M L)$, Dzhanibekov intermediate-axis instability) evolves on the non-canonical Lie–Poisson manifold $\mathfrak{so}(3)^*$ with two simultaneous invariants: the Casimir sphere $\frac{1}{2}\|L\|^2$ and rotational energy $\frac{1}{2}L^\top M L$. Compiling the symmetric SPD inverse inertia tensor $M$ in one forward pass inside a covariant orthogonal frame $W_f \in O(3)$ and stepping via implicit midpoint + Lie–Poisson flow requires only **11 scalar parameters** (`1,762x` smaller than 19.4k GRU): across 160 unseen 3D spacecraft universes (`L=16 -> 1,024`), it achieves **`RMSE@16 = 0.00115` (`259x` lower)**, **`RMSE@256 = 0.0274` (`23.4x` lower)**, **`dCas@1024 = 5.86e-12` (`163B x` lower)**, and **`Med dH@1024 = 0.000137` (`4,876x` lower)**.  
+*Lean 4*: `Adel.PolarExactness.lie_poisson_double_invariant`.
+
 ---
 
-## 3. Native ARMv9 NEON Hardware Scaling to 1,048,576 Tokens
+## 3. Native ARMv9 NEON & Freestanding Browser WebAssembly (`wasm32`)
 
 Evaluated on a single ARMv9 Cortex core (`gcc 16.1.1 -O3 -march=native`, bit-exact verified against NumPy FP64):
 
@@ -111,7 +115,7 @@ Evaluated on a single ARMv9 Cortex core (`gcc 16.1.1 -O3 -march=native`, bit-exa
 | `16,384` | `4,415.48 ms` (`4.0 GB`) | **`1.80 ms`** | **`0.48 ms`** | **`2,453x` / `9,199x`** |
 | `1,048,576` (**1M**) | `~5.0 hours` (`~16 TB`) | **`112.68 ms`** | **`29.22 ms`** | **`9.31M` / `35.89M tok/s`** |
 
-In addition, the 4-byte $p$-adic ultrametric ball kernel runs in **`10.07 µs/query`** at depth $D=50$ ($7.18\times 10^{23}$ leaves).
+In addition, the 4-byte $p$-adic ultrametric ball kernel runs in **`10.07 µs/query`** at depth $D=50$ ($7.18\times 10^{23}$ leaves), and our freestanding C99 $\to$ `wasm32` **`Adel-Tiny-MNIST`** demo (`17,996` params: `17,830` base-3 packed $H=1$ ternary trits + Bilinear CP-Tensor + $SO(5)^5$ Householder fiber) achieves **`98.94%` on all 10,000 real MNIST test digits** (`42.0%` exact zeros, bit-exact `5.72e-6` vs Python) in **`6.98 KB` total (`4,266 B` weights + `2,885 B` WASM, 0 JS imports)**.
 
 ---
 

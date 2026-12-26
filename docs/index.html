@@ -376,6 +376,7 @@
 <header class="topbar">
   <a class="brand" href="#top">adel</a>
   <nav class="links">
+    <a href="./demo/" style="color:var(--text-strong);"><span data-lang="zh">在线演示</span><span data-lang="en">demo</span></a>
     <a href="#laws"><span data-lang="zh">定律</span><span data-lang="en">laws</span></a>
     <a href="#benchmarks"><span data-lang="zh">结果</span><span data-lang="en">results</span></a>
     <a href="#hardware"><span data-lang="zh">硬件</span><span data-lang="en">c99</span></a>
@@ -395,7 +396,7 @@
       <span data-lang="en">Arithmetic Tensor Geometry for Linear-Time Neural Architectures</span>
     </p>
     <div class="meta">
-      2026-12-26 &middot; 42 series &middot; 25 audited models &middot; lean 4.37.1 (20 theorems, 0 sorry) &middot; c99 / armv9 neon
+      2026-12-27 &middot; 45 series &middot; 27 audited models &middot; lean 4.37.1 (21 theorems, 0 sorry) &middot; c99 / neon / wasm32
     </div>
 
     <div data-lang="zh">
@@ -423,17 +424,17 @@
     <div class="status-grid" aria-label="Verification and Proof Status">
       <div class="status-row">
         <span class="status-key">lean 4.37.1 kernel</span>
-        <span class="status-val">5 modules &middot; 20 theorems &middot; 0 sorry &middot; 0 custom axioms</span>
+        <span class="status-val">5 modules &middot; 21 theorems &middot; 0 sorry &middot; 0 custom axioms</span>
         <span class="status-ok">PROVED</span>
       </div>
       <div class="status-row">
         <span class="status-key">gradient audit</span>
-        <span class="status-val">25 / 25 architectures vs central FD (9.02e-12 .. 2.92e-07)</span>
+        <span class="status-val">27 / 27 architectures vs central FD (9.02e-12 .. 2.92e-07)</span>
         <span class="status-ok">PASS</span>
       </div>
       <div class="status-row">
         <span class="status-key">invariants &amp; split</span>
-        <span class="status-val">SO(4), Sp(4), U(4), E(F_29), 3-adic &middot; 0.00% data overlap</span>
+        <span class="status-val">SO(4), Sp(4), U(4), so(3)*, E(F_29), 3-adic &middot; 0.00% overlap</span>
         <span class="status-ok">PASS</span>
       </div>
       <div class="status-row">
@@ -441,13 +442,18 @@
         <span class="status-val">1,048,576 tok in 113.61 ms (816 B) &middot; int-weyl diff = 0</span>
         <span class="status-ok">EXACT</span>
       </div>
+      <div class="status-row">
+        <span class="status-key">browser wasm32</span>
+        <span class="status-val"><a href="./demo/">Adel-Tiny-MNIST</a> &middot; 17,996 params &middot; 6.98 KB total &middot; 98.94% test</span>
+        <span class="status-ok"><a href="./demo/">LIVE</a></span>
+      </div>
     </div>
   </article>
 
   <section id="laws">
     <h2>
-      <span data-lang="zh">01 / 十七条结构定律</span>
-      <span data-lang="en">01 / Seventeen Structural Laws</span>
+      <span data-lang="zh">01 / 十八条结构定律</span>
+      <span data-lang="en">01 / Eighteen Structural Laws</span>
     </h2>
 
     <ol class="laws" data-lang="zh">
@@ -467,7 +473,8 @@
       <li><span class="law-title">非阿基米德抽象边界与表征优先两阶段手术</span> — 先以致密欧氏子句库预训练编码器并冻结，再原地将检索头替换为 <code>Latent p-adic</code>（纯 Next-Token CE，零规则标注），全长度 8/8 反超欧氏基线（收敛 Seed 1 达 <code>Trap_L63 98.1%</code>、<code>L119 92.5%</code>、<code>L175 79.4%</code>，为原始 RoPE 的 <code>7.56x</code>）。</li>
       <li><span class="law-title">强制辛单次前向编译定律</span><span class="tag">[lean 4]</span> — 仅保辛形式无法阻止负权势能逃逸（$V_e\to-\infty$）。闭式岭回归 + 非负强制锥投影（$w_{\mathrm{unb}}\ge 0$）+ 有界谐波基仅用 <strong>88 参数</strong>（比 GRU 小 226x）单次前向编译 160 个全新未见非线性哈密顿宇宙，外推至 $L=1024$ 实现 <code>0.00%</code> 逃逸、<code>RMSE@16</code> 降 <code>3.94x</code>、中位数能量漂移低 <code>80.8x</code>（<code>0.01457</code> vs GRU <code>1.177</code>）。</li>
       <li><span class="law-title">多素数阿代尔环与非阿贝尔 $S^4$ 轨道星座锁相</span><span class="tag">[lean 4]</span> — 在随机打乱、零素数标注的 60 态复合世界（$\mathbb{Z}_4\times\mathbb{Z}_3\times\mathbb{Z}_5\times\mathbb{R}$）中，Ostrowski 梯度解耦使 <code>RealMSE@1024</code> 降 <code>7.1x</code>；纯无监督 $S^4$ 球面聚类自发发现精确 <code>5</code> 点（$\mathbb{Z}_5$）与 <code>12</code> 点（$\mathbb{Z}_4\times\mathbb{Z}_3$）星座，使同一组 3,586 参数权重在 $L=4,096$（341 倍外推）从 <code>0.0%–2.7%</code> 跃升至 <code>100.0%</code> 零漂移（收敛种子 614,400 步零失误，3 种子均值 <code>69.33%</code> vs <code>2.00%</code>）。</li>
-      <li><span class="law-title">连续 $SU(3)$ 生成树最大弦威尔逊缺陷与真实代码边界</span><span class="tag">[lean 4]</span> — 291 参数复 Cayley $SU(3)$ 校验器仅在 $N=8$ 秘密旋转 $\mathfrak{su}(3)$ 向量上训练，经 $O(E)$ 生成树平行移动 + <code>L_inf</code> 最大弦缺陷零样本外推至 <strong>32 倍大晶格 $N=256$</strong> 仍达 <code>91.0%</code>（<code>N=64: 98.3%</code>，MPNN <code>48.3%</code>）。在真实未见 Python 源码上（<code>L=64 -&gt; 512</code>），纯 $O(L)$ <code>2L Adel</code> 彻底消除 RoPE-GPT 的 8 倍崩溃（<code>BPC@512: 2.435</code> vs <code>6.579</code>），而 Mamba-2 对角衰减在纯逐字平滑上占优（<code>2.274</code>）。</li>
+      <li><span class="law-title">连续 $SU(3)$ 生成树最大弦威尔逊缺陷与 Wold 分解</span><span class="tag">[lean 4]</span> — 291 参数复 Cayley $SU(3)$ 校验器仅在 $N=8$ 训练即零样本外推至 <strong>32 倍大晶格 $N=256$</strong> 达 <code>91.0%</code>（<code>N=64: 98.3%</code>，MPNN <code>48.3%</code>）。在真实未见 Python 源码上（<code>L=64 -&gt; 512</code>），Wold 收缩 $\oplus$ 等距 <code>2L Adel-4</code> 在 <code>L=128</code>（<code>2.381</code>）与 <code>L=256</code>（<code>2.458</code>）反超 Mamba-2（<code>2.558 / 2.533</code>）并消除 RoPE-GPT 的 8 倍崩溃（<code>6.579</code>）。</li>
+      <li><span class="law-title">非正则李–泊松 $\mathfrak{so}(3)^*$ 隐式中点编译定律</span><span class="tag">[lean 4]</span> — 针对三维航天器贾尼别科夫翻转（$\dot{L}=L\times(ML)$），仅用 <strong>11 个标量参数</strong>（比 19.4k GRU 小 <code>1,762x</code>）以协变正交标架 + 对称半正定逆惯量编译 + 隐式中点流，在 160 个全新未见刚体宇宙（<code>L=16 -&gt; 1,024</code>）实现 <code>RMSE@16 = 0.00115</code>（低 <code>259x</code>）、卡西米尔漂移 <code>5.86e-12</code>（低 <code>1630亿倍</code>）、中位数能量漂移 <code>0.000137</code>（低 <code>4,876x</code>）。</li>
     </ol>
 
     <ol class="laws" data-lang="en">
@@ -487,7 +494,8 @@
       <li><span class="law-title">Non-Archimedean Abstraction Boundary &amp; Rep-First Surgery</span> — Pretraining a dense clause encoder, freezing it, and surgically replacing only the retrieval head with <code>Latent p-adic</code> (pure Next-Token CE, zero rule labels) beats Euclidean 8/8 across all lengths (converged Seed 1: <code>Trap_L63 98.1%</code>, <code>L119 92.5%</code>, <code>L175 79.4%</code> — <code>7.56x</code> Raw RoPE).</li>
       <li><span class="law-title">Coercive Symplectic In-Context Compilation</span><span class="tag">[lean 4]</span> — Symplectic preservation alone permits $V_e\to-\infty$ escape contours. Closed-form Ridge + coercive cone projection ($w_{\mathrm{unb}}\ge 0$) + bounded harmonic basis compiles 160 unseen nonlinear Duffing+Pendulum Hamiltonians in one forward pass using only <strong>88 params</strong> (226x smaller than GRU), yielding <code>0.00%</code> escapes, <code>3.94x</code> lower <code>RMSE@16</code>, and <code>80.8x</code> lower median energy drift at $L=1024$ (<code>0.01457</code> vs <code>1.177</code>).</li>
       <li><span class="law-title">Multi-Prime Adelic Ring &amp; Non-Abelian $S^4$ Orbit Phase-Lock</span><span class="tag">[lean 4]</span> — On opaque shuffled 60-state worlds ($\mathbb{Z}_4\times\mathbb{Z}_3\times\mathbb{Z}_5\times\mathbb{R}$, zero prime labels), Ostrowski gradient decoupling cuts <code>RealMSE@1024</code> by <code>7.1x</code>, and unsupervised $S^4$ clustering spontaneously discovers exact <code>5</code>-point ($\mathbb{Z}_5$) and <code>12</code>-point ($\mathbb{Z}_4\times\mathbb{Z}_3$) constellations—lifting identical 3,586-param weights at $L=4,096$ (341x) from <code>0.0%–2.7%</code> to <code>100.0%</code> zero drift (614,400 steps, 0 errors on converged seeds; 3-seed mean <code>69.33%</code> vs <code>2.00%</code>).</li>
-      <li><span class="law-title">Continuous $SU(3)$ Spanning-Tree `L_inf` Wilson Defect &amp; Real Code Boundary</span><span class="tag">[lean 4]</span> — A 291-param Complex Cayley $SU(3)$ verifier trained only on $N=8$ secret-rotated $\mathfrak{su}(3)$ vectors generalizes via $O(E)$ BFS tree transport + <code>L_inf</code> max-chord defect to <strong>32x-larger lattices</strong> (<code>N=64: 98.3%</code>, <code>N=256: 91.0%</code> vs MPNN <code>48.3%</code>). On held-out real Python source files (<code>L=64 -&gt; 512</code>), pure $O(L)$ <code>2L Adel</code> removes RoPE-GPT's 8x collapse (<code>BPC 2.435</code> vs <code>6.579</code>), while Mamba-2 leads raw char smoothing (<code>2.274</code>).</li>
+      <li><span class="law-title">Continuous $SU(3)$ Spanning-Tree `L_inf` Wilson Defect &amp; Wold Decomposition</span><span class="tag">[lean 4]</span> — A 291-param Complex Cayley $SU(3)$ verifier trained only on $N=8$ generalizes via $O(E)$ BFS tree transport + <code>L_inf</code> max-chord defect to <strong>32x-larger lattices</strong> (<code>N=64: 98.3%</code>, <code>N=256: 91.0%</code> vs MPNN <code>48.3%</code>). On held-out real Python source files (<code>L=64 -&gt; 512</code>), Wold Contraction $\oplus$ Isometry <code>2L Adel-4</code> beats Mamba-2 at <code>L=128</code> (<code>2.381</code> vs <code>2.558</code>) and <code>L=256</code> (<code>2.458</code> vs <code>2.533</code>) while eliminating RoPE-GPT's collapse (<code>6.579</code>).</li>
+      <li><span class="law-title">Non-Canonical Lie–Poisson $\mathfrak{so}(3)^*$ Implicit-Midpoint Compilation</span><span class="tag">[lean 4]</span> — For 3D spacecraft Dzhanibekov tumbling ($\dot{L}=L\times(ML)$), an <strong>11-parameter</strong> covariant symmetric SPD Lie–Poisson compiler (<code>1,762x</code> smaller than 19.4k GRU) across 160 unseen rigid-body universes (<code>L=16 -&gt; 1,024</code>) achieves <code>RMSE@16 = 0.00115</code> (<code>259x</code> lower), Casimir drift <code>5.86e-12</code> (<code>163B x</code> lower), and median energy drift <code>0.000137</code> (<code>4,876x</code> lower).</li>
     </ol>
   </section>
 
@@ -508,6 +516,18 @@
           </tr>
         </thead>
         <tbody>
+          <tr>
+            <td>3D Rigid Body $\mathfrak{so}(3)^*$<br><span class="meta">160 unseen universes, L=16 &rarr; 1,024</span></td>
+            <td>ICL-GRU (19.4k)<br><code>RMSE@16 0.298, dH 0.69</code></td>
+            <td>Lie-Poisson-Adel-TTT<br><code>11 params (1,762x smaller)</code></td>
+            <td class="num">RMSE 0.00115<br>dCas 5.86e-12</td>
+          </tr>
+          <tr>
+            <td>Browser MNIST WASM<br><span class="meta">60k train / 10k test, 1.58-bit</span></td>
+            <td>FP32 LeNet (~240 KB)<br>+ JS runtime</td>
+            <td><a href="./demo/">Adel-Tiny-MNIST</a><br><code>17,996 params (6.98 KB total)</code></td>
+            <td class="num">98.94% test<br>42% exact 0s</td>
+          </tr>
           <tr>
             <td>Quantum $U(4)$<br><span class="meta">L=8 &rarr; 256 (32x)</span></td>
             <td>GRU (25k): <code>25.7%</code><br>Real $O(8)$: <code>24.3%</code></td>
@@ -713,10 +733,10 @@
           </tr>
           <tr>
             <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/PolarExactness.lean" target="_blank" rel="noopener">PolarExactness.lean</a></td>
-            <td><code>signFlip_orthogonal_and_involutive</code><br><code>signedSwap_orthogonal_and_involutive</code><br><code>nsStep_fixed_point</code><br><code>kick_preserves_sympJ</code> / <code>drift_preserves_sympJ</code><br><code>coercive_energy_bounds_orbit</code><br><code>orbit_phaselock_zero_drift</code></td>
+            <td><code>signFlip_orthogonal_and_involutive</code><br><code>signedSwap_orthogonal_and_involutive</code><br><code>nsStep_fixed_point</code><br><code>kick_preserves_sympJ</code> / <code>drift_preserves_sympJ</code><br><code>coercive_energy_bounds_orbit</code><br><code>orbit_phaselock_zero_drift</code><br><code>lie_poisson_double_invariant</code></td>
             <td>
-              <span data-lang="zh">17 个 $B_4/D_4$ 反射正交对合；极分解不动点；辛剪切保 $J$；强制势能零逃逸；轨道锁相零漂移</span>
-              <span data-lang="en">All 17 $B_4/D_4$ reflections; NS fixed point; $Sp(4)$ shear; coercive zero-escape; orbit phase-lock zero-drift</span>
+              <span data-lang="zh">17 个 $B_4/D_4$ 反射正交对合；极分解不动点；辛剪切保 $J$；强制势能零逃逸；轨道锁相；李–泊松双守恒</span>
+              <span data-lang="en">All 17 $B_4/D_4$ reflections; NS fixed point; $Sp(4)$ shear; coercive zero-escape; orbit lock; Lie–Poisson double invariant</span>
             </td>
             <td class="num">PROVED<br>0 sorry</td>
           </tr>

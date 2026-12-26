@@ -2,15 +2,16 @@
 
 **Arithmetic Tensor Geometry for Linear-Time Neural Architectures**
 
-Site: https://lightjunction.github.io/adel/
+Site: https://lightjunction.github.io/adel/  
+Live Browser WASM Demo (6.98 KB total): https://lightjunction.github.io/adel/demo/
 
-`Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library, and native C99/ARM64 NEON inference engine distilling **42 experimental series** on the geometric and arithmetic limits of neural networks.
+`Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**21 theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **45 experimental series** on the geometric and arithmetic limits of neural networks.
 
 Instead of relying on a single Euclidean floating-point inner product, `Adel` decomposes neural computation into **six linear-time** ($O(L \cdot D)$) **mathematical fibers**—orthogonal Lie groups $SO(2m+1)^B$, unitary/orthogonal polar fast-weight compilation ($SO(3), SE(3), S_8, U(4)$), symplectic phase space $Sp(2n)$, phase-locked arithmetic tori $(U(1)^F)^S$, exact-zero delta-stack memory, and non-Archimedean $p$-adic ultrametric balls $\mathbb{Q}_p$—paired with scale-invariant $L_1$ holonomy verification and low Weil-height ($H=1$) bilinear tensor contractions.
 
 ---
 
-## Core Conclusions (17 Structural Laws)
+## Core Conclusions (18 Structural Laws)
 
 1. **Weil Height vs. Border-Rank Barrier**: Real border-rank-2 approximation of $W_d$ suffers catastrophic cancellation ($\Theta(H^{-2d/(d-1)})$ under rational height $H$); $H=1$ ternary (1.58-bit) exact rank-$d$ achieves `0.0000%` error in fewer total bits.
 2. **Ostrowski / Adelic Dual-Fiber Split** ($\mathbb{R}\otimes\mathbb{Q}_p$): Coupling Archimedean and $p$-adic fibers bilinearly cuts parameters in half while raising coupled-world $R^2$ from $\le 0.06$ to `0.9838` (58–125x lower MSE).
@@ -28,7 +29,8 @@ Instead of relying on a single Euclidean floating-point inner product, `Adel` de
 14. **Non-Archimedean Abstraction Boundary & Representation-First Surgery**: Pretraining a dense clause encoder first and surgically replacing ONLY the retrieval head with `Latent p-adic Full-Ball` (strictly pure Next-Token CE, zero rule/path labels) beats Clause-Bank Euclidean **8/8 across all lengths** (`+14.6%` to `+14.8%` 3-seed OOD gain; converged Seed 1 hits `Trap_L63 = 98.1% (1.2% Hall)`, `OOD_Trap_L119 = 92.5% (5.3% Hall)`, `OOD_Trap_L175 = 79.4%` — `7.56x` Raw RoPE!).
 15. **Coercive Symplectic In-Context Compilation** *(Law 15, Lean 4 proved)*: Symplectic structure ($J_f^\top J J_f = J$) alone permits non-coercive escape contours ($V_e \to -\infty$). Combining closed-form Ridge + coercive cone projection ($w_{\mathrm{unb}} \ge 0$) + bounded harmonic basis compiles **160 brand-new unseen nonlinear Duffing+Pendulum Hamiltonians in one forward pass (88 params — 226x smaller than GRU)** with **`0.00%` escapes**, `3.94x` lower `RMSE@16`, and **`80.8x` lower median energy drift at $L=1,024$** (`0.01457` vs GRU `1.177`).
 16. **Multi-Prime Adelic Ring + Ostrowski Decoupling + Non-Abelian $S^4$ Orbit Phase-Lock** *(Law 16, Lean 4 proved)*: On opaque shuffled 60-state composite worlds ($\mathbb{Z}_4 \times \mathbb{Z}_3 \times \mathbb{Z}_5 \times \mathbb{R}$, zero prime labels), Ostrowski gradient decoupling slashes `RealMSE@1024` by `7.1x`, and unsupervised spherical clustering on $S^4 \subset \mathbb{R}^5$ spontaneously discovers exact `5`-point ($\mathbb{Z}_5$) and `12`-point ($\mathbb{Z}_4\times\mathbb{Z}_3$) constellations—flipping `L=4,096` (341x) accuracy on identical 3,586-param weights from `0.0%–2.7%` (No Phase-Lock) to **`100.0%` zero drift across 614,400 steps** on converged seeds (`69.33%` vs `2.00%` raw 3-seed mean).
-17. **Continuous $SU(3)$ Spanning-Tree `L_inf` Max-Chord Wilson Defect** *(Law 17, Lean 4 proved)*: Given secret-rotated continuous QCD $\mathfrak{su}(3)$ edge vectors (zero Gell-Mann matrices given), a 291-parameter Complex Cayley $SU(3)$ verifier trained ONLY on $N=8$ graphs generalizes zero-shot via $O(E)$ BFS spanning-tree transport + `L_inf` max-chord defect to **32x-larger lattices**: `N=32: 100.00%`, `N=64: 98.33%`, `N=128: 95.33%`, **`N=256: 91.00%`** (vs MPNN `48.3%`). *(On real-world held-out Python code, pure $O(L)$ `2L Adel` eliminates RoPE-GPT's 8x collapse—`BPC@512: 2.435` vs `6.579`, `Struct: 56.3%` vs `28.0%`—while Mamba-2's diagonal decay leads raw char smoothing at `2.274`.)*
+17. **Continuous $SU(3)$ Spanning-Tree `L_inf` Max-Chord Wilson Defect & Wold Decomposition** *(Law 17, Lean 4 proved)*: Given secret-rotated continuous QCD $\mathfrak{su}(3)$ edge vectors (zero Gell-Mann matrices given), a 291-parameter Complex Cayley $SU(3)$ verifier trained ONLY on $N=8$ graphs generalizes zero-shot via $O(E)$ BFS spanning-tree transport + `L_inf` max-chord defect to **32x-larger lattices**: `N=32: 100.00%`, `N=64: 98.33%`, `N=128: 95.33%`, **`N=256: 91.00%`** (vs MPNN `48.3%`). On held-out real Python source files (`L=64 -> 512`), Wold Contraction $\oplus$ Isometry (`2L Adel-4`, pure $O(L)$) beats Mamba-2 at `L=128` (`2.381` vs `2.558`) and `L=256` (`2.458` vs `2.533`) while eliminating RoPE-GPT's collapse (`6.579`).
+18. **Non-Canonical Lie–Poisson $\mathfrak{so}(3)^*$ Implicit-Midpoint Compilation** *(Law 18, Lean 4 proved)*: For 3D spacecraft Dzhanibekov tumbling ($\dot{L} = L \times (M L)$), an **11-parameter** covariant symmetric SPD Lie–Poisson compiler (**1,762x smaller than 19.4k GRU**) across 160 unseen rigid-body universes (`L=16 -> 1,024`) achieves **`RMSE@16 = 0.00115` (`259x` lower)**, **`dCas@1024 = 5.86e-12` (`163B x` lower)**, and **`Med dH@1024 = 0.000137` (`4,876x` lower)**.
 
 Full derivations, tables, and honest limitations are documented in [`PAPER.md`](PAPER.md).
 
@@ -38,6 +40,8 @@ Full derivations, tables, and honest limitations are documented in [`PAPER.md`](
 
 | Domain & Extrapolation | Mainstream Baseline | Adel | Improvement |
 | :--- | :--- | :--- | :--- |
+| **Browser WASM `Adel-Tiny-MNIST`** (`60k -> 10k` test) | FP32 LeNet (`~240 KB` + JS runtime) | **1.58b Ternary + $SO(5)^5$ (`17,996` params)** | **`98.94%` test in `6.98 KB` total (`4.17 KB` weights + `2.82 KB` WASM, 0 JS imports)** |
+| **3D Rigid Body $\mathfrak{so}(3)^*$** (`L=16 -> 1,024`) | ICL-GRU (19.4k): `RMSE 0.298, dH 0.69` | **Lie-Poisson-Adel-TTT (11 params)** | **`RMSE@16 = 0.00115` (`259x` lower), `dCas = 5.86e-12`, `Med dH = 1.37e-4`** |
 | **Native C99+NEON (`L = 1,048,576`, 1 ARMv9 core)** | C99 Attn @ `16k`: `4,415 ms` (`4 GB`); @ `1M`: `~5 hrs / 16 TB` | **Adel (`816 B`)** / **Int-Weyl (`75 B`, 0 mults)** | **`112.68 ms` (`9.31M tok/s`)** / **`29.22 ms` (`35.89M tok/s`)** |
 | **Quantum $U(4)$ Unseen 2-Qubit Gates** (`L=8 -> 256`) | GRU (25k): `25.7%`; Real $O(8)$: `24.3%`; No-Polar: `25.6%` | **Unitary-Polar TTT (73 real params)** | **`100.00%` fidelity, `L2=0.00000`**, `‖Q†Q - I‖ = 2.22e-16` |
 | **Unseen $SO(3)$ / $SE(3)$ / $S_8$** (`L=4 -> 256`) | RoPE-GPT (38k): `89.9°`; GRU (22k): `105.4%` | **Covariant Polar TTT (76–144 params)** | **`0.02°` med** / **`0.071%` med** / **`100.00%` (even w/ hidden state)** |
@@ -65,6 +69,13 @@ adel/
 │   ├── adel_neon.c         # Native C99 + ARM64 NEON SIMD engine (816B state, 75B Int-Weyl, 4B p-adic)
 │   ├── Makefile
 │   └── bench_1m.py         # Bit-exact verification & 1,048,576-token single-core benchmark
+├── wasm/
+│   ├── adel_mnist.c        # Freestanding C99 -> wasm32 inference kernel (2,885 B, 0 JS imports)
+│   ├── Makefile
+│   └── verify_wasm.js      # Node.js bit-exact audit & microsecond latency benchmark
+├── docs/
+│   ├── index.html          # Project site (https://lightjunction.github.io/adel/)
+│   └── demo/               # Interactive client-side WASM demo (adel_mnist.wasm + 4.17 KB weights)
 └── lean/                   # Machine-checked Lean 4 formal proofs (0 sorry, 0 external deps)
     ├── Adel/
     │   ├── OddBlockParity.lean   # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)

@@ -183,4 +183,45 @@ theorem orbit_phaselock_zero_drift {S Tok : Type}
     exact orbit_phaselock_zero_drift stepNoisy stepExact snap inOrbit hclosed hsnap
       (stepExact tk s0) rest (hclosed tk s0 hs0)
 
+
+/-! ### Part 5: Non-Canonical Lie–Poisson Double-Invariant Theorem on `so(3)*` (Law 18) -/
+
+/-- 3D vector over `Int` for exact Lie–Poisson cross-product algebra. -/
+structure Vec3 where
+  x : Int
+  y : Int
+  z : Int
+
+def Vec3.dot (u v : Vec3) : Int := u.x * v.x + u.y * v.y + u.z * v.z
+
+def Vec3.cross (u v : Vec3) : Vec3 :=
+  ⟨u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x⟩
+
+/-- Symmetric 3×3 inverse inertia tensor `M` specified by its 6 independent entries. -/
+structure Sym3 where
+  m11 : Int
+  m22 : Int
+  m33 : Int
+  m12 : Int
+  m13 : Int
+  m23 : Int
+
+def Sym3.apply (M : Sym3) (L : Vec3) : Vec3 :=
+  ⟨M.m11 * L.x + M.m12 * L.y + M.m13 * L.z,
+   M.m12 * L.x + M.m22 * L.y + M.m23 * L.z,
+   M.m13 * L.x + M.m23 * L.y + M.m33 * L.z⟩
+
+/-- **Law 18 (Lie–Poisson Double-Invariant Theorem on `so(3)*`)**:
+    For ANY angular momentum vector `L` and ANY symmetric inverse inertia tensor `M`,
+    Euler's flow `dL/dt = L × (M L)` is simultaneously orthogonal to BOTH `L` (exact Casimir
+    conservation `d/dt (½‖L‖²) = 0`) AND `M L` (exact rotational energy conservation
+    `d/dt (½ L^T M L) = 0`)! -/
+theorem lie_poisson_double_invariant (M : Sym3) (L : Vec3) :
+    let ω := M.apply L
+    let dL := Vec3.cross L ω
+    Vec3.dot L dL = 0 ∧ Vec3.dot ω dL = 0 := by
+  cases M; cases L
+  simp only [Sym3.apply, Vec3.cross, Vec3.dot]
+  constructor <;> grind
+
 end Adel.PolarExactness

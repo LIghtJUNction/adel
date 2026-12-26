@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adel — Browser WASM Demo</title>
+  <meta name="description" content="Client-side WebAssembly inference for Adel-Tiny-MNIST: 17,996 parameters, 1.58-bit base-3 packed ternary weights (~4.2 KB), freestanding C99 WASM engine (~2.9 KB).">
+  <style>
+    :root {
+      --bg: #141414;
+      --surface: #1b1b1b;
+      --surface-2: #212121;
+      --border: #262626;
+      --border-strong: #404040;
+      --text: #d4d4d4;
+      --text-strong: #ededed;
+      --muted: #7e7e7e;
+      --dim: #525252;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14.5px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 20px 80px;
+      background: var(--bg);
+    }
+
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header.topbar {
+      padding: 28px 0 18px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .brand {
+      color: var(--text-strong);
+      text-decoration: none;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    nav.links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 16px;
+    }
+
+    nav.links a,
+    button.lang-btn {
+      color: var(--muted);
+      text-decoration: none;
+      background: none;
+      border: 0;
+      padding: 0;
+      font-family: var(--mono);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    nav.links a.active,
+    nav.links a:hover,
+    button.lang-btn:hover {
+      color: var(--text-strong);
+    }
+
+    /* Extensible demo switcher bar */
+    .demo-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .demo-tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .demo-tab.active {
+      color: var(--text-strong);
+      border-color: var(--text-strong);
+      background: var(--surface-2);
+    }
+
+    .demo-tab.planned {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .intro {
+      padding: 28px 0 20px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-strong);
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Compact telemetry grid */
+    .spec-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+    }
+
+    .spec-cell {
+      padding: 10px 10px 10px 0;
+    }
+
+    .spec-label {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .spec-val {
+      display: block;
+      font-size: 13px;
+      color: var(--text-strong);
+      margin-top: 2px;
+    }
+
+    .status-line {
+      margin-top: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Main interactive workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      margin-top: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 16px;
+    }
+
+    .panel-title {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin: 0 auto;
+      border: 1px solid var(--border-strong);
+      background: #0d0d0d;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .canvas-frame::after {
+      content: "";
+      position: absolute;
+      inset: 38px;
+      border: 1px dashed #242424;
+      pointer-events: none;
+    }
+
+    #draw-canvas {
+      display: block;
+      width: 280px;
+      height: 280px;
+      touch-action: none;
+    }
+
+    .canvas-hint {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--dim);
+      transition: opacity 0.15s;
+    }
+
+    .canvas-hint.hidden { opacity: 0; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    button.btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 6px 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.12s, color 0.12s, background 0.12s;
+    }
+
+    button.btn:hover {
+      border-color: var(--text-strong);
+      color: var(--text-strong);
+    }
+
+    button.btn.primary {
+      border-color: var(--text-strong);
+      color: var(--text-strong);
+    }
+
+    .samples-row {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .samples-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .sample-btns {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+    }
+
+    .sample-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .sample-btn:hover {
+      border-color: var(--text-strong);
+      color: var(--text-strong);
+    }
+
+    .preview-row {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    #preview-28 {
+      width: 56px;
+      height: 56px;
+      image-rendering: pixelated;
+      border: 1px solid var(--border-strong);
+      background: #0d0d0d;
+      flex-shrink: 0;
+    }
+
+    /* Right panel: prediction & latency */
+    .pred-header {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+
+    .pred-box {
+      width: 96px;
+      height: 96px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+    }
+
+    .pred-digit {
+      font-size: 46px;
+      line-height: 1;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+
+    .pred-conf {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .timing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      font-family: var(--mono);
+    }
+
+    .timing-item .k {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .timing-item .v {
+      display: block;
+      font-size: 14px;
+      color: var(--text-strong);
+      margin-top: 1px;
+    }
+
+    .prob-list {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .prob-row {
+      display: grid;
+      grid-template-columns: 18px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .prob-row.top .prob-idx,
+    .prob-row.top .prob-pct {
+      color: var(--text-strong);
+      font-weight: 600;
+    }
+
+    .prob-idx { color: var(--muted); }
+    .prob-pct { text-align: right; color: var(--muted); }
+
+    .prob-track {
+      height: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      width: 0%;
+      background: #6b6b6b;
+      transition: width 0.22s ease-out;
+    }
+
+    .prob-row.top .prob-fill {
+      background: #ededed;
+    }
+
+    /* Pipeline animation section */
+    .pipeline-section {
+      margin-top: 24px;
+    }
+
+    .pipeline-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .pipeline-head h2 {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-strong);
+    }
+
+    .pipeline-note {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px;
+      transition: border-color 0.18s, background 0.18s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stage-card.active {
+      border-color: var(--text-strong);
+      background: var(--surface-2);
+    }
+
+    .stage-card.done {
+      border-color: var(--border-strong);
+    }
+
+    .stage-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .stage-card.active .stage-tag {
+      color: var(--text-strong);
+    }
+
+    .stage-name {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-strong);
+      margin: 2px 0 8px;
+    }
+
+    .stage-canvas-wrap {
+      background: #0d0d0d;
+      border: 1px solid var(--border);
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 118px;
+    }
+
+    .stage-canvas-wrap canvas {
+      image-rendering: pixelated;
+      max-width: 100%;
+      display: block;
+    }
+
+    .stage-meta {
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .arch-note {
+      margin-top: 24px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-left: 2px solid var(--border-strong);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .arch-note strong {
+      color: var(--text-strong);
+      font-weight: 600;
+    }
+
+    .arch-note code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-strong);
+      background: var(--bg);
+      padding: 1px 4px;
+      border: 1px solid var(--border);
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    footer a {
+      color: var(--text);
+      text-decoration: underline;
+      text-decoration-color: var(--dim);
+      text-underline-offset: 3px;
+    }
+
+    [data-lang="en"] { display: none; }
+    html.lang-en [data-lang="zh"] { display: none; }
+    html.lang-en [data-lang="en"] { display: revert; }
+
+    @media (max-width: 820px) {
+      .spec-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .workspace { grid-template-columns: 1fr; }
+      .pipeline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 520px) {
+      .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pipeline-grid { grid-template-columns: 1fr; }
+      header.topbar { flex-direction: column; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <a class="brand" href="../">adel</a>
+    <nav class="links">
+      <a href="../"><span data-lang="zh">主页</span><span data-lang="en">home</span></a>
+      <a href="./" class="active"><span data-lang="zh">在线演示</span><span data-lang="en">demo</span></a>
+      <a href="https://github.com/LIghtJUNction/adel/blob/main/PAPER.md" target="_blank" rel="noopener"><span data-lang="zh">论文</span><span data-lang="en">paper</span></a>
+      <a href="https://github.com/LIghtJUNction/adel" target="_blank" rel="noopener">github</a>
+      <button class="lang-btn" id="lang-toggle" type="button">[en]</button>
+    </nav>
+  </header>
+
+  <div class="demo-tabs" id="demo-tabs" role="tablist" aria-label="Browser Demos">
+    <button class="demo-tab active" data-demo="mnist" type="button">01 / mnist 1.58-bit wasm</button>
+    <button class="demo-tab planned" type="button" disabled>
+      <span data-lang="zh">02 / 3d 刚体 lie-poisson (规划中)</span>
+      <span data-lang="en">02 / 3d lie-poisson (planned)</span>
+    </button>
+    <button class="demo-tab planned" type="button" disabled>
+      <span data-lang="zh">03 / p-adic 超度量树 (规划中)</span>
+      <span data-lang="en">03 / p-adic ultrametric (planned)</span>
+    </button>
+  </div>
+
+  <section class="intro">
+    <h1>
+      <span data-lang="zh">Adel-Tiny-MNIST — 浏览器端 1.58-bit WASM 推理</span>
+      <span data-lang="en">Adel-Tiny-MNIST — In-Browser 1.58-bit WASM Inference</span>
+    </h1>
+    <p class="subtitle">
+      <span data-lang="zh">无服务器、无框架依赖。纯 C99 编译 WebAssembly 内核 + Base-3 压缩三值权重 {-1, 0, +1} + 双线性张量与 SO(5)^5 等距反射纤维，完全在本地浏览器运行。</span>
+      <span data-lang="en">Zero server calls, zero ML frameworks. Freestanding C99 WebAssembly kernel + base-3 packed ternary weights {-1, 0, +1} + bilinear CP-tensor and SO(5)^5 isometric fiber, running 100% client-side.</span>
+    </p>
+
+    <div class="spec-strip">
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">总参数量</span><span data-lang="en">Params</span></span>
+        <span class="spec-val" id="spec-params">17,996</span>
+      </div>
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">1.58b 权重体积</span><span data-lang="en">Weights</span></span>
+        <span class="spec-val" id="spec-weights">--</span>
+      </div>
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">WASM 引擎</span><span data-lang="en">WASM Core</span></span>
+        <span class="spec-val" id="spec-wasm">--</span>
+      </div>
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">总加载体积</span><span data-lang="en">Total Size</span></span>
+        <span class="spec-val" id="spec-total">--</span>
+      </div>
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">MNIST 测试集</span><span data-lang="en">Test Acc</span></span>
+        <span class="spec-val" id="spec-acc">--</span>
+      </div>
+      <div class="spec-cell">
+        <span class="spec-label"><span data-lang="zh">精确零稀疏率</span><span data-lang="en">Exact Zeros</span></span>
+        <span class="spec-val" id="spec-zeros">--</span>
+      </div>
+    </div>
+
+    <div class="status-line">
+      <span id="engine-status">loading adel_mnist.wasm &amp; adel_mnist.bin ...</span>
+      <span id="runtime-info">wasm32 freestanding &middot; 0 js imports &middot; 0-mult ternary</span>
+    </div>
+  </section>
+
+  <section class="workspace">
+    <!-- Left: Drawing Pad -->
+    <div class="panel">
+      <div class="panel-title">
+        <span><span data-lang="zh">输入画板 (手写 0–9)</span><span data-lang="en">Input Pad (Draw 0–9)</span></span>
+        <span id="stroke-info">280x280 &rarr; 28x28</span>
+      </div>
+
+      <div class="canvas-frame">
+        <canvas id="draw-canvas" width="280" height="280"></canvas>
+        <div class="canvas-hint" id="canvas-hint">
+          <span data-lang="zh">在此书写数字</span>
+          <span data-lang="en">draw a digit here</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn primary" id="btn-clear" type="button">
+          <span data-lang="zh">清空</span><span data-lang="en">clear</span>
+        </button>
+        <button class="btn" id="btn-replay" type="button">
+          <span data-lang="zh">重放动画</span><span data-lang="en">replay</span>
+        </button>
+        <button class="btn" id="btn-bench" type="button">
+          <span data-lang="zh">测速 100x</span><span data-lang="en">bench 100x</span>
+        </button>
+        <button class="btn" id="btn-anim-toggle" type="button">anim: on</button>
+      </div>
+
+      <div class="samples-row">
+        <div class="samples-label">
+          <span data-lang="zh">或点击载入真实 MNIST 测试样本：</span>
+          <span data-lang="en">or load a held-out MNIST test sample:</span>
+        </div>
+        <div class="sample-btns" id="sample-btns"></div>
+      </div>
+
+      <div class="preview-row">
+        <canvas id="preview-28" width="28" height="28"></canvas>
+        <div>
+          <div><span data-lang="zh">质心居中预处理输入</span><span data-lang="en">Center-of-mass 28x28 input</span></div>
+          <div id="input-stats">mean=0.000 &middot; active=0 px</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Prediction & Latency -->
+    <div class="panel">
+      <div class="panel-title">
+        <span><span data-lang="zh">推理输出与耗时统计</span><span data-lang="en">Inference Output &amp; Latency</span></span>
+        <span id="infer-count">runs: 0</span>
+      </div>
+
+      <div class="pred-header">
+        <div class="pred-box">
+          <div class="pred-digit" id="pred-digit">-</div>
+          <div class="pred-conf" id="pred-conf">0.0%</div>
+        </div>
+
+        <div class="timing-grid">
+          <div class="timing-item">
+            <span class="k"><span data-lang="zh">单次 WASM 推理</span><span data-lang="en">WASM Infer (1x)</span></span>
+            <span class="v" id="time-single">-- ms</span>
+          </div>
+          <div class="timing-item">
+            <span class="k"><span data-lang="zh">100x 均值耗时</span><span data-lang="en">Avg Latency (100x)</span></span>
+            <span class="v" id="time-avg">-- us</span>
+          </div>
+          <div class="timing-item">
+            <span class="k"><span data-lang="zh">画布预处理</span><span data-lang="en">Preprocess</span></span>
+            <span class="v" id="time-pre">-- ms</span>
+          </div>
+          <div class="timing-item">
+            <span class="k"><span data-lang="zh">SO(5)^5 等距误差</span><span data-lang="en">SO(5)^5 Norm Drift</span></span>
+            <span class="v" id="iso-drift">--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="prob-list" id="prob-list"></div>
+    </div>
+  </section>
+
+  <!-- Step-by-step live WASM activation pipeline -->
+  <section class="pipeline-section">
+    <div class="pipeline-head">
+      <h2>
+        <span data-lang="zh">实时 WASM 逐层推理动画（直接读取线性内存张量）</span>
+        <span data-lang="en">Live WASM Layer-by-Layer Inference Animation (Direct Linear Memory)</span>
+      </h2>
+      <span class="pipeline-note" id="anim-status">idle</span>
+    </div>
+
+    <div class="pipeline-grid">
+      <div class="stage-card" id="stage-0">
+        <div>
+          <div class="stage-tag">stage 01</div>
+          <div class="stage-name">Input 28x28</div>
+          <div class="stage-canvas-wrap">
+            <canvas id="vis-input" width="84" height="84"></canvas>
+          </div>
+        </div>
+        <div class="stage-meta">784 f32<br>MNIST CoM norm</div>
+      </div>
+
+      <div class="stage-card" id="stage-1">
+        <div>
+          <div class="stage-tag">stage 02</div>
+          <div class="stage-name">Conv1 1.58b</div>
+          <div class="stage-canvas-wrap">
+            <canvas id="vis-conv1" width="112" height="84"></canvas>
+          </div>
+        </div>
+        <div class="stage-meta">12 maps (12x12)<br>300 trits &middot; 0 mult</div>
+      </div>
+
+      <div class="stage-card" id="stage-2">
+        <div>
+          <div class="stage-tag">stage 03</div>
+          <div class="stage-name">Conv3 1.58b</div>
+          <div class="stage-canvas-wrap">
+            <canvas id="vis-conv3" width="120" height="84"></canvas>
+          </div>
+        </div>
+        <div class="stage-meta">24 maps (3x3)<br>Conv2+3: 6,480 trits</div>
+      </div>
+
+      <div class="stage-card" id="stage-3">
+        <div>
+          <div class="stage-tag">stage 04</div>
+          <div class="stage-name">Bilinear &times; SO(5)<sup>5</sup></div>
+          <div class="stage-canvas-wrap">
+            <canvas id="vis-weyl" width="126" height="84"></canvas>
+          </div>
+        </div>
+        <div class="stage-meta">5 blocks &times; 5d<br>left: u*v | right: Weyl</div>
+      </div>
+
+      <div class="stage-card" id="stage-4">
+        <div>
+          <div class="stage-tag">stage 05</div>
+          <div class="stage-name">Softmax 0..9</div>
+          <div class="stage-canvas-wrap">
+            <canvas id="vis-out" width="120" height="84"></canvas>
+          </div>
+        </div>
+        <div class="stage-meta">25 &rarr; 10 ternary<br>250 trits &middot; argmax</div>
+      </div>
+    </div>
+
+    <div class="arch-note">
+      <div data-lang="zh">
+        <strong>架构与体积极限说明：</strong>模型共 <code>17,996</code> 参数，其中 <code>17,830</code> 个权重经 Hard Weil Height <code>H=1</code> 量化为三值 <code>{-1, 0, +1}</code>，按 5 trits/byte（Base-3）打包仅占 <code>3,566 B</code>；加上 6 个尺度因子、偏置与 50 个奇数维 <code>SO(5)^5</code> Householder 反射参数，整个权重文件仅 <code>4.17 KB</code>。卷积与全连接内循环全程仅做加减与跳过零值（零权重乘法），在浏览器 WASM 线性内存中完成单次推理仅需亚毫秒级耗时。
+      </div>
+      <div data-lang="en">
+        <strong>Architecture &amp; Footprint Note:</strong> Of <code>17,996</code> total parameters, <code>17,830</code> weights are hard-quantized at Weil height <code>H=1</code> into <code>{-1, 0, +1}</code> and packed at 5 trits/byte (base-3) into <code>3,566 B</code>. With 6 layer scales, biases, and 50 odd-block <code>SO(5)^5</code> Householder reflection parameters, the complete binary weighs <code>4.17 KB</code>. All ternary inner loops run strictly with add/subtract/skip (zero weight multiplications) directly inside freestanding WASM linear memory.
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>adel &middot; client-side wasm32 &middot; mit license</span>
+    <span>
+      <a href="../">home</a>
+      &middot;
+      <a href="https://github.com/LIghtJUNction/adel/blob/main/wasm/adel_mnist.c" target="_blank" rel="noopener">adel_mnist.c</a>
+      &middot;
+      <a href="https://github.com/LIghtJUNction/adel" target="_blank" rel="noopener">github</a>
+    </span>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Language toggle (matches docs/index.html)
+  var root = document.documentElement;
+  var langBtn = document.getElementById("lang-toggle");
+  function setLang(en) {
+    if (en) {
+      root.classList.add("lang-en");
+      root.lang = "en";
+      langBtn.textContent = "[zh]";
+    } else {
+      root.classList.remove("lang-en");
+      root.lang = "zh-CN";
+      langBtn.textContent = "[en]";
+    }
+  }
+  setLang(!(navigator.language || "zh").toLowerCase().startsWith("zh"));
+  langBtn.addEventListener("click", function () {
+    setLang(!root.classList.contains("lang-en"));
+  });
+
+  // DOM refs
+  var drawCanvas = document.getElementById("draw-canvas");
+  var drawCtx = drawCanvas.getContext("2d", { willReadFrequently: true });
+  var previewCanvas = document.getElementById("preview-28");
+  var previewCtx = previewCanvas.getContext("2d");
+  var canvasHint = document.getElementById("canvas-hint");
+
+  var visInput = document.getElementById("vis-input").getContext("2d");
+  var visConv1 = document.getElementById("vis-conv1").getContext("2d");
+  var visConv3 = document.getElementById("vis-conv3").getContext("2d");
+  var visWeyl  = document.getElementById("vis-weyl").getContext("2d");
+  var visOut   = document.getElementById("vis-out").getContext("2d");
+
+  var elStatus = document.getElementById("engine-status");
+  var elPredDigit = document.getElementById("pred-digit");
+  var elPredConf = document.getElementById("pred-conf");
+  var elTimeSingle = document.getElementById("time-single");
+  var elTimeAvg = document.getElementById("time-avg");
+  var elTimePre = document.getElementById("time-pre");
+  var elIsoDrift = document.getElementById("iso-drift");
+  var elInferCount = document.getElementById("infer-count");
+  var elInputStats = document.getElementById("input-stats");
+  var elAnimStatus = document.getElementById("anim-status");
+
+  // Build 10 probability rows
+  var probList = document.getElementById("prob-list");
+  var probRows = [];
+  for (var d = 0; d < 10; d++) {
+    var row = document.createElement("div");
+    row.className = "prob-row";
+    row.innerHTML =
+      '<span class="prob-idx">' + d + '</span>' +
+      '<div class="prob-track"><div class="prob-fill"></div></div>' +
+      '<span class="prob-pct">0.0%</span>';
+    probList.appendChild(row);
+    probRows.push({
+      row: row,
+      fill: row.querySelector(".prob-fill"),
+      pct: row.querySelector(".prob-pct")
+    });
+  }
+
+  // Build 10 sample buttons (0..9)
+  var sampleBtnsEl = document.getElementById("sample-btns");
+  var samplesData = null;
+  for (var s = 0; s < 10; s++) {
+    (function (digit) {
+      var b = document.createElement("button");
+      b.className = "sample-btn";
+      b.type = "button";
+      b.textContent = String(digit);
+      b.title = "Load MNIST test digit " + digit;
+      b.addEventListener("click", function () {
+        loadSampleDigit(digit);
+      });
+      sampleBtnsEl.appendChild(b);
+    })(s);
+  }
+
+  // WASM state
+  var wasm = null;
+  var memF32 = null;
+  var memU8 = null;
+  var ptrs = {};
+  var inferRuns = 0;
+  var animEnabled = true;
+  var animTimers = [];
+  var hasInk = false;
+
+  // Offscreen canvases for clean MNIST center-of-mass preprocessing
+  var cropCanvas = document.createElement("canvas");
+  var cropCtx = cropCanvas.getContext("2d");
+  var tmp28Canvas = document.createElement("canvas");
+  tmp28Canvas.width = 28;
+  tmp28Canvas.height = 28;
+  var tmp28Ctx = tmp28Canvas.getContext("2d", { willReadFrequently: true });
+
+  function clearDrawCanvas() {
+    drawCtx.fillStyle = "#0d0d0d";
+    drawCtx.fillRect(0, 0, 280, 280);
+    hasInk = false;
+    canvasHint.classList.remove("hidden");
+    previewCtx.fillStyle = "#0d0d0d";
+    previewCtx.fillRect(0, 0, 28, 28);
+    elInputStats.textContent = "mean=0.000 · active=0 px";
+    elPredDigit.textContent = "-";
+    elPredConf.textContent = "0.0%";
+    elTimeSingle.textContent = "-- ms";
+    elTimePre.textContent = "-- ms";
+    elIsoDrift.textContent = "--";
+    for (var i = 0; i < 10; i++) {
+      probRows[i].row.classList.remove("top");
+      probRows[i].fill.style.width = "0%";
+      probRows[i].pct.textContent = "0.0%";
+    }
+    clearPipelineVisuals();
+  }
+
+  function clearPipelineVisuals() {
+    stopAnimation();
+    [visInput, visConv1, visConv3, visWeyl, visOut].forEach(function (ctx) {
+      ctx.fillStyle = "#0d0d0d";
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    });
+    for (var k = 0; k < 5; k++) {
+      var c = document.getElementById("stage-" + k);
+      c.classList.remove("active", "done");
+    }
+    elAnimStatus.textContent = "idle";
+  }
+
+  function stopAnimation() {
+    for (var i = 0; i < animTimers.length; i++) {
+      clearTimeout(animTimers[i]);
+    }
+    animTimers = [];
+  }
+
+  // Smooth mouse + touch drawing via Pointer Events
+  var drawing = false;
+  var lastX = 0, lastY = 0;
+
+  function getPos(e) {
+    var rect = drawCanvas.getBoundingClientRect();
+    var scaleX = drawCanvas.width / rect.width;
+    var scaleY = drawCanvas.height / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
+  }
+
+  drawCanvas.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+    drawCanvas.setPointerCapture(e.pointerId);
+    drawing = true;
+    hasInk = true;
+    canvasHint.classList.add("hidden");
+    var p = getPos(e);
+    lastX = p.x;
+    lastY = p.y;
+    drawCtx.fillStyle = "#ffffff";
+    drawCtx.beginPath();
+    drawCtx.arc(p.x, p.y, 10.5, 0, Math.PI * 2);
+    drawCtx.fill();
+  });
+
+  drawCanvas.addEventListener("pointermove", function (e) {
+    if (!drawing) return;
+    e.preventDefault();
+    var p = getPos(e);
+    drawCtx.strokeStyle = "#ffffff";
+    drawCtx.lineWidth = 21;
+    drawCtx.lineCap = "round";
+    drawCtx.lineJoin = "round";
+    drawCtx.beginPath();
+    drawCtx.moveTo(lastX, lastY);
+    drawCtx.lineTo(p.x, p.y);
+    drawCtx.stroke();
+    lastX = p.x;
+    lastY = p.y;
+  });
+
+  function endStroke(e) {
+    if (!drawing) return;
+    drawing = false;
+    try { drawCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+    runFromCanvas();
+  }
+  drawCanvas.addEventListener("pointerup", endStroke);
+  drawCanvas.addEventListener("pointercancel", endStroke);
+
+  // MNIST-style preprocessing: crop bounding box -> fit in 20x20 -> center by center-of-mass in 28x28
+  function preprocessCanvasToWasm() {
+    var t0 = performance.now();
+    var img = drawCtx.getImageData(0, 0, 280, 280).data;
+    var minX = 280, maxX = -1, minY = 280, maxY = -1;
+
+    for (var y = 0; y < 280; y++) {
+      for (var x = 0; x < 280; x++) {
+        var r = img[(y * 280 + x) * 4];
+        if (r > 24) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    var inp = new Float32Array(wasm.memory.buffer, ptrs.input, 784);
+    if (maxX < minX) {
+      inp.fill(0);
+      return { ok: false, ms: performance.now() - t0 };
+    }
+
+    var bw = maxX - minX + 1;
+    var bh = maxY - minY + 1;
+    var side = Math.max(bw, bh);
+    var scale = 20.0 / side;
+    var nw = Math.max(1, Math.round(bw * scale));
+    var nh = Math.max(1, Math.round(bh * scale));
+
+    // Step 1: draw cropped region scaled to (nw, nh) centered in 28x28
+    cropCanvas.width = bw;
+    cropCanvas.height = bh;
+    cropCtx.fillStyle = "#000000";
+    cropCtx.fillRect(0, 0, bw, bh);
+    cropCtx.drawImage(drawCanvas, minX, minY, bw, bh, 0, 0, bw, bh);
+
+    tmp28Ctx.fillStyle = "#000000";
+    tmp28Ctx.fillRect(0, 0, 28, 28);
+    tmp28Ctx.imageSmoothingEnabled = true;
+    tmp28Ctx.imageSmoothingQuality = "high";
+    var ox = Math.floor((28 - nw) / 2);
+    var oy = Math.floor((28 - nh) / 2);
+    tmp28Ctx.drawImage(cropCanvas, 0, 0, bw, bh, ox, oy, nw, nh);
+
+    var d28 = tmp28Ctx.getImageData(0, 0, 28, 28).data;
+    var raw = new Float32Array(784);
+    var sum = 0, cx = 0, cy = 0, maxV = 0;
+    for (var py = 0; py < 28; py++) {
+      for (var px = 0; px < 28; px++) {
+        var val = (d28[(py * 28 + px) * 4] - 13) / 242.0;
+        if (val < 0) val = 0;
+        if (val > 1) val = 1;
+        raw[py * 28 + px] = val;
+        if (val > maxV) maxV = val;
+        sum += val;
+        cx += px * val;
+        cy += py * val;
+      }
+    }
+
+    // Step 2: shift by center-of-mass to (13.5, 13.5) + contrast normalize
+    var shiftX = sum > 0 ? Math.round(13.5 - cx / sum) : 0;
+    var shiftY = sum > 0 ? Math.round(13.5 - cy / sum) : 0;
+    shiftX = Math.max(-4, Math.min(4, shiftX));
+    shiftY = Math.max(-4, Math.min(4, shiftY));
+
+    var invMax = maxV > 0.05 ? 1.0 / maxV : 1.0;
+    var active = 0, mean = 0;
+    inp.fill(0);
+    for (var y2 = 0; y2 < 28; y2++) {
+      for (var x2 = 0; x2 < 28; x2++) {
+        var sx = x2 - shiftX;
+        var sy = y2 - shiftY;
+        var v = 0;
+        if (sx >= 0 && sx < 28 && sy >= 0 && sy < 28) {
+          v = Math.min(1.0, raw[sy * 28 + sx] * invMax);
+        }
+        inp[y2 * 28 + x2] = v;
+        mean += v;
+        if (v > 0.1) active++;
+      }
+    }
+    mean /= 784;
+    drawPreview28(inp);
+    elInputStats.textContent = "mean=" + mean.toFixed(3) + " · active=" + active + " px";
+    return { ok: true, ms: performance.now() - t0 };
+  }
+
+  function drawPreview28(inp) {
+    var img = previewCtx.createImageData(28, 28);
+    for (var i = 0; i < 784; i++) {
+      var g = Math.min(255, Math.max(0, Math.round(inp[i] * 255)));
+      img.data[i * 4 + 0] = g;
+      img.data[i * 4 + 1] = g;
+      img.data[i * 4 + 2] = g;
+      img.data[i * 4 + 3] = 255;
+    }
+    previewCtx.putImageData(img, 0, 0);
+  }
+
+  function loadSampleDigit(digit) {
+    if (!wasm || !samplesData) return;
+    var offset = digit * 784;
+    var inp = new Float32Array(wasm.memory.buffer, ptrs.input, 784);
+
+    // Paint onto main drawing canvas too (scaled up 10x) so user sees the digit
+    var tImg = tmp28Ctx.createImageData(28, 28);
+    var active = 0, mean = 0;
+    for (var i = 0; i < 784; i++) {
+      var u = samplesData[offset + i];
+      var f = u / 255.0;
+      inp[i] = f;
+      mean += f;
+      if (f > 0.1) active++;
+      var bg = Math.max(13, u);
+      tImg.data[i * 4 + 0] = bg;
+      tImg.data[i * 4 + 1] = bg;
+      tImg.data[i * 4 + 2] = bg;
+      tImg.data[i * 4 + 3] = 255;
+    }
+    tmp28Ctx.putImageData(tImg, 0, 0);
+    drawCtx.imageSmoothingEnabled = true;
+    drawCtx.fillStyle = "#0d0d0d";
+    drawCtx.fillRect(0, 0, 280, 280);
+    drawCtx.drawImage(tmp28Canvas, 0, 0, 280, 280);
+    hasInk = true;
+    canvasHint.classList.add("hidden");
+
+    drawPreview28(inp);
+    elInputStats.textContent = "sample[" + digit + "] · mean=" + (mean / 784).toFixed(3) + " · active=" + active + " px";
+    elTimePre.textContent = "0.00 ms";
+    executeWasmAndAnimate();
+  }
+
+  function runFromCanvas() {
+    if (!wasm) return;
+    var pre = preprocessCanvasToWasm();
+    if (!pre.ok) return;
+    elTimePre.textContent = pre.ms.toFixed(2) + " ms";
+    executeWasmAndAnimate();
+  }
+
+  function executeWasmAndAnimate() {
+    if (!wasm) return;
+    var t0 = performance.now();
+    var pred = wasm.infer();
+    var singleMs = performance.now() - t0;
+
+    // Also run a quick 20x micro-benchmark so browsers with 100us timer quantization show exact us/infer
+    var tb0 = performance.now();
+    wasm.infer_bench(50);
+    var avgUs = ((performance.now() - tb0) * 1000.0) / 50.0;
+
+    inferRuns++;
+    elInferCount.textContent = "runs: " + inferRuns;
+    elTimeSingle.textContent = singleMs < 0.05 ? "< 0.05 ms" : singleMs.toFixed(2) + " ms";
+    elTimeAvg.textContent = avgUs.toFixed(1) + " us";
+
+    // Compute exact SO(5)^5 block isometry drift ||z_bilin|| vs ||z_weyl||
+    var bilin = new Float32Array(wasm.memory.buffer, ptrs.bilinear, 25);
+    var weyl  = new Float32Array(wasm.memory.buffer, ptrs.weyl, 25);
+    var maxDrift = 0;
+    for (var b = 0; b < 5; b++) {
+      var n1 = 0, n2 = 0;
+      for (var k = 0; k < 5; k++) {
+        n1 += bilin[b * 5 + k] * bilin[b * 5 + k];
+        n2 += weyl[b * 5 + k] * weyl[b * 5 + k];
+      }
+      var drift = Math.abs(Math.sqrt(n1) - Math.sqrt(n2));
+      if (drift > maxDrift) maxDrift = drift;
+    }
+    elIsoDrift.textContent = maxDrift.toExponential(1);
+
+    var probs = new Float32Array(wasm.memory.buffer, ptrs.probs, 10);
+    updatePredictionUI(pred, probs);
+    runPipelineAnimation(pred, probs);
+  }
+
+  function updatePredictionUI(pred, probs) {
+    elPredDigit.textContent = String(pred);
+    elPredConf.textContent = (probs[pred] * 100).toFixed(1) + "%";
+    for (var i = 0; i < 10; i++) {
+      var pct = probs[i] * 100;
+      probRows[i].fill.style.width = pct.toFixed(2) + "%";
+      probRows[i].pct.textContent = pct.toFixed(1) + "%";
+      if (i === pred) probRows[i].row.classList.add("top");
+      else probRows[i].row.classList.remove("top");
+    }
+  }
+
+  // Stage renderers reading live tensors straight from WASM linear memory
+  function renderStage0Input() {
+    var inp = new Float32Array(wasm.memory.buffer, ptrs.input, 784);
+    visInput.fillStyle = "#0d0d0d";
+    visInput.fillRect(0, 0, 84, 84);
+    for (var y = 0; y < 28; y++) {
+      for (var x = 0; x < 28; x++) {
+        var v = Math.min(255, Math.max(0, Math.round(inp[y * 28 + x] * 255)));
+        if (v > 8) {
+          visInput.fillStyle = "rgb(" + v + "," + v + "," + v + ")";
+          visInput.fillRect(x * 3, y * 3, 3, 3);
+        }
+      }
+    }
+  }
+
+  function renderStage1Conv1() {
+    // 12 channels of 12x12 -> 4 cols x 3 rows grid (each 24x24 px with 4px gap)
+    var c1 = new Float32Array(wasm.memory.buffer, ptrs.conv1, 12 * 12 * 12);
+    visConv1.fillStyle = "#0d0d0d";
+    visConv1.fillRect(0, 0, 112, 84);
+    var maxV = 1e-5;
+    for (var i = 0; i < c1.length; i++) if (c1[i] > maxV) maxV = c1[i];
+    for (var ch = 0; ch < 12; ch++) {
+      var gx = (ch % 4) * 28 + 2;
+      var gy = Math.floor(ch / 4) * 28 + 2;
+      var base = ch * 144;
+      for (var r = 0; r < 12; r++) {
+        for (var col = 0; col < 12; col++) {
+          var v = Math.min(255, Math.round((c1[base + r * 12 + col] / maxV) * 255));
+          if (v > 10) {
+            visConv1.fillStyle = "rgb(" + v + "," + v + "," + v + ")";
+            visConv1.fillRect(gx + col * 2, gy + r * 2, 2, 2);
+          }
+        }
+      }
+    }
+  }
+
+  function renderStage2Conv3() {
+    // 24 channels of 3x3 -> 6 cols x 4 rows grid (each 15x15 px cell)
+    var c3 = new Float32Array(wasm.memory.buffer, ptrs.conv3, 24 * 3 * 3);
+    visConv3.fillStyle = "#0d0d0d";
+    visConv3.fillRect(0, 0, 120, 84);
+    var maxV = 1e-5;
+    for (var i = 0; i < c3.length; i++) if (c3[i] > maxV) maxV = c3[i];
+    for (var ch = 0; ch < 24; ch++) {
+      var gx = (ch % 6) * 20 + 2;
+      var gy = Math.floor(ch / 6) * 20 + 3;
+      var base = ch * 9;
+      for (var r = 0; r < 3; r++) {
+        for (var col = 0; col < 3; col++) {
+          var v = Math.min(255, Math.round((c3[base + r * 3 + col] / maxV) * 255));
+          visConv3.fillStyle = "rgb(" + Math.max(20, v) + "," + Math.max(20, v) + "," + Math.max(20, v) + ")";
+          visConv3.fillRect(gx + col * 5, gy + r * 5, 4, 4);
+        }
+      }
+    }
+  }
+
+  function renderStage3Weyl() {
+    // Left 5x5: bilinear u*v; Right 5x5: isometric SO(5)^5 Weyl output
+    var bilin = new Float32Array(wasm.memory.buffer, ptrs.bilinear, 25);
+    var weyl  = new Float32Array(wasm.memory.buffer, ptrs.weyl, 25);
+    visWeyl.fillStyle = "#0d0d0d";
+    visWeyl.fillRect(0, 0, 126, 84);
+    var maxA = 1e-5;
+    for (var i = 0; i < 25; i++) {
+      var a1 = Math.abs(bilin[i]), a2 = Math.abs(weyl[i]);
+      if (a1 > maxA) maxA = a1;
+      if (a2 > maxA) maxA = a2;
+    }
+    function draw5x5(arr, ox) {
+      for (var blk = 0; blk < 5; blk++) {
+        for (var d = 0; d < 5; d++) {
+          var val = arr[blk * 5 + d] / maxA;
+          var mag = Math.min(1, Math.abs(val));
+          // Positive -> bright monochrome white; negative -> mid cool slate
+          var g = Math.round(28 + mag * 222);
+          visWeyl.fillStyle = val >= 0
+            ? "rgb(" + g + "," + g + "," + g + ")"
+            : "rgb(" + Math.round(g * 0.55) + "," + Math.round(g * 0.65) + "," + Math.round(g * 0.78) + ")";
+          visWeyl.fillRect(ox + d * 11, 14 + blk * 11, 9, 9);
+        }
+      }
+    }
+    draw5x5(bilin, 4);
+    // Subtle arrow divider
+    visWeyl.fillStyle = "#525252";
+    visWeyl.fillRect(61, 41, 4, 2);
+    draw5x5(weyl, 68);
+  }
+
+  function renderStage4Out(pred, probs) {
+    visOut.fillStyle = "#0d0d0d";
+    visOut.fillRect(0, 0, 120, 84);
+    for (var i = 0; i < 10; i++) {
+      var h = Math.max(2, Math.round(probs[i] * 60));
+      var x = 6 + i * 11;
+      visOut.fillStyle = (i === pred) ? "#ededed" : "#4a4a4a";
+      visOut.fillRect(x, 68 - h, 8, h);
+      visOut.fillStyle = (i === pred) ? "#ededed" : "#7e7e7e";
+      visOut.font = "9px monospace";
+      visOut.fillText(String(i), x + 1, 79);
+    }
+  }
+
+  function runPipelineAnimation(pred, probs) {
+    stopAnimation();
+    var stages = [
+      { idx: 0, label: "stage 1/5: 28x28 input tensor", fn: renderStage0Input },
+      { idx: 1, label: "stage 2/5: conv1 1.58-bit {-1,0,+1}", fn: renderStage1Conv1 },
+      { idx: 2, label: "stage 3/5: conv2 + conv3 ternary", fn: renderStage2Conv3 },
+      { idx: 3, label: "stage 4/5: bilinear x SO(5)^5 reflection", fn: renderStage3Weyl },
+      { idx: 4, label: "stage 5/5: ternary readout -> " + pred, fn: function () { renderStage4Out(pred, probs); } }
+    ];
+
+    for (var k = 0; k < 5; k++) {
+      var card = document.getElementById("stage-" + k);
+      card.classList.remove("active", "done");
+    }
+
+    if (!animEnabled) {
+      stages.forEach(function (st) {
+        st.fn();
+        document.getElementById("stage-" + st.idx).classList.add("done");
+      });
+      document.getElementById("stage-4").classList.add("active");
+      elAnimStatus.textContent = "complete (instant)";
+      return;
+    }
+
+    // Clear visual canvases first so each layer lights up sequentially
+    [visInput, visConv1, visConv3, visWeyl, visOut].forEach(function (ctx) {
+      ctx.fillStyle = "#0d0d0d";
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    });
+
+    var stepMs = 125;
+    stages.forEach(function (st, i) {
+      var tid = setTimeout(function () {
+        if (i > 0) {
+          var prev = document.getElementById("stage-" + (i - 1));
+          prev.classList.remove("active");
+          prev.classList.add("done");
+        }
+        var cur = document.getElementById("stage-" + st.idx);
+        cur.classList.add("active");
+        st.fn();
+        elAnimStatus.textContent = st.label;
+      }, i * stepMs);
+      animTimers.push(tid);
+    });
+
+    animTimers.push(setTimeout(function () {
+      elAnimStatus.textContent = "done · pred=" + pred + " (" + (probs[pred] * 100).toFixed(1) + "%)";
+    }, stages.length * stepMs + 40));
+  }
+
+  // Controls
+  document.getElementById("btn-clear").addEventListener("click", clearDrawCanvas);
+  document.getElementById("btn-replay").addEventListener("click", function () {
+    if (!wasm || !hasInk) return;
+    executeWasmAndAnimate();
+  });
+  document.getElementById("btn-bench").addEventListener("click", function () {
+    if (!wasm) return;
+    if (!hasInk && samplesData) loadSampleDigit(7);
+    var t0 = performance.now();
+    wasm.infer_bench(100);
+    var totalMs = performance.now() - t0;
+    var avgUs = (totalMs * 1000.0) / 100.0;
+    elTimeAvg.textContent = avgUs.toFixed(1) + " us";
+    elAnimStatus.textContent = "bench 100x: " + totalMs.toFixed(2) + " ms total (" + avgUs.toFixed(1) + " us/infer)";
+  });
+
+  var animToggleBtn = document.getElementById("btn-anim-toggle");
+  animToggleBtn.addEventListener("click", function () {
+    animEnabled = !animEnabled;
+    animToggleBtn.textContent = animEnabled ? "anim: on" : "anim: off";
+  });
+
+  // Boot WASM engine + weights + metadata + sample pack
+  async function init() {
+    clearDrawCanvas();
+    try {
+      var tBoot = performance.now();
+      var resAll = await Promise.all([
+        fetch("./adel_mnist.wasm"),
+        fetch("./adel_mnist.bin"),
+        fetch("./adel_mnist_meta.json"),
+        fetch("./mnist_samples.bin")
+      ]);
+      var wasmBuf = await resAll[0].arrayBuffer();
+      var modelBuf = new Uint8Array(await resAll[1].arrayBuffer());
+      var meta = await resAll[2].json();
+      samplesData = new Uint8Array(await resAll[3].arrayBuffer());
+
+      var inst = await WebAssembly.instantiate(wasmBuf, {});
+      wasm = inst.instance.exports;
+
+      ptrs = {
+        modelBuf: wasm.get_model_buf_ptr(),
+        input:    wasm.get_input_ptr(),
+        conv1:    wasm.get_conv1_ptr(),
+        conv2:    wasm.get_conv2_ptr(),
+        conv3:    wasm.get_conv3_ptr(),
+        bilinear: wasm.get_bilinear_ptr(),
+        weyl:     wasm.get_weyl_ptr(),
+        logits:   wasm.get_logits_ptr(),
+        probs:    wasm.get_probs_ptr()
+      };
+
+      memU8 = new Uint8Array(wasm.memory.buffer, ptrs.modelBuf, modelBuf.length);
+      memU8.set(modelBuf);
+      var rc = wasm.init_model(modelBuf.length);
+      if (rc !== 0) throw new Error("init_model failed: " + rc);
+
+      var bootMs = performance.now() - tBoot;
+      var totalBytes = wasmBuf.byteLength + modelBuf.byteLength;
+
+      document.getElementById("spec-params").textContent = meta.total_params.toLocaleString();
+      document.getElementById("spec-weights").textContent = (modelBuf.byteLength / 1024).toFixed(2) + " KB";
+      document.getElementById("spec-wasm").textContent = (wasmBuf.byteLength / 1024).toFixed(2) + " KB";
+      document.getElementById("spec-total").textContent = (totalBytes / 1024).toFixed(2) + " KB";
+      document.getElementById("spec-acc").textContent = (meta.mnist_test_acc * 100).toFixed(2) + "%";
+      document.getElementById("spec-zeros").textContent = (meta.exact_zero_fraction * 100).toFixed(1) + "%";
+
+      elStatus.textContent =
+        "ready (" + totalBytes.toLocaleString() + " B loaded in " + bootMs.toFixed(0) + " ms)";
+
+      // Load one initial sample ("7") so visitors immediately see live animation on load
+      loadSampleDigit(7);
+    } catch (err) {
+      elStatus.textContent = "error: " + err.message;
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

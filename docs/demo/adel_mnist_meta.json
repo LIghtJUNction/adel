@@ -1,0 +1,10 @@
+{
+  "architecture": "Adel-Tiny-MNIST (1.58-bit H=1 Ternary Conv3 + Bilinear CP-Tensor + SO(5)^5 Weyl)",
+  "total_params": 17996,
+  "ternary_weights": 17830,
+  "fp32_aux_params": 172,
+  "exact_zero_fraction": 0.4196,
+  "packed_trits_bytes": 3566,
+  "total_model_bytes": 4266,
+  "mnist_test_acc": 0.9894
+}
