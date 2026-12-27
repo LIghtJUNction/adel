@@ -1,0 +1,19 @@
+{
+  "architecture": "Adel-Zuowen (4L 1.58-bit Wold + SO(5)^36 + Topic-Anchor + Bilinear FFN)",
+  "vocab_size": 2048,
+  "d_model": 180,
+  "n_layers": 4,
+  "so5_blocks": 36,
+  "ternary_weights": 1275840,
+  "aux_params": 10178,
+  "total_params": 1286018,
+  "exact_zero_fraction": 0.2865,
+  "model_bytes": 302302,
+  "state_bytes": 2880,
+  "train_essays": 1382,
+  "val_essays": 120,
+  "val_ppl_128": 141.41,
+  "val_ppl_256": 145.17,
+  "val_ppl_512": 141.71,
+  "golden_logits": [-10.891204, -4.724464, -5.400061, 15.318792, -4.512033]
+}
