@@ -1,0 +1,21 @@
+{
+  "architecture": "Adel-DH (10L Pure Matrix-State Cartan-Dieudonne Householder + Wold Contraction, 0 Attention)",
+  "vocab_size": 8192,
+  "d_model": 384,
+  "n_layers": 10,
+  "n_heads": 6,
+  "head_dim": 64,
+  "ffn_dim": 1024,
+  "total_params": 22397304,
+  "model_bytes": 14501088,
+  "state_bytes": 1044480,
+  "val_ppl_bf16": 78.28,
+  "val_ppl_q4": 81.26,
+  "golden_logits": [
+    -13.38215,
+    -3.115413,
+    -4.569911,
+    2.146206,
+    -3.969138
+  ]
+}

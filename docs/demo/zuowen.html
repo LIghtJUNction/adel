@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Adel-Zuowen — 295 KB 1.58-bit Linear-Time Gaokao Essay LM (WASM)</title>
-  <meta name="description" content="100% browser WebAssembly 1.58-bit Adel-Zuowen Chinese Gaokao essay language model: 295 KB weights + 2,048-token subword/idiom vocab, 12 KB WASM, 2.81 KB constant O(1) state, persistent W_top topic-anchor." />
+  <title>Adel-DH — 22.4M Pure Matrix-State Householder + Wold Gaokao Essay LM (WASM)</title>
+  <meta name="description" content="100% browser WebAssembly SIMD128 pure Adel-DH (Delta-Householder + Wold Contraction, 0 Attention, 0 KV-Cache) Chinese Gaokao essay LM: 22.4M params, 13.8 MB Q8/Q4, 1,020 KB constant O(1) matrix state." />
   <style>
     :root {
       --bg: #141414;
@@ -242,47 +242,47 @@
     <a class="demo-tab" href="./humanoid.html"><span data-lang="zh">07 / 582 B 3D 奔跑人形</span><span data-lang="en">07 / 582 B 3d runner</span></a>
     <a class="demo-tab" href="./lm.html"><span data-lang="zh">08 / 246 KB 格律诗词 LM</span><span data-lang="en">08 / 246 KB poetry lm</span></a>
     <a class="demo-tab" href="./zip.html"><span data-lang="zh">09 / Adel-Zip 压缩</span><span data-lang="en">09 / adel-zip</span></a>
-    <a class="demo-tab active" href="./zuowen.html"><span data-lang="zh">10 / 295 KB 高考作文 LM</span><span data-lang="en">10 / 295 KB gaokao lm</span></a>
+    <a class="demo-tab active" href="./zuowen.html"><span data-lang="zh">10 / Adel-DH 高考作文 LM</span><span data-lang="en">10 / adel-dh gaokao lm</span></a>
   </div>
 
   <section class="intro">
     <h1>
-      <span data-lang="zh">Adel-Zuowen — 295 KB 1.58-bit 线性时间高考作文生成模型（纯浏览器 WASM）</span>
-      <span data-lang="en">Adel-Zuowen — 295 KB 1.58-bit Linear-Time Chinese Gaokao Essay LM (Browser WASM)</span>
+      <span data-lang="zh">Adel-DH — 22.4M 纯矩阵态 Householder 反射高考作文模型（零 Attention · 纯浏览器 WASM）</span>
+      <span data-lang="en">Adel-DH — 22.4M Pure Matrix-State Householder Gaokao Essay LM (Zero Attention · Browser WASM)</span>
     </h1>
     <p class="subtitle">
-      <span data-lang="zh">在 11,409 篇历史优秀中学/高考议论文范文（857 万 token）上从零训练的 129 万参数 4 层 1.58-bit 阿代尔线性时间语言模型。内置 2,048 词/成语子词词表、SO(5)^36 Householder 等距递归与持续主题锚定（W_top Topic-Anchor），输入作文题目与可选材料描述，在 2.81 KB 恒定显存（零 KV-Cache、零云端 API）中实时流式生成高考作文。</span>
-      <span data-lang="en">A 1.29M-parameter 4-layer 1.58-bit linear-time Adel LM trained from scratch on 11,409 curated Chinese high-school &amp; Gaokao argumentative essays (8.57M tokens). Features a 2,048 subword/idiom vocabulary, SO(5)^36 Householder isometry recurrence, and persistent W_top topic-anchoring—streaming full Gaokao essays inside 2.81 KB constant O(1) RAM with zero KV-cache and zero cloud API calls.</span>
+      <span data-lang="zh">100% 纯自研阿代尔算术张量几何架构（零 Transformer 注意力层、零 KV-Cache）。将 Cartan-Dieudonné Householder 反射与 Wold 谱收缩从向量态升级为矩阵联想态 S_t = alpha_t S_{t-1}(I - beta_t k_t k_t^T) + beta_t v_t k_t^T（beta_t in (0,2) 含负特征值反射擦写）。10 层 2,240 万参数，内置 8,192 干净中文词表，Q8/Q4 量化后仅 13.8 MB，在 1,020 KB 恒定 O(1) 矩阵态中纯浏览器 WASM SIMD128 实时流式生成高考作文。</span>
+      <span data-lang="en">100% pure Adel Arithmetic Tensor Geometry architecture (zero Transformer attention layers, zero KV-cache). Upgrades Cartan-Dieudonne Householder reflections + Wold contraction to an associative matrix state S_t = alpha_t S_{t-1}(I - beta_t k_t k_t^T) + beta_t v_t k_t^T with negative-eigenvalue reflection updates (beta_t in (0, 2)). 10 layers, 22.4M params, 8,192 Chinese vocab, 13.8 MB Q8/Q4 binary streaming inside 1,020 KB flat O(1) state in freestanding WASM SIMD128.</span>
     </p>
 
     <div class="spec-strip">
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">模型体积 (含词表)</span><span data-lang="en">Weights + Vocab</span></span><span class="spec-val good" id="spec-bytes">295.2 KB</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">总参数量 (1.58b)</span><span data-lang="en">Params (1.58b)</span></span><span class="spec-val" id="spec-params">1,286,018</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">恒定 O(1) 状态</span><span data-lang="en">O(1) State</span></span><span class="spec-val good">2.81 KB</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">独立 WASM 引擎</span><span data-lang="en">WASM Engine</span></span><span class="spec-val">11.1 KB</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">训练历史范文</span><span data-lang="en">Essay Corpus</span></span><span class="spec-val">11,409 篇</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">模型体积 (Q8/Q4)</span><span data-lang="en">Weights (Q8/Q4)</span></span><span class="spec-val good" id="spec-bytes">13.83 MB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">纯 Adel 参数量</span><span data-lang="en">Pure Adel Params</span></span><span class="spec-val" id="spec-params">22,397,304</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">恒定 O(1) 矩阵态</span><span data-lang="en">O(1) Matrix State</span></span><span class="spec-val good">1,020 KB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">独立 WASM 引擎</span><span data-lang="en">WASM SIMD</span></span><span class="spec-val">18.4 KB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">词表 / 纯议论文</span><span data-lang="en">Vocab / SFT</span></span><span class="spec-val">8,192 / 10,184 篇</span></div>
       <div class="spec-cell"><span class="spec-label"><span data-lang="zh">浏览器实测速度</span><span data-lang="en">Browser Speed</span></span><span class="spec-val good" id="spec-speed">-- tok/s</span></div>
     </div>
 
     <div class="status-line">
-      <span id="engine-status">loading adel_zuowen.wasm + adel_zuowen.bin (295 KB) ...</span>
-      <span>wasm32 freestanding &middot; 0 js imports &middot; 0 api &middot; 4L D=180 SO(5)^36 + W_top topic-anchor</span>
+      <span id="engine-status">loading adel_zuowen_dh.wasm (18.4 KB) + adel_zuowen_dh.bin (13.83 MB) ...</span>
+      <span>wasm32 simd128 freestanding &middot; 0 js imports &middot; 0 attention &middot; 10L D=384 H=6x64 Adel-DH</span>
     </div>
   </section>
 
   <section class="panel">
     <div class="panel-title">
-      <span><span data-lang="zh">高考作文实时生成台（输入作文题目 + 可选作文描述，100% 本地神经采样）</span><span data-lang="en">Live Gaokao Essay Composer (Title + Optional Description, 100% Local Neural Sampling)</span></span>
+      <span><span data-lang="zh">高考作文实时生成台（输入作文题目 + 可选材料描述，100% 本地纯 Adel-DH 神经采样）</span><span data-lang="en">Live Gaokao Essay Composer (Title + Optional Description, 100% Local Pure Adel-DH Sampling)</span></span>
       <span id="gen-tag">LOADING...</span>
     </div>
 
     <div class="studio-grid">
       <div>
         <label class="field-lbl" for="title-in"><span data-lang="zh">作文题目（必填）</span><span data-lang="en">Essay Title / Prompt (Required)</span></label>
-        <input class="title-in" id="title-in" type="text" value="在词语理解的变化中锚定时代" placeholder="输入任意高考作文题目，如：守本心之体，开困顿光明" />
+        <input class="title-in" id="title-in" type="text" value="词语与时代之变" placeholder="输入任意高考作文题目，如：守本心之体，开困顿光明" />
 
-        <label class="field-lbl" for="desc-in"><span data-lang="zh">作文描述 / 材料要求（可选，将自动提取核心关键词注入 4 层 W_top 主题锚点）</span><span data-lang="en">Essay Description / Material (Optional — auto-extracted into 4-layer W_top topic anchor)</span></label>
-        <textarea class="desc-in" id="desc-in" placeholder="可选：输入材料背景、立意方向或关键词">2026全国一卷：词语是表达思想情感的载体，也是展现社会生活变化的窗口。当前世界之变、时代之变、历史之变正以前所未有的方式展开，青年在成长中对哪一个词语的理解发生了变化？</textarea>
+        <label class="field-lbl" for="desc-in"><span data-lang="zh">作文描述 / 材料要求（可选，直接以【题】…【述】…【文】写入 10 层 Adel-DH 矩阵联想态）</span><span data-lang="en">Essay Description / Material (Optional — encoded directly into 10-layer Adel-DH matrix state)</span></label>
+        <textarea class="desc-in" id="desc-in" placeholder="可选：输入材料背景、立意方向或关键词">随着个人成长与时代变迁，我们对某些熟悉词语的理解会悄然发生变化。</textarea>
 
         <div class="chips" id="preset-chips">
           <button class="chip" type="button" data-t="在词语理解的变化中锚定时代" data-d="2026全国一卷：词语是表达思想情感的载体，也是展现社会生活变化的窗口。世界之变、时代之变、历史之变展开，青年在成长中对哪一个词语的理解发生了变化？">2026全国一：词语与时代之变</button>
@@ -324,8 +324,8 @@
         <div class="live-bar">
           <div class="lb-cell"><span class="k"><span data-lang="zh">已生成字数</span><span data-lang="en">Chars</span></span><span class="v" id="m-chars">0 字</span></div>
           <div class="lb-cell"><span class="k"><span data-lang="zh">单步 WASM 耗时</span><span data-lang="en">ms / tok</span></span><span class="v" id="m-ms">--</span></div>
-          <div class="lb-cell"><span class="k"><span data-lang="zh">恒定状态内存</span><span data-lang="en">State RAM</span></span><span class="v" id="m-ram">2,880 B</span></div>
-          <div class="lb-cell"><span class="k"><span data-lang="zh">SO(5) 等距漂移</span><span data-lang="en">SO(5) Drift</span></span><span class="v" id="m-iso">--</span></div>
+          <div class="lb-cell"><span class="k"><span data-lang="zh">恒定矩阵态 RAM</span><span data-lang="en">O(1) State</span></span><span class="v" id="m-ram">1,020 KB</span></div>
+          <div class="lb-cell"><span class="k"><span data-lang="zh">Householder 反射 β / Wold α</span><span data-lang="en">Refl beta / alpha</span></span><span class="v" id="m-iso">--</span></div>
         </div>
       </div>
 
@@ -346,19 +346,19 @@
 
         <div class="side-box">
           <div class="side-title">
-            <span><span data-lang="zh">O(1) 恒定状态 vs Transformer KV 缓存</span><span data-lang="en">O(1) State vs Growing KV-Cache</span></span>
-            <span id="kv-ratio">2.81 KB flat</span>
+            <span><span data-lang="zh">O(1) 恒定矩阵态 vs Transformer KV 缓存</span><span data-lang="en">O(1) Matrix State vs Growing KV-Cache</span></span>
+            <span id="kv-ratio">1,020 KB flat</span>
           </div>
           <canvas class="scope" id="mem-scope"></canvas>
         </div>
 
         <div class="side-box">
           <div class="side-title">
-            <span><span data-lang="zh">本地吞吐与零漂移压测</span><span data-lang="en">Local Throughput Benchmark</span></span>
-            <span>WASM32</span>
+            <span><span data-lang="zh">本地吞吐与反射率压测</span><span data-lang="en">Local Throughput Benchmark</span></span>
+            <span>WASM32 SIMD128</span>
           </div>
-          <button class="btn" id="btn-bench" type="button" disabled style="width:100%;"><span data-lang="zh">运行 400 Token 纯推理压测</span><span data-lang="en">Run 400-Token Pure WASM Bench</span></button>
-          <div class="bench-out" id="bench-out">点击按钮在浏览器单线程 WASM 中实测 129 万 1.58-bit 参数的极限生成吞吐。</div>
+          <button class="btn" id="btn-bench" type="button" disabled style="width:100%;"><span data-lang="zh">运行 100 Token 纯推理压测</span><span data-lang="en">Run 100-Token Pure WASM Bench</span></button>
+          <div class="bench-out" id="bench-out">点击按钮在浏览器单线程 WASM SIMD128 中实测 2,240 万纯 Adel-DH 参数的真实推理吞吐。</div>
         </div>
       </div>
     </div>
@@ -366,8 +366,8 @@
 
   <section class="panel">
     <div class="panel-title">
-      <span><span data-lang="zh">模型评测指标（留出 570 篇独立验证集 · 多长度外推）</span><span data-lang="en">Held-Out Evaluation (570 Unseen Essays · Multi-Length Extrapolation)</span></span>
-      <span>1.58-bit Base-3 Packed</span>
+      <span><span data-lang="zh">纯 Adel-DH 架构实测与同语料对比（留出 418 篇独立验证集 · V=8,192）</span><span data-lang="en">Pure Adel-DH Evaluation &amp; Controlled Architecture Comparison (418 Held-Out Essays · V=8,192)</span></span>
+      <span>Q8_G32 + Q4_G32 · 0 Attention</span>
     </div>
     <table class="cmp">
       <thead>
@@ -379,16 +379,19 @@
       </thead>
       <tbody>
         <tr>
-          <td>Architecture</td><td class="hi">4L D=180 SO(5)^36 + W_top</td><td><span data-lang="zh">4 层 Wold 收缩 + 36 块奇维 SO(5) Householder 反射 + 持续主题锚定</span><span data-lang="en">4L Wold contraction + 36 odd SO(5) Householder blocks + persistent topic anchor</span></td>
+          <td>Pure Adel-DH Law</td><td class="hi">10L D=384 H=6x64 (0 Attention)</td><td><span data-lang="zh">矩阵联想态 S_t = alpha_t S_{t-1}(I - beta_t k_t k_t^T) + beta_t v_t k_t^T，含负特征值 Householder 反射</span><span data-lang="en">Associative matrix state with Wold contraction alpha_t in (0,1) and Cartan-Dieudonne Householder beta_t in (0,2)</span></td>
         </tr>
         <tr>
-          <td>Total Params / Exact Zeros</td><td class="hi" id="t-params">1,286,018 (zeros --%)</td><td><span data-lang="zh">1,275,840 个 1.58-bit 三值权重 {-1, 0, +1}（5 trit/字节打包）</span><span data-lang="en">1,275,840 1.58-bit ternary weights packed 5 trits/byte</span></td>
+          <td>Total Params / Binary</td><td class="hi" id="t-params">22,397,304 (13.83 MB Q8/Q4)</td><td><span data-lang="zh">10 层纯 Adel-DH 隐藏权重 Q4_G32 + 8,192 共享词表嵌入 Q8_G32，独立 WASM 仅 18.4 KB</span><span data-lang="en">10L Q4_G32 hidden weights + 8,192 Q8_G32 tied embeddings; 18.4 KB freestanding SIMD128 WASM</span></td>
         </tr>
         <tr>
-          <td>Val PPL @ L=128 / 256 / 512</td><td class="good" id="t-ppl">-- / -- / --</td><td><span data-lang="zh">4x 长度外推至整篇 800 字不爆炸（O(1) 恒定 2.81 KB 状态）</span><span data-lang="en">Zero perplexity explosion at 4x training length with flat 2.81 KB state</span></td>
+          <td>GPU WY &harr; WASM Parity</td><td class="good">WY 1.31e-6 / WASM 3.00e-6</td><td><span data-lang="zh">分块 WY 并行扫描与单步 O(1) 递归严格代数等价；PyTorch GPU 与浏览器 WASM 黄金 logits 误差 3.0e-6</span><span data-lang="en">Exact chunkwise WY parallel scan parity (1.31e-6) and GPU-to-WASM quantized logits parity (3.00e-6)</span></td>
         </tr>
         <tr>
-          <td>Training Corpus (2-Stage)</td><td class="hi">Stage 1: 11,409 篇底座 + Stage 2: 纯正高考议论文 &amp; 2022–2026 满分范文 SFT</td><td><span data-lang="zh">CNUNLP 高考议论文 + HF 2025 严筛纯议论文（踢除记叙文噪声）+ 2022–2026 全国/京/沪高考新课标满分范文精调</span><span data-lang="en">CNUNLP Gaokao essays + HF-2025 strict argumentative filter + 2022–2026 recent Gaokao full-score SFT</span></td>
+          <td>vs 65.3M Hybrid-Attn v3</td><td class="good">146.64 vs 203.53 PPL @ step 600</td><td><span data-lang="zh">同 V=8,192 语料下，零 Attention 的 22.4M Adel-DH 用 1/3 参数、1/2 tokens 与 3.7x 更短耗时领先 57 PPL</span><span data-lang="en">On identical V=8,192 corpus, zero-attention 22.4M Adel-DH beats 65.3M Attention-hybrid by 57 PPL at 3.7x higher speed</span></td>
+        </tr>
+        <tr>
+          <td>Val PPL (BF16 / Q4)</td><td class="good" id="t-ppl">78.28 / 81.26 (V=8,192)</td><td><span data-lang="zh">RTX 4060 仅 19 分钟两阶段短训（Stage-1 1200 步 + Stage-2 10,184 篇纯高考议论文 800 步）</span><span data-lang="en">19-min RTX 4060 2-stage run (Stage-1 1,200 steps + Stage-2 10,184 pure Gaokao argumentative essays 800 steps)</span></td>
         </tr>
       </tbody>
     </table>
@@ -426,12 +429,12 @@
   <section class="panel">
     <div class="panel-title"><span><span data-lang="zh">架构说明与坦诚边界</span><span data-lang="en">Architecture &amp; Honest Scope</span></span></div>
     <div class="explain" data-lang="zh">
-      <strong>1. 持续主题锚定（Persistent Topic-Anchor）</strong>：普通小规模循环网络写到第 400 字后容易跑题；<code>Adel-Zuowen</code> 从用户输入的<strong>作文题目</strong>与<strong>可选作文描述</strong>中提取核心语义嵌入，经每层独立的 1.58-bit 投影矩阵 <code>W_top</code> 注入 4 层 <code>SO(5)^36</code> 等距状态机，在整篇 800 字生成过程中持续锁住立意方向。<br />
-      <strong>2. 坦诚边界</strong>：本模型总权重（含 2,048 词表）仅 <strong><code>295.2 KB</code>（129 万 1.58-bit 参数）</strong>，在无 GPU 条件下纯 CPU 从零训练，100% 在你的浏览器本地运行、零模板拼接、每个词均由神经网络实时采样；因此它在逻辑严密性、长程事实准确度与修辞深度上无法与云端千亿参数大模型相比，其核心价值是验证<strong>极小体量线性时间阿代尔架构在长文流式生成中的 O(1) 显存稳定外推与边缘端实时能力</strong>。
+      <strong>1. 纯矩阵态 Householder 反射 + Wold 收缩（Adel-DH）</strong>：旧版向量态循环网络（295 KB）难以同时记住题目、论点与修辞搭配；<code>Adel-DH</code> 彻底摒弃 Transformer 注意力与增长式 KV-Cache，将 Cartan-Dieudonné 反射提升为每层 <code>6 × 64 × 64</code> 矩阵联想记忆态 <code>S_t = alpha_t S_{t-1}(I - beta_t k_t k_t^T) + beta_t v_t k_t^T</code>。当 <code>beta_t &gt; 1</code> 时呈现负特征值 Householder 反射擦写（实测 <code>max beta = 1.97</code>），打破 TC^0 屏障同时保证任意长度下严格 O(1) <code>1,020 KB</code> 状态与 O(L) 线性时间。<br />
+      <strong>2. 坦诚边界</strong>：本模型完全采用纯自研 <code>Adel-DH</code> 架构从零训练（<code>22.4M</code> 参数，RTX 4060 仅 19 分钟快速验证短训，总训练量约 1,640 万 tokens，<code>Val PPL = 78.28 / Q4 81.26</code>），100% 在你的浏览器本地实时采样；相比旧版 295 KB 已彻底消除小学记叙噪声并验证了矩阵态 Householder 对 Attention 架构的效率反超，但受限于 19 分钟从零短训的语料吞吐量，其长程逻辑严密性与开放梗知识仍明显弱于千亿参数大模型。
     </div>
     <div class="explain" data-lang="en">
-      <strong>1. Persistent Topic-Anchor</strong>: Small recurrent LMs often drift off-topic after 400 characters. <code>Adel-Zuowen</code> extracts a normalized topic vector from both the <strong>essay title</strong> and optional <strong>description</strong> and injects it via learned per-layer 1.58-bit projections <code>W_top</code> across all 4 <code>SO(5)^36</code> layers throughout the full 800-character essay.<br />
-      <strong>2. Honest Scope</strong>: At just <strong><code>295.2 KB</code></strong> (1.29M 1.58-bit parameters incl. vocab) trained from scratch on CPU with zero templates and zero cloud APIs, logical rigor and factual depth naturally reflect a 1.29M edge model rather than a 100B cloud LLM—demonstrating O(1)-memory linear-time Chinese long-text generation directly in browser WASM.
+      <strong>1. Pure Matrix-State Householder + Wold Contraction (Adel-DH)</strong>: Vector-state recurrences struggle to store multiple bindings simultaneously. <code>Adel-DH</code> uses zero Transformer attention and zero KV-cache, lifting Cartan-Dieudonne reflections to a <code>6 x 64 x 64</code> associative matrix state per layer: <code>S_t = alpha_t S_{t-1}(I - beta_t k_t k_t^T) + beta_t v_t k_t^T</code>. Learned <code>beta_t &gt; 1</code> (measured <code>max beta = 1.97</code>) performs negative-eigenvalue Householder reflections while maintaining strictly O(1) <code>1,020 KB</code> memory and O(L) time.<br />
+      <strong>2. Honest Scope</strong>: Trained completely from scratch in pure <code>Adel-DH</code> (<code>22.4M</code> params, 19-min RTX 4060 run over ~16.4M tokens, <code>Val PPL = 78.28 / Q4 81.26</code>), 100% local in browser WASM SIMD128. While verifying matrix-state Adel's 57-PPL efficiency lead over a 3x larger Attention-hybrid, 19 minutes of from-scratch pretraining naturally cannot match billion-parameter cloud LLMs on open-domain reasoning.
     </div>
   </section>
 
@@ -587,10 +590,11 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#0b0b0b"; ctx.fillRect(0, 0, w, h);
 
-    var maxT = Math.max(256, curSteps, 720);
-    // Matched 4L D=180 FP32 Transformer KV cache: 4 * 2 * 180 * 4 = 5,760 B / token
-    var maxKV_KB = (maxT * 5760) / 1024;
-    var adel_KB = 2880 / 1024;
+    var maxT = Math.max(256, curSteps, 1024);
+    // Matched 10L D=384 FP32 Transformer KV cache: 10 * 2 * 384 * 4 = 30,720 B / token (30 KB / token!)
+    var kvPerTokKB = (10 * 2 * 384 * 4) / 1024;
+    var maxKV_KB = maxT * kvPerTokKB;
+    var adel_KB = 1044480 / 1024;
 
     ctx.strokeStyle = "#1c1c1c"; ctx.lineWidth = 1;
     for (var g = 1; g <= 3; g++) {
@@ -601,10 +605,10 @@
     function py(kb) { return (h - 14) - (kb / (maxKV_KB * 1.12)) * (h - 26); }
 
     ctx.strokeStyle = "#c26d5a"; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(px(0), py(0)); ctx.lineTo(px(curSteps), py((curSteps * 5760) / 1024)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(0), py(0)); ctx.lineTo(px(curSteps), py(curSteps * kvPerTokKB)); ctx.stroke();
 
     ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(194,109,90,0.35)";
-    ctx.beginPath(); ctx.moveTo(px(curSteps), py((curSteps * 5760) / 1024)); ctx.lineTo(px(maxT), py(maxKV_KB)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(curSteps), py(curSteps * kvPerTokKB)); ctx.lineTo(px(maxT), py(maxKV_KB)); ctx.stroke();
     ctx.setLineDash([]);
 
     ctx.strokeStyle = "#8ca88c"; ctx.lineWidth = 2;
@@ -612,20 +616,20 @@
 
     ctx.font = "10px ui-monospace, monospace";
     ctx.fillStyle = "#c26d5a";
-    ctx.fillText("Matched KV-Cache @ L=" + curSteps + ": " + ((curSteps * 5760) / 1024).toFixed(0) + " KB", 10, 14);
+    ctx.fillText("10L KV-Cache @ L=" + curSteps + ": " + (curSteps * kvPerTokKB).toFixed(0) + " KB", 10, 14);
     ctx.fillStyle = "#8ca88c";
-    ctx.fillText("Adel O(1) State: 2.81 KB (flat)", 10, h - 18);
-    document.getElementById("kv-ratio").textContent = curSteps > 0
-      ? ((curSteps * 5760 / 2880).toFixed(0) + "x smaller")
-      : "2.81 KB flat";
+    ctx.fillText("Adel-DH O(1) Matrix State: 1,020 KB (flat)", 10, h - 18);
+    document.getElementById("kv-ratio").textContent = curSteps > 40
+      ? ((curSteps * kvPerTokKB / adel_KB).toFixed(1) + "x smaller @ L=" + curSteps)
+      : "1,020 KB flat";
   }
 
-  function renderEssay(title, kws, bodyText, showCursor) {
+  function renderEssay(title, desc, bodyText, showCursor) {
     essayOut.innerHTML = "";
     var h = document.createElement("span"); h.className = "e-title"; h.textContent = title;
-    var k = document.createElement("span"); k.className = "e-kw"; k.textContent = "W_top 主题锚点关键词：" + kws.join(" / ");
+    var k = document.createElement("span"); k.className = "e-kw";
+    k.textContent = desc ? ("材料描述：" + desc.slice(0, 68) + (desc.length > 68 ? "…" : "")) : "纯题目直写 · Adel-DH 10L 矩阵联想态";
     var b = document.createElement("div"); b.className = "e-body";
-    // Format paragraphs cleanly with 2-em Chinese indent
     var paras = bodyText.split(/\n+/);
     for (var i = 0; i < paras.length; i++) {
       var p = document.createElement("p");
@@ -648,22 +652,19 @@
     if (!wasm) return;
     var title = (titleIn.value || "").trim() || "坚守初心，砥砺前行";
     var desc  = (descIn.value  || "").trim();
-    var kws   = extractKeywords(title, desc);
 
     var mySession = ++genSession;
     stopFlag = false;
     btnStop.disabled = false;
     document.getElementById("gen-tag").textContent = "COMPOSING (" + targetChars + " 字)...";
 
-    // Build exact training prompt: <BOS> 【题】 title \n 【词】 kw1、kw2... \n 【文】 \n
-    var promptIds = [1, 4].concat(encodeGreedy(title), [3, 5], encodeGreedy(kws.join("、")), [3, 6, 3]);
-    if (promptIds.length > 240) promptIds = promptIds.slice(0, 240);
+    // Exact training prompt: <BOS> 【题】 title [【述】 desc] 【文】 \n
+    var promptIds = [1, 4].concat(encodeGreedy(title));
+    if (desc) promptIds = promptIds.concat([5], encodeGreedy(desc.slice(0, 90)));
+    promptIds = promptIds.concat([6, 3]);
+    if (promptIds.length > 48) promptIds = promptIds.slice(0, 46).concat([6, 3]);
 
     wasm.reset_state();
-    var pbuf = new Uint16Array(wasm.memory.buffer, wasm.get_prompt_buf_ptr(), 256);
-    for (var i = 0; i < promptIds.length; i++) pbuf[i] = promptIds[i];
-    wasm.set_topic_prompt(promptIds.length);
-
     var stepCount = 0;
     for (var i = 0; i < promptIds.length; i++) {
       wasm.step_token(promptIds[i]);
@@ -678,7 +679,7 @@
     var hardMaxChars = targetChars + 90;
     var curParaLen = 0;
 
-    renderEssay(title, kws, body, true);
+    renderEssay(title, desc, body, true);
 
     function tick() {
       if (mySession !== genSession) return;
@@ -693,11 +694,10 @@
       var allowEos = (charCount >= minCharsBeforeEos) ? 1 : 0;
 
       var t0 = performance.now();
-      var nxt = wasm.sample_next(temp, 36, topP, rep, genToks === 0 ? seed : 0, allowEos);
+      var nxt = wasm.sample_next(temp, 40, topP, rep, genToks === 0 ? seed : 0, allowEos);
       if (nxt === 2) { finish(); return; }
 
       var piece = vocab[nxt] || "";
-      // Prevent ugly consecutive blank lines or tiny 15-char paragraphs
       if (piece === "\n" && curParaLen < 70) {
         piece = "";
       } else if (piece === "\n") {
@@ -714,26 +714,25 @@
       body += piece;
 
       var newCharCount = body.replace(/\s+/g, "").length;
-      // Graceful stop on sentence-ending period once we cross targetChars!
       if (newCharCount >= targetChars && (piece.endsWith("。") || piece.endsWith("！") || piece.endsWith("？"))) {
-        renderEssay(title, kws, body, false);
+        renderEssay(title, desc, body, false);
         finish();
         return;
       }
 
       var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 16);
-      renderEssay(title, kws, body, true);
+      renderEssay(title, desc, body, true);
       updateTop5(stepCount);
       drawMemScope(stepCount);
 
       var avgMs = totalInferMs / genToks;
       document.getElementById("m-chars").textContent = newCharCount + " 字";
-      document.getElementById("m-ms").textContent = avgMs.toFixed(2) + " ms";
-      document.getElementById("m-ram").textContent = tel[6].toFixed(0) + " B";
-      document.getElementById("m-iso").textContent = tel[5].toExponential(1);
-      document.getElementById("spec-speed").textContent = Math.round(1000 / Math.max(0.05, avgMs)) + " tok/s";
+      document.getElementById("m-ms").textContent = avgMs.toFixed(1) + " ms";
+      document.getElementById("m-ram").textContent = (tel[6] / 1024).toFixed(0) + " KB";
+      document.getElementById("m-iso").textContent = "b=" + tel[9].toFixed(2) + " (max " + tel[10].toFixed(2) + ") / a=" + tel[5].toFixed(2);
+      document.getElementById("spec-speed").textContent = (1000 / Math.max(0.1, avgMs)).toFixed(1) + " tok/s";
 
-      setTimeout(tick, 10);
+      setTimeout(tick, 4);
     }
 
     function finish() {
@@ -743,7 +742,7 @@
       lastFullEssay = title + "\n\n" + body.trim();
       document.getElementById("m-chars").textContent = cc + " 字";
       document.getElementById("gen-tag").textContent = "DONE (" + cc + " 字 / " + genToks + " tok)";
-      renderEssay(title, kws, body, false);
+      renderEssay(title, desc, body, false);
     }
 
     tick();
@@ -764,30 +763,50 @@
   btnBench.addEventListener("click", function () {
     if (!wasm) return;
     genSession++; stopFlag = false; btnStop.disabled = true;
-    wasm.bench_tokens(16);
+    wasm.bench_tokens(8);
     var t0 = performance.now();
-    wasm.bench_tokens(400);
+    wasm.bench_tokens(100);
     var dt = performance.now() - t0;
-    var tps = 400 / (dt / 1000);
+    var tps = 100 / (dt / 1000);
     var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 16);
-    document.getElementById("spec-speed").textContent = Math.round(tps) + " tok/s";
-    document.getElementById("m-iso").textContent = tel[5].toExponential(1);
+    document.getElementById("spec-speed").textContent = tps.toFixed(1) + " tok/s";
+    document.getElementById("m-iso").textContent = "b=" + tel[9].toFixed(2) + " (max " + tel[10].toFixed(2) + ") / a=" + tel[5].toFixed(2);
     document.getElementById("bench-out").textContent =
-      "400 tokens in " + dt.toFixed(1) + " ms (" + Math.round(tps) + " tok/s, " + (dt / 400).toFixed(2) + " ms/tok) | " +
-      "O(1) State: " + tel[6].toFixed(0) + " B flat | SO(5) drift: " + tel[5].toExponential(1);
-    drawMemScope(400);
+      "100 tokens in " + dt.toFixed(1) + " ms (" + tps.toFixed(1) + " tok/s, " + (dt / 100).toFixed(1) + " ms/tok) | " +
+      "O(1) Matrix State: " + (tel[6] / 1024).toFixed(0) + " KB flat | max Householder beta=" + tel[10].toFixed(2);
+    drawMemScope(100);
   });
+
+  async function fetchWithProgress(url, onProg) {
+    var resp = await fetch(url);
+    if (!resp.ok) throw new Error("HTTP " + resp.status + " " + url);
+    var total = parseInt(resp.headers.get("content-length") || "0", 10);
+    if (!resp.body || !total) return await resp.arrayBuffer();
+    var reader = resp.body.getReader();
+    var chunks = [], loaded = 0;
+    while (true) {
+      var r = await reader.read();
+      if (r.done) break;
+      chunks.push(r.value);
+      loaded += r.value.length;
+      if (onProg) onProg(loaded, total);
+    }
+    var out = new Uint8Array(loaded);
+    var off = 0;
+    for (var i = 0; i < chunks.length; i++) { out.set(chunks[i], off); off += chunks[i].length; }
+    return out.buffer;
+  }
 
   async function boot() {
     try {
-      var res = await Promise.all([
-        fetch("./adel_zuowen.wasm"),
-        fetch("./adel_zuowen.bin"),
-        fetch("./zuowen_meta.json").catch(function () { return null; })
-      ]);
-      var wb = await res[0].arrayBuffer();
-      var bb = await res[1].arrayBuffer();
-      var meta = res[2] && res[2].ok ? await res[2].json() : null;
+      var stEl = document.getElementById("engine-status");
+      var wPromise = fetch("./adel_zuowen_dh.wasm").then(function (r) { return r.arrayBuffer(); });
+      var mPromise = fetch("./zuowen_dh_meta.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      var bb = await fetchWithProgress("./adel_zuowen_dh.bin", function (ld, tot) {
+        stEl.textContent = "downloading adel_zuowen_dh.bin: " + (ld / 1048576).toFixed(1) + " / " + (tot / 1048576).toFixed(1) + " MB ...";
+      });
+      var wb = await wPromise;
+      var meta = await mPromise;
 
       var inst = await WebAssembly.instantiate(wb, {});
       wasm = inst.instance.exports;
@@ -800,16 +819,16 @@
       decodeVocab(wasm);
 
       if (meta) {
-        document.getElementById("spec-bytes").textContent = (meta.model_bytes / 1024).toFixed(1) + " KB";
+        document.getElementById("spec-bytes").textContent = (meta.model_bytes / 1048576).toFixed(2) + " MB";
         document.getElementById("spec-params").textContent = meta.total_params.toLocaleString();
         document.getElementById("t-params").textContent =
-          meta.total_params.toLocaleString() + " (zeros " + (meta.exact_zero_fraction * 100).toFixed(1) + "%)";
+          meta.total_params.toLocaleString() + " (" + (meta.model_bytes / 1048576).toFixed(2) + " MB Q8/Q4)";
         document.getElementById("t-ppl").textContent =
-          meta.val_ppl_128.toFixed(2) + " / " + meta.val_ppl_256.toFixed(2) + " / " + meta.val_ppl_512.toFixed(2);
+          meta.val_ppl_bf16.toFixed(2) + " / " + meta.val_ppl_q4.toFixed(2) + " (V=" + meta.vocab_size + ")";
       }
 
-      document.getElementById("engine-status").innerHTML =
-        '<span class="ok">READY</span> &middot; adel_zuowen.wasm (' + (wb.byteLength / 1024).toFixed(1) + ' KB) + adel_zuowen.bin (' + (bb.byteLength / 1024).toFixed(1) + ' KB) &middot; vocab ' + vocab.length;
+      stEl.innerHTML =
+        '<span class="ok">READY</span> &middot; adel_zuowen_dh.wasm (' + (wb.byteLength / 1024).toFixed(1) + ' KB) + adel_zuowen_dh.bin (' + (bb.byteLength / 1048576).toFixed(2) + ' MB) &middot; vocab ' + vocab.length;
       document.getElementById("gen-tag").textContent = "READY";
       btn800.disabled = false; btn300.disabled = false; btnBench.disabled = false;
       drawMemScope(0);
