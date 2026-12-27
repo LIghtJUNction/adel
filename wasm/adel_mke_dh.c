@@ -420,8 +420,6 @@ WASM_EXPORT int32_t step_token(int32_t tok, int32_t compute_logits) {
     }
 
     step_count++;
-    recent_toks[recent_len & 127] = tok;
-    recent_len++;
 
     telemetry[0] = (float)step_count;
     telemetry[1] = sum_alpha / (float)(N_LAYERS * N_HEADS);
@@ -515,9 +513,13 @@ WASM_EXPORT int32_t sample_next(float temp, int32_t top_k, float top_p, float re
 
     float u = randu_w() * sub_sum;
     float acc = 0.0f;
+    int32_t chosen = tk_id[0];
     for (int k = 0; k < eff_k; k++) {
         acc += p_sub[k];
-        if (u <= acc) return tk_id[k];
+        if (u <= acc) { chosen = tk_id[k]; break; }
     }
-    return tk_id[0];
+    /* Record ONLY generated tokens (never prompt/title keywords!) for repetition penalty */
+    recent_toks[recent_len & 127] = chosen;
+    recent_len++;
+    return chosen;
 }
