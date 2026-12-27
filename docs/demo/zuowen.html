@@ -106,6 +106,16 @@
     }
     .prog-fill { height: 100%; width: 0%; background: var(--good); transition: width 0.12s; }
     .prog-meta { font-size: 11px; color: var(--fg-muted); margin-bottom: 8px; display: none; }
+    .dl-opts {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+      margin: 0 0 10px; font-size: 11px; color: var(--fg-muted);
+    }
+    .dl-opts label { display: inline-flex; align-items: center; gap: 6px; }
+    .dl-sel {
+      background: #121212; color: var(--fg-strong); border: 1px solid var(--border-hi);
+      font-family: var(--mono); font-size: 11px; padding: 4px 7px; outline: none;
+    }
+    .dl-sel:focus { border-color: var(--fg-strong); }
     .lazy-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .panel { border: 1px solid var(--border); background: var(--bg-panel); padding: 16px; margin-bottom: 18px; }
@@ -342,8 +352,28 @@
       </p>
       <div class="prog-wrap" id="prog-wrap"><div class="prog-fill" id="prog-fill"></div></div>
       <div class="prog-meta" id="prog-meta">0.0 / --</div>
+      <div class="dl-opts">
+        <label>
+          <span data-lang="zh">加速线路</span><span data-lang="en">CDN Route</span>
+          <select class="dl-sel" id="dl-mirror-mode">
+            <option value="auto" selected>多节点并发加速 (6 CDN)</option>
+            <option value="jsd">仅 jsDelivr 镜像 (4 CDN)</option>
+            <option value="origin">仅 GitHub 原站 (Pages+Raw)</option>
+          </select>
+        </label>
+        <label>
+          <span data-lang="zh">并发线程</span><span data-lang="en">Threads</span>
+          <select class="dl-sel" id="dl-threads">
+            <option value="4">4 线程</option>
+            <option value="6" selected>6 线程 (推荐)</option>
+            <option value="8">8 线程</option>
+          </select>
+        </label>
+        <span id="dl-resume-hint">4 MiB 分块实时断点续传</span>
+      </div>
       <div class="lazy-actions">
         <button class="btn primary" id="btn-load-model" type="button"><span data-lang="zh">确认下载并加载模型</span><span data-lang="en">Confirm Download &amp; Load Model</span></button>
+        <button class="btn" id="btn-pause-dl" type="button" style="display:none;"><span data-lang="zh">暂停下载 (保留断点)</span><span data-lang="en">Pause (Keep Progress)</span></button>
         <button class="btn warn" id="btn-clear-cache" type="button"><span data-lang="zh">清除本地权重缓存</span><span data-lang="en">Clear Local Cache</span></button>
       </div>
     </div>
@@ -495,6 +525,14 @@
 <script>
 (function () {
   var CDN_BASE = "https://lightjunction.github.io/adel-mke-weights/";
+  var CDN_MIRRORS = [
+    { id: "fastly", label: "jsDelivr-Fastly", base: "https://fastly.jsdelivr.net/gh/LIghtJUNction/adel-mke-weights@main/",    group: "jsd",    initBps: 2.2e6 },
+    { id: "gcore",  label: "jsDelivr-Gcore",  base: "https://gcore.jsdelivr.net/gh/LIghtJUNction/adel-mke-weights@main/",     group: "jsd",    initBps: 2.2e6 },
+    { id: "jsd",    label: "jsDelivr-Auto",   base: "https://cdn.jsdelivr.net/gh/LIghtJUNction/adel-mke-weights@main/",       group: "jsd",    initBps: 2.0e6 },
+    { id: "cf",     label: "jsDelivr-CF",     base: "https://testingcf.jsdelivr.net/gh/LIghtJUNction/adel-mke-weights@main/", group: "jsd",    initBps: 1.9e6 },
+    { id: "pages",  label: "GitHub-Pages",    base: "https://lightjunction.github.io/adel-mke-weights/",                      group: "origin", initBps: 1.2e6 },
+    { id: "raw",    label: "GitHub-Raw",      base: "https://raw.githubusercontent.com/LIghtJUNction/adel-mke-weights/main/", group: "origin", initBps: 1.1e6 }
+  ];
   var LAZY_CONFIRM_BYTES = 10 * 1024 * 1024; // 10 MiB threshold
   var MODELS = {
     amk3: {
@@ -502,7 +540,7 @@
       manifestFile: "amk3_manifest.json",
       tokenizerFile: "amk3_tokenizer.json",
       wasmFile: "./adel_amk3.wasm?v=2",
-      cacheName: "adel-amk3-v3",
+      cacheName: "adel-amk3-v4",
       useWebGPU: true,
       gpuFactory: "createWebGPUAMK3",
       assistantPrefix: "assistant\n",
@@ -514,7 +552,7 @@
       manifestFile: "amq3_manifest.json",
       tokenizerFile: "amq3_tokenizer.json",
       wasmFile: "./adel_amq3.wasm?v=2",
-      cacheName: "adel-amq3-v1",
+      cacheName: "adel-amq3-v2",
       useWebGPU: true,
       gpuFactory: "createWebGPUAMQ3",
       assistantPrefix: "assistant\n<think>\n\n</think>\n\n",
@@ -541,7 +579,10 @@
   var str2id = null;
   var maxTokLen = 1;
   var isLoading = false;
+  var dlAbortCtrl = null;
+  var dlPausedByUser = false;
   var cachedBytesOnDisk = 0;
+  var cachedShardCount = 0;
   var genSession = 0;
   var stopFlag = false;
   var lastFullEssay = "";
@@ -550,7 +591,10 @@
   var descIn  = document.getElementById("desc-in");
   var essayOut = document.getElementById("essay-out");
   var btnLoad = document.getElementById("btn-load-model");
+  var btnPauseDl = document.getElementById("btn-pause-dl");
   var btnClear = document.getElementById("btn-clear-cache");
+  var dlMirrorSel = document.getElementById("dl-mirror-mode");
+  var dlThreadSel = document.getElementById("dl-threads");
   var btn800  = document.getElementById("btn-gen800");
   var btn300  = document.getElementById("btn-gen300");
   var btnStop = document.getElementById("btn-stop");
@@ -706,16 +750,22 @@
 
   async function inspectCacheState() {
     cachedBytesOnDisk = 0;
+    cachedShardCount = 0;
     if (!manifest || !("caches" in window)) return;
     try {
       var cache = await caches.open(CACHE_NAME);
-      for (var i = 0; i < manifest.shards.length; i++) {
-        var sh = manifest.shards[i];
-        var hit = await cache.match(CDN_BASE + sh.file);
-        if (hit) cachedBytesOnDisk += sh.bytes;
+      var checks = await Promise.all(manifest.shards.map(function (sh) {
+        return cache.match(CDN_BASE + sh.file).then(function (hit) { return hit ? sh.bytes : 0; });
+      }));
+      for (var i = 0; i < checks.length; i++) {
+        if (checks[i] > 0) {
+          cachedBytesOnDisk += checks[i];
+          cachedShardCount++;
+        }
       }
     } catch (e) {
       cachedBytesOnDisk = 0;
+      cachedShardCount = 0;
     }
   }
 
@@ -757,65 +807,124 @@
       st.textContent = "lazy mode: 100% cached locally (" + fmtMiB(total) + "), click to mount.";
     } else if (cachedBytesOnDisk > 0) {
       badge.className = "lazy-badge warn";
-      badge.textContent = "PARTIAL CACHE · " + fmtMiB(rem) + " LEFT";
-      btnLoad.textContent = isEn ? ("Resume Download (" + fmtMiB(rem) + " left)") : ("确认继续下载剩余 " + fmtMiB(rem) + " 并加载");
+      badge.textContent = "RESUMABLE · " + cachedShardCount + "/" + nSh + " CACHED";
+      btnLoad.textContent = isEn ? ("Resume Download (" + fmtMiB(rem) + " left)") : ("继续断点续传 (剩余 " + fmtMiB(rem) + ")");
       desc.innerHTML = isEn
-        ? (fmtMiB(cachedBytesOnDisk) + " cached locally; <strong>" + fmtMiB(rem) + "</strong> remaining across " + nSh + " shards (&gt; 10 MiB threshold). Confirm to resume?")
-        : ("本地已缓存 " + fmtMiB(cachedBytesOnDisk) + "，仍需下载 <strong>" + fmtMiB(rem) + "</strong>（共 " + nSh + " 个分片，超过 10 MiB 懒加载阈值）。是否确认继续下载并装入内存？");
-      st.textContent = "lazy mode: paused at >10 MiB gate (" + fmtMiB(rem) + " remaining).";
+        ? (fmtMiB(cachedBytesOnDisk) + " (" + cachedShardCount + "/" + nSh + " chunks) saved locally; <strong>" + fmtMiB(rem) + "</strong> remaining. Multi-CDN parallel resume will skip all cached chunks.")
+        : ("本地已安全断点缓存 " + fmtMiB(cachedBytesOnDisk) + "（" + cachedShardCount + "/" + nSh + " 个 4 MiB 分块），仍需下载 <strong>" + fmtMiB(rem) + "</strong>。点击下方按钮将通过多节点并发直接续传剩余分块。");
+      st.textContent = "lazy mode: resumable checkpoint (" + cachedShardCount + "/" + nSh + " chunks cached, " + fmtMiB(rem) + " left).";
     } else {
       badge.className = "lazy-badge warn";
       badge.textContent = "NOT LOADED · 0 B USED";
       btnLoad.textContent = isEn ? ("Confirm Download & Load Model (" + fmtMiB(total) + ")") : ("确认下载并加载模型 (" + fmtMiB(total) + ")");
       desc.innerHTML = isEn
-        ? ("This " + manifest.n_layers + "-layer " + pStr2 + " pure <strong>Adel-DH</strong> model totals <strong>" + fmtMiB(total) + "</strong> (" + nSh + " Q8/Q4 shards), exceeding the 10 MiB auto-load threshold. Nothing is downloaded until you confirm; shards persist in your browser Cache API for instant 0-byte offline reloads.")
-        : ("本模型为 " + manifest.n_layers + " 层 " + pStr2 + " 参数纯 <strong>Adel-DH</strong>（Q8 词表 + Q4 主体，共 " + nSh + " 个分片，总计 <strong>" + fmtMiB(total) + "</strong>，已超过 10 MiB 自动加载上限）。为节省你的流量，页面打开不会自动下载；确认下载后会自动持久化写入浏览器本地 Cache API，下次访问 0 流量瞬时加载。");
+        ? ("This " + manifest.n_layers + "-layer " + pStr2 + " pure <strong>Adel-DH</strong> model totals <strong>" + fmtMiB(total) + "</strong> (" + nSh + " x 4 MiB chunks), exceeding the 10 MiB auto-load threshold. Downloads run across up to 6 parallel CDN mirrors with automatic 4 MiB resumable checkpoints in browser Cache API.")
+        : ("本模型为 " + manifest.n_layers + " 层 " + pStr2 + " 参数纯 <strong>Adel-DH</strong>（Q8 词表 + Q4 主体，拆分为 " + nSh + " 个 4 MiB 分块，总计 <strong>" + fmtMiB(total) + "</strong>，超过 10 MiB 自动加载上限）。确认后将通过 <strong>6 个全球 CDN 节点多线程并发加速</strong> 下载，每完成 4 MiB 立即写入本地 Cache API，随时可暂停/刷新断点续传，下次访问 0 流量瞬时加载。");
       st.textContent = "lazy mode: model is " + fmtMiB(total) + " (> 10 MiB), waiting for your confirmation.";
     }
   }
 
-  async function fetchWithProgress(url, cache, onChunk) {
+  function getActiveMirrors(mode) {
+    var list = CDN_MIRRORS.filter(function (m) {
+      if (mode === "jsd") return m.group === "jsd";
+      if (mode === "origin") return m.group === "origin";
+      return true;
+    });
+    return list.length ? list : CDN_MIRRORS.slice();
+  }
+
+  async function fetchJsonFast(relFile) {
+    var urls = [
+      CDN_BASE + relFile,
+      "https://fastly.jsdelivr.net/gh/LIghtJUNction/adel-mke-weights@main/" + relFile,
+      "https://gcore.jsdelivr.net/gh/LIghtJUNction/adel-mke-weights@main/" + relFile
+    ];
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        var ctrl = new AbortController();
+        var tid = setTimeout(function () { ctrl.abort(); }, 8000);
+        var resp = await fetch(urls[i], { cache: "no-cache", signal: ctrl.signal });
+        clearTimeout(tid);
+        if (resp.ok) return await resp.json();
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  async function fetchSingleWithTimeout(url, expectedBytes, parentSignal, onDelta) {
+    var ctrl = new AbortController();
+    var onParentAbort = function () { ctrl.abort(); };
+    if (parentSignal) {
+      if (parentSignal.aborted) { ctrl.abort(); }
+      else parentSignal.addEventListener("abort", onParentAbort, { once: true });
+    }
+    var stallTimer = null;
+    var hardTimer = setTimeout(function () { ctrl.abort(); }, 45000);
+    function bumpStall() {
+      if (stallTimer) clearTimeout(stallTimer);
+      stallTimer = setTimeout(function () { ctrl.abort(); }, 12000);
+    }
+    bumpStall();
+    try {
+      var resp = await fetch(url, { signal: ctrl.signal });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      var out;
+      if (resp.body && resp.body.getReader) {
+        var reader = resp.body.getReader();
+        var parts = [];
+        var got = 0;
+        while (true) {
+          var rd = await reader.read();
+          if (rd.done) break;
+          bumpStall();
+          parts.push(rd.value);
+          got += rd.value.byteLength;
+          if (onDelta) onDelta(rd.value.byteLength);
+        }
+        out = new Uint8Array(got);
+        var p = 0;
+        for (var i = 0; i < parts.length; i++) {
+          out.set(parts[i], p);
+          p += parts[i].byteLength;
+        }
+      } else {
+        var ab = await resp.arrayBuffer();
+        out = new Uint8Array(ab);
+        if (onDelta) onDelta(out.byteLength);
+      }
+      if (expectedBytes > 0 && out.byteLength !== expectedBytes) {
+        throw new Error("size mismatch " + out.byteLength + "!=" + expectedBytes);
+      }
+      return out;
+    } finally {
+      clearTimeout(hardTimer);
+      if (stallTimer) clearTimeout(stallTimer);
+      if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
+    }
+  }
+
+  async function fetchSmallMultiMirror(relFile, cache, parentSignal) {
+    var keyUrl = CDN_BASE + relFile;
     if (cache) {
-      var cached = await cache.match(url);
-      if (cached) {
-        var abCached = await cached.arrayBuffer();
-        onChunk(abCached.byteLength, true);
-        return new Uint8Array(abCached);
+      var hit = await cache.match(keyUrl);
+      if (hit) return new Uint8Array(await hit.arrayBuffer());
+    }
+    var mode = dlMirrorSel ? dlMirrorSel.value : "auto";
+    var pool = getActiveMirrors(mode);
+    var lastErr = null;
+    for (var i = 0; i < pool.length; i++) {
+      try {
+        var data = await fetchSingleWithTimeout(pool[i].base + relFile, 0, parentSignal, null);
+        if (cache) {
+          try { await cache.put(keyUrl, new Response(data.buffer.slice(0), { headers: { "Content-Type": "application/octet-stream" } })); } catch (ce) {}
+        }
+        return data;
+      } catch (e) {
+        if (parentSignal && parentSignal.aborted) throw e;
+        lastErr = e;
       }
     }
-    var resp = await fetch(url);
-    if (!resp.ok) throw new Error("HTTP " + resp.status + " fetching " + url);
-    if (resp.body && resp.body.getReader) {
-      var reader = resp.body.getReader();
-      var chunks = [];
-      var total = 0;
-      while (true) {
-        var rd = await reader.read();
-        if (rd.done) break;
-        chunks.push(rd.value);
-        total += rd.value.byteLength;
-        onChunk(rd.value.byteLength, false);
-      }
-      var merged = new Uint8Array(total);
-      var pos = 0;
-      for (var i = 0; i < chunks.length; i++) {
-        merged.set(chunks[i], pos);
-        pos += chunks[i].byteLength;
-      }
-      if (cache) {
-        try {
-          await cache.put(url, new Response(merged.buffer, { headers: { "Content-Type": "application/octet-stream" } }));
-        } catch (ce) {}
-      }
-      return merged;
-    } else {
-      var ab = await resp.arrayBuffer();
-      onChunk(ab.byteLength, false);
-      if (cache) {
-        try { await cache.put(url, new Response(ab)); } catch (ce2) {}
-      }
-      return new Uint8Array(ab);
-    }
+    throw lastErr || new Error("failed fetching " + relFile);
   }
 
   async function loadModelInteractive(askPopupIfNeeded) {
@@ -824,16 +933,15 @@
     var cfg = MODELS[activeModelId];
     CACHE_NAME = cfg.cacheName;
     if (!manifest) {
-      var mr = await fetch(CDN_BASE + cfg.manifestFile);
-      if (!mr.ok) throw new Error("manifest HTTP " + mr.status);
-      manifest = await mr.json();
+      manifest = await fetchJsonFast(cfg.manifestFile);
+      if (!manifest) throw new Error("manifest fetch failed");
       manifests[activeModelId] = manifest;
       applyManifestToUI(manifest);
       await inspectCacheState();
     }
     var rem = Math.max(0, manifest.total_bytes - cachedBytesOnDisk);
     if (askPopupIfNeeded && rem > LAZY_CONFIRM_BYTES) {
-      var msg = "MKE 纯 Adel-DH 高考作文模型需要下载 " + fmtMiB(rem) + " 权重分片（超过 10 MiB 懒加载阈值，下载后自动缓存到本地浏览器，下次 0 流量加载）。\n\n是否确认现在开始下载并加载？";
+      var msg = "MKE 纯 Adel-DH 高考作文模型需要下载 " + fmtMiB(rem) + " 权重分块（支持 6 节点多线程并发加速与 4 MiB 断点续传，下载后自动缓存到本地浏览器，下次 0 流量加载）。\n\n是否确认现在开始下载并加载？";
       if (!window.confirm(msg)) {
         document.getElementById("lazy-gate").scrollIntoView({ behavior: "smooth", block: "center" });
         return false;
@@ -841,7 +949,14 @@
     }
 
     isLoading = true;
+    dlPausedByUser = false;
+    dlAbortCtrl = new AbortController();
+    var signal = dlAbortCtrl.signal;
     btnLoad.disabled = true;
+    if (btnPauseDl) { btnPauseDl.style.display = "inline-block"; btnPauseDl.disabled = false; }
+    if (dlMirrorSel) dlMirrorSel.disabled = true;
+    if (dlThreadSel) dlThreadSel.disabled = true;
+
     var progWrap = document.getElementById("prog-wrap");
     var progFill = document.getElementById("prog-fill");
     var progMeta = document.getElementById("prog-meta");
@@ -849,49 +964,196 @@
     progWrap.style.display = "block";
     progMeta.style.display = "block";
     badge.className = "lazy-badge";
-    badge.textContent = "LOADING...";
+    badge.textContent = "ACCELERATING...";
     document.getElementById("gen-tag").textContent = "DOWNLOADING / MOUNTING...";
 
     try {
       var cache = ("caches" in window) ? await caches.open(CACHE_NAME) : null;
 
       // 1. Instantiate freestanding SIMD128 WASM engine + fetch tokenizer
-      progMeta.textContent = "加载 4 行展开 WASM SIMD128 引擎与中文 BPE 词表...";
-      var wasmResp = await fetch(cfg.wasmFile);
+      progMeta.textContent = "加载 WASM SIMD128 i16-dot 引擎与中文 BPE 词表...";
+      var wasmResp = await fetch(cfg.wasmFile, { signal: signal });
       if (!wasmResp.ok) throw new Error("WASM HTTP " + wasmResp.status);
       var wasmBuf = await wasmResp.arrayBuffer();
       var inst = await WebAssembly.instantiate(wasmBuf, {});
       var w = inst.instance.exports;
 
-      var tokBytes = await fetchWithProgress(CDN_BASE + cfg.tokenizerFile, cache, function () {});
+      var tokBytes = await fetchSmallMultiMirror(cfg.tokenizerFile, cache, signal);
       var td = JSON.parse(new TextDecoder("utf-8").decode(tokBytes));
       initTokenizer(td);
 
-      // 2. Stream all manifest shards directly into WASM static model_buf (zero extra JS copy!)
+      // 2. Precompute shard byte offsets in WASM static model_buf
       var basePtr = w.get_model_buf_ptr();
       var memU8 = new Uint8Array(w.memory.buffer, basePtr, manifest.total_bytes);
       var totalBytes = manifest.total_bytes;
-      var loadedBytes = 0;
-      var netBytes = 0;
-      var offset = 0;
-      var tStart = performance.now();
-
-      for (var s = 0; s < manifest.shards.length; s++) {
-        var sh = manifest.shards[s];
-        var shardIdx = s + 1;
-        var shardData = await fetchWithProgress(CDN_BASE + sh.file, cache, function (delta, fromCache) {
-          loadedBytes += delta;
-          if (!fromCache) netBytes += delta;
-          var pct = Math.min(100, (loadedBytes / totalBytes) * 100);
-          progFill.style.width = pct.toFixed(1) + "%";
-          var dtSec = Math.max(0.05, (performance.now() - tStart) / 1000);
-          var spd = (netBytes / 1048576 / dtSec).toFixed(1);
-          progMeta.textContent = (fromCache ? "[本地缓存] " : "[CDN 下载 " + spd + " MiB/s] ") +
-            fmtMiB(loadedBytes) + " / " + fmtMiB(totalBytes) + " (" + pct.toFixed(1) + "%) · 分片 " + shardIdx + "/" + manifest.shards.length;
-        });
-        memU8.set(shardData, offset);
-        offset += shardData.byteLength;
+      var nShards = manifest.shards.length;
+      var offsets = new Array(nShards);
+      var accOff = 0;
+      for (var i = 0; i < nShards; i++) {
+        offsets[i] = accOff;
+        accOff += manifest.shards[i].bytes;
       }
+
+      // 3. First restore ALL already-cached 4 MiB chunks directly from local Cache API (0 B network!)
+      var doneBytes = 0;
+      var doneCount = 0;
+      var pending = [];
+      for (var s = 0; s < nShards; s++) {
+        if (signal.aborted) throw new DOMException("Paused", "AbortError");
+        var sh = manifest.shards[s];
+        var hit = cache ? await cache.match(CDN_BASE + sh.file) : null;
+        if (hit) {
+          var cachedU8 = new Uint8Array(await hit.arrayBuffer());
+          if (cachedU8.byteLength === sh.bytes) {
+            memU8.set(cachedU8, offsets[s]);
+            doneBytes += sh.bytes;
+            doneCount++;
+            continue;
+          }
+        }
+        pending.push(s);
+      }
+
+      cachedBytesOnDisk = doneBytes;
+      cachedShardCount = doneCount;
+
+      var inFlightBytes = new Float64Array(nShards);
+      var speedSamples = []; // [{t, b}] 3-second sliding window
+      var netBytesWindow = 0;
+      var mirrorMode = dlMirrorSel ? dlMirrorSel.value : "auto";
+      var poolDefs = getActiveMirrors(mirrorMode);
+      var mirrors = poolDefs.map(function (m) {
+        return { id: m.id, label: m.label, base: m.base, ewmaBps: m.initBps, inFlight: 0, failCount: 0, cooldownUntil: 0 };
+      });
+      var activeMirrorLabel = mirrors[0].label;
+      var lastUiTs = 0;
+
+      function updateProgressUI(force) {
+        var now = performance.now();
+        if (!force && now - lastUiTs < 90) return;
+        lastUiTs = now;
+        var inflightSum = 0;
+        for (var k = 0; k < nShards; k++) inflightSum += inFlightBytes[k];
+        var curBytes = Math.min(totalBytes, doneBytes + inflightSum);
+        var pct = Math.min(100, (curBytes / totalBytes) * 100);
+        progFill.style.width = pct.toFixed(1) + "%";
+
+        // 3s sliding window speed
+        while (speedSamples.length > 0 && now - speedSamples[0].t > 3500) {
+          netBytesWindow -= speedSamples[0].b;
+          speedSamples.shift();
+        }
+        var winSec = speedSamples.length >= 2 ? Math.max(0.25, (now - speedSamples[0].t) / 1000) : 0.5;
+        var bps = netBytesWindow / winSec;
+        var mibSec = bps / 1048576;
+        var remBytes = Math.max(0, totalBytes - curBytes);
+        var etaStr = (mibSec > 0.03) ? (" · 剩余 ~" + Math.ceil(remBytes / Math.max(bps, 1)) + "s") : "";
+        var threads = Math.min(pending.length || 1, parseInt(dlThreadSel ? dlThreadSel.value : "6", 10) || 6);
+        progMeta.textContent = (pending.length === 0)
+          ? ("[本地缓存 0 B 流量] " + fmtMiB(curBytes) + " / " + fmtMiB(totalBytes) + " (100.0%) · 断点块 " + doneCount + "/" + nShards)
+          : ("[" + threads + "线程并发 · " + mibSec.toFixed(2) + " MiB/s" + etaStr + " · " + activeMirrorLabel + "] " +
+             fmtMiB(curBytes) + " / " + fmtMiB(totalBytes) + " (" + pct.toFixed(1) + "%) · 已断点缓存 " + doneCount + "/" + nShards + " 块");
+      }
+
+      updateProgressUI(true);
+
+      // 4. Multi-mirror adaptive worker pool (N concurrent 4 MiB shard streams)
+      if (pending.length > 0) {
+        var concurrency = Math.max(1, Math.min(pending.length, parseInt(dlThreadSel ? dlThreadSel.value : "6", 10) || 6));
+        var queuePos = 0;
+
+        function pickMirror(excludeIds) {
+          var now = performance.now();
+          var best = null;
+          var bestScore = -1;
+          for (var m = 0; m < mirrors.length; m++) {
+            var mi = mirrors[m];
+            if (excludeIds && excludeIds.indexOf(mi.id) >= 0) continue;
+            if (mi.cooldownUntil > now) continue;
+            var score = mi.ewmaBps / (1 + mi.inFlight * 1.15);
+            if (score > bestScore) { bestScore = score; best = mi; }
+          }
+          if (!best) {
+            // All mirrors cooling down or excluded: pick least-recently-failed / soonest cooldown
+            for (var m2 = 0; m2 < mirrors.length; m2++) {
+              if (!best || mirrors[m2].cooldownUntil < best.cooldownUntil) best = mirrors[m2];
+            }
+          }
+          return best;
+        }
+
+        async function downloadShardWithRetry(shardIdx) {
+          var sh = manifest.shards[shardIdx];
+          var tried = [];
+          var maxAttempts = Math.max(6, mirrors.length * 2);
+          var lastErr = null;
+          for (var attempt = 0; attempt < maxAttempts; attempt++) {
+            if (signal.aborted) throw new DOMException("Paused", "AbortError");
+            var mi = pickMirror(tried.length < mirrors.length ? tried : null);
+            mi.inFlight++;
+            var t0 = performance.now();
+            inFlightBytes[shardIdx] = 0;
+            try {
+              var data = await fetchSingleWithTimeout(mi.base + sh.file, sh.bytes, signal, function (delta) {
+                inFlightBytes[shardIdx] += delta;
+                var now = performance.now();
+                speedSamples.push({ t: now, b: delta });
+                netBytesWindow += delta;
+                activeMirrorLabel = mi.label;
+                updateProgressUI(false);
+              });
+              var dt = Math.max(0.05, (performance.now() - t0) / 1000);
+              var instBps = sh.bytes / dt;
+              mi.ewmaBps = mi.ewmaBps * 0.55 + instBps * 0.45;
+              mi.failCount = 0;
+              mi.cooldownUntil = 0;
+              mi.inFlight--;
+
+              // Write directly into WASM memory & immediately persist 4 MiB checkpoint to Cache API
+              memU8.set(data, offsets[shardIdx]);
+              inFlightBytes[shardIdx] = 0;
+              doneBytes += sh.bytes;
+              doneCount++;
+              cachedBytesOnDisk = doneBytes;
+              cachedShardCount = doneCount;
+              if (cache) {
+                try {
+                  await cache.put(CDN_BASE + sh.file, new Response(data.buffer.slice(0), { headers: { "Content-Type": "application/octet-stream" } }));
+                } catch (ce) {}
+              }
+              updateProgressUI(true);
+              return;
+            } catch (err) {
+              mi.inFlight--;
+              inFlightBytes[shardIdx] = 0;
+              if (signal.aborted) throw err;
+              mi.failCount++;
+              var cdMs = Math.min(45000, 6000 * Math.pow(2, Math.min(3, mi.failCount - 1)));
+              mi.cooldownUntil = performance.now() + cdMs;
+              mi.ewmaBps = Math.max(60000, mi.ewmaBps * 0.45);
+              tried.push(mi.id);
+              lastErr = err;
+              await new Promise(function (r) { setTimeout(r, 250 + Math.random() * 450); });
+            }
+          }
+          throw lastErr || new Error("shard " + sh.file + " failed after retries");
+        }
+
+        async function workerLoop() {
+          while (true) {
+            if (signal.aborted) return;
+            var pos = queuePos++;
+            if (pos >= pending.length) return;
+            await downloadShardWithRetry(pending[pos]);
+          }
+        }
+
+        var workers = [];
+        for (var wIdx = 0; wIdx < concurrency; wIdx++) workers.push(workerLoop());
+        await Promise.all(workers);
+      }
+
+      if (signal.aborted) throw new DOMException("Paused", "AbortError");
 
       progMeta.textContent = "正在初始化 " + manifest.n_layers + " 层纯 Adel-DH 矩阵态引擎...";
       var rc = w.init_model(totalBytes);
@@ -899,6 +1161,7 @@
 
       wasm = w;
       cachedBytesOnDisk = totalBytes;
+      cachedShardCount = nShards;
       gpuEngine = null;
       var gpuFn = cfg.gpuFactory ? window[cfg.gpuFactory] : null;
       if (cfg.useWebGPU && typeof gpuFn === "function" && navigator.gpu) {
@@ -914,19 +1177,37 @@
       progMeta.textContent = gpuEngine
         ? ("就绪 [WebGPU GPU 加速, Golden diff=" + gpuEngine.goldenDiff.toExponential(2) + "]: " + fmtMiB(totalBytes) + " 已缓存，下次访问 0 流量。")
         : ("就绪 [WASM SIMD128 i16-dot]: " + fmtMiB(totalBytes) + " 已装入内存（本地缓存已生效，下次访问 0 流量）。");
+      if (btnPauseDl) btnPauseDl.style.display = "none";
+      if (dlMirrorSel) dlMirrorSel.disabled = false;
+      if (dlThreadSel) dlThreadSel.disabled = false;
+      dlAbortCtrl = null;
+      isLoading = false;
       updateLazyGateUI();
       drawMemScope(0);
       essayOut.innerHTML = '<span style="color:var(--good);font-family:var(--mono);font-size:12px;">模型已就绪（' + (gpuEngine ? 'WebGPU GPU 加速' : 'WASM SIMD128 i16-dot') + ' · ' + manifest.n_layers + ' 层 ' + fmtParams(manifest.total_params) + ' 纯 Adel-DH，零 Attention，' + fmtState(manifest.state_bytes) + ' 恒定 O(1) 态）。点击「生成 800 字高考作文」开始本地实时写作。</span>';
-      isLoading = false;
       return true;
     } catch (err) {
       isLoading = false;
+      dlAbortCtrl = null;
       btnLoad.disabled = false;
+      if (btnPauseDl) btnPauseDl.style.display = "none";
+      if (dlMirrorSel) dlMirrorSel.disabled = false;
+      if (dlThreadSel) dlThreadSel.disabled = false;
+      await inspectCacheState();
+      if (dlPausedByUser || (err && err.name === "AbortError")) {
+        updateLazyGateUI();
+        badge.className = "lazy-badge warn";
+        badge.textContent = "PAUSED · " + cachedShardCount + "/" + (manifest ? manifest.shards.length : 0) + " SAVED";
+        progMeta.textContent = "已暂停下载：本地已保留 " + fmtMiB(cachedBytesOnDisk) + "（" + cachedShardCount + " 个 4 MiB 断点块），点击上方按钮随时续传。";
+        document.getElementById("gen-tag").textContent = "PAUSED";
+        return false;
+      }
+      updateLazyGateUI();
       badge.className = "lazy-badge warn";
-      badge.textContent = "LOAD ERROR";
-      progMeta.textContent = "加载失败: " + err.message;
-      document.getElementById("engine-status").textContent = "load error: " + err.message;
-      document.getElementById("gen-tag").textContent = "ERROR";
+      badge.textContent = "LOAD ERROR · RESUMABLE";
+      progMeta.textContent = "下载中断: " + err.message + "（已保留 " + fmtMiB(cachedBytesOnDisk) + " 断点缓存，点击按钮即可直接续传）";
+      document.getElementById("engine-status").textContent = "load interrupted (" + err.message + ") — resumable from " + fmtMiB(cachedBytesOnDisk);
+      document.getElementById("gen-tag").textContent = "INTERRUPTED";
       return false;
     }
   }
@@ -935,11 +1216,26 @@
     loadModelInteractive(false);
   });
 
+  if (btnPauseDl) {
+    btnPauseDl.addEventListener("click", function () {
+      if (isLoading && dlAbortCtrl) {
+        dlPausedByUser = true;
+        btnPauseDl.disabled = true;
+        dlAbortCtrl.abort();
+      }
+    });
+  }
+
   btnClear.addEventListener("click", async function () {
+    if (isLoading && dlAbortCtrl) {
+      dlPausedByUser = true;
+      dlAbortCtrl.abort();
+    }
     if ("caches" in window) {
       await caches.delete(CACHE_NAME);
     }
     cachedBytesOnDisk = 0;
+    cachedShardCount = 0;
     if (!wasm) {
       updateLazyGateUI();
       document.getElementById("prog-meta").style.display = "block";
@@ -1210,7 +1506,7 @@
     }
     var dt = performance.now() - t0;
     var tps = 40000 / Math.max(0.1, dt);
-    var backendName = gpuEngine ? "WebGPU" : "WASM SIMD128 4-Row";
+    var backendName = gpuEngine ? "WebGPU" : "WASM SIMD128 i16-dot";
     document.getElementById("spec-speed").textContent = tps.toFixed(2) + " tok/s";
     out.textContent = "[" + backendName + "] 40 tok in " + dt.toFixed(0) + " ms (" + (dt / 40).toFixed(1) + " ms/tok = " + tps.toFixed(2) + " tok/s) | Golden diff=" + maxDiff.toExponential(2);
   });
@@ -1232,13 +1528,8 @@
     btnLoad.disabled = false;
     manifest = manifests[mid] || null;
     if (!manifest) {
-      try {
-        var mr = await fetch(CDN_BASE + MODELS[mid].manifestFile);
-        if (mr.ok) {
-          manifest = await mr.json();
-          manifests[mid] = manifest;
-        }
-      } catch (e) {}
+      manifest = await fetchJsonFast(MODELS[mid].manifestFile);
+      if (manifest) manifests[mid] = manifest;
     }
     if (manifest) {
       applyManifestToUI(manifest);
@@ -1259,7 +1550,7 @@
     drawMemScope(0);
     try {
       var results = await Promise.all(["amk3", "amq3"].map(function (id) {
-        return fetch(CDN_BASE + MODELS[id].manifestFile).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+        return fetchJsonFast(MODELS[id].manifestFile);
       }));
       if (results[0]) {
         manifests.amk3 = results[0];
