@@ -328,11 +328,11 @@
       </div>
       <div class="model-switch" id="model-switch">
         <button class="model-opt active" type="button" data-model="amk3" id="opt-amk3">
-          <strong><span data-lang="zh">⚡ 轻量高速版（手机推荐 · AMK3 12L）</span><span data-lang="en">⚡ Compact Fast (Mobile · AMK3 12L)</span></strong>
+          <strong><span data-lang="zh">[FAST] 轻量极速版（手机省流量 · AMK3 12L）</span><span data-lang="en">[FAST] Compact Fast (Mobile · AMK3 12L)</span></strong>
           <span class="mo-sub" id="sub-opt-amk3">loading manifest...</span>
         </button>
         <button class="model-opt" type="button" data-model="amq3" id="opt-amq3">
-          <strong><span data-lang="zh">✦ 满血质量版（桌面/Wi-Fi · AMQ3 24L）</span><span data-lang="en">✦ Full Quality (Desktop/Wi-Fi · AMQ3 24L)</span></strong>
+          <strong><span data-lang="zh">[HQ] 满血高质量版（推荐 · 审题精准 · AMQ3 24L）</span><span data-lang="en">[HQ] Full Quality (Recommended · AMQ3 24L)</span></strong>
           <span class="mo-sub" id="sub-opt-amq3">loading manifest...</span>
         </button>
       </div>
@@ -501,8 +501,8 @@
       id: "amk3",
       manifestFile: "amk3_manifest.json",
       tokenizerFile: "amk3_tokenizer.json",
-      wasmFile: "./adel_amk3.wasm?v=1",
-      cacheName: "adel-amk3-v2",
+      wasmFile: "./adel_amk3.wasm?v=2",
+      cacheName: "adel-amk3-v3",
       useWebGPU: true,
       gpuFactory: "createWebGPUAMK3",
       assistantPrefix: "assistant\n",
@@ -513,7 +513,7 @@
       id: "amq3",
       manifestFile: "amq3_manifest.json",
       tokenizerFile: "amq3_tokenizer.json",
-      wasmFile: "./adel_amq3.wasm?v=1",
+      wasmFile: "./adel_amq3.wasm?v=2",
       cacheName: "adel-amq3-v1",
       useWebGPU: true,
       gpuFactory: "createWebGPUAMQ3",
@@ -595,8 +595,8 @@
     document.getElementById("h1-zh").textContent = "MKE 纯 Adel-DH — " + pStr + " 零 Attention 高考作文语言模型（WebGPU 自动加速 · 纯浏览器 WASM）";
     document.getElementById("h1-en").textContent = "MKE Pure Adel-DH — " + pStr + " Zero-Attention Gaokao Essay LM (WebGPU + Lazy WASM)";
     var cfg = MODELS[activeModelId];
-    var accelZh = cfg.useWebGPU ? "<strong>WebGPU 自动加速</strong> 与 4 行展开 WASM SIMD128" : "<strong>4 行展开 WASM SIMD128</strong>（手机轻量极速）";
-    var accelEn = cfg.useWebGPU ? "automatic <strong>WebGPU</strong> or 4-row WASM SIMD128" : "<strong>4-row WASM SIMD128</strong> (mobile-first speed)";
+    var accelZh = cfg.useWebGPU ? "<strong>WebGPU 自动加速</strong> 与 WASM SIMD128 i16-dot" : "<strong>WASM SIMD128 i16-dot</strong>（手机轻量极速）";
+    var accelEn = cfg.useWebGPU ? "automatic <strong>WebGPU</strong> or WASM SIMD128 i16-dot" : "<strong>WASM SIMD128 i16-dot</strong> (mobile-first speed)";
     document.getElementById("sub-zh").innerHTML = "基于 Lean 4 形式化证明的「模型知识提取（MKE）」理论，从 " + cfg.teacherName + " 提取至 <strong>100% 纯 Adel-DH（" + m.n_layers + " 层统一矩阵态 Householder-Delta、零 Attention、零 KV-Cache）</strong>。总重仅 <strong>" + bStr + "</strong>（" + nSh + " 分片），Clean 验证集 PPL " + m.val_ppl_bf16 + " BF16 / " + m.val_ppl_quant + " Q8/Q4，在 " + sStr + " 恒定 O(1) 态中通过 " + accelZh + " 实时流式写作。";
     document.getElementById("sub-en").innerHTML = "Extracted via Lean-4-verified Model Knowledge Extraction (MKE) from " + cfg.teacherName + " into <strong>100% Pure Adel-DH (" + m.n_layers + "L uniform matrix-state Householder-Delta, 0 Attention, 0 KV-Cache)</strong>. Weighs <strong>" + bStr + "</strong> (" + nSh + " shards), Clean Val PPL " + m.val_ppl_bf16 + " BF16 / " + m.val_ppl_quant + " Q8/Q4, streaming in flat " + sStr + " O(1) state via " + accelEn + ".";
 
@@ -727,7 +727,7 @@
     var isEn = document.body.classList.contains("en");
 
     if (wasm && manifest) {
-      var modeLabel = gpuEngine ? "WebGPU GPU" : "WASM SIMD128 (4-Row)";
+      var modeLabel = gpuEngine ? "WebGPU GPU" : "WASM SIMD128 (i16-dot)";
       var pStr = fmtParams(manifest.total_params);
       var sStr = fmtState(manifest.state_bytes);
       gate.classList.add("ready");
@@ -736,9 +736,9 @@
       btnLoad.disabled = true;
       btnLoad.textContent = isEn ? ("Model Ready (" + modeLabel + ")") : ("模型已就绪 (" + modeLabel + ")");
       st.innerHTML = '<span class="ok">ready (' + modeLabel + ')</span> &middot; ' + MODELS[activeModelId].baseName + ' Pure Adel-DH ' + manifest.n_layers + 'L (' + pStr + ' Q8/Q4) &middot; 0 Attention &middot; ' + sStr + ' O(1) state';
-      document.getElementById("gen-tag").textContent = gpuEngine ? "READY (WEBGPU)" : "READY (WASM SIMD128)";
-      document.getElementById("spec-engine").textContent = gpuEngine ? "WebGPU GPU" : "WASM 4-Row";
-      document.getElementById("bench-backend").textContent = gpuEngine ? "WebGPU Compute" : "WASM32 SIMD128 (4-Row)";
+      document.getElementById("gen-tag").textContent = gpuEngine ? "READY (WEBGPU)" : "READY (WASM i16-dot)";
+      document.getElementById("spec-engine").textContent = gpuEngine ? "WebGPU GPU" : "WASM i16-dot";
+      document.getElementById("bench-backend").textContent = gpuEngine ? "WebGPU Compute" : "WASM32 SIMD128 (i16-dot)";
       return;
     }
     if (!manifest) return;
@@ -913,10 +913,10 @@
       progFill.style.width = "100%";
       progMeta.textContent = gpuEngine
         ? ("就绪 [WebGPU GPU 加速, Golden diff=" + gpuEngine.goldenDiff.toExponential(2) + "]: " + fmtMiB(totalBytes) + " 已缓存，下次访问 0 流量。")
-        : ("就绪 [4 行展开 WASM SIMD128]: " + fmtMiB(totalBytes) + " 已装入内存（本地缓存已生效，下次访问 0 流量）。");
+        : ("就绪 [WASM SIMD128 i16-dot]: " + fmtMiB(totalBytes) + " 已装入内存（本地缓存已生效，下次访问 0 流量）。");
       updateLazyGateUI();
       drawMemScope(0);
-      essayOut.innerHTML = '<span style="color:var(--good);font-family:var(--mono);font-size:12px;">模型已就绪（' + (gpuEngine ? 'WebGPU GPU 加速' : 'WASM SIMD128 4行展开') + ' · ' + manifest.n_layers + ' 层 ' + fmtParams(manifest.total_params) + ' 纯 Adel-DH，零 Attention，' + fmtState(manifest.state_bytes) + ' 恒定 O(1) 态）。点击「生成 800 字高考作文」开始本地实时写作。</span>';
+      essayOut.innerHTML = '<span style="color:var(--good);font-family:var(--mono);font-size:12px;">模型已就绪（' + (gpuEngine ? 'WebGPU GPU 加速' : 'WASM SIMD128 i16-dot') + ' · ' + manifest.n_layers + ' 层 ' + fmtParams(manifest.total_params) + ' 纯 Adel-DH，零 Attention，' + fmtState(manifest.state_bytes) + ' 恒定 O(1) 态）。点击「生成 800 字高考作文」开始本地实时写作。</span>';
       isLoading = false;
       return true;
     } catch (err) {
