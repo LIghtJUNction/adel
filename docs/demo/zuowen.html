@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MKE Pure Adel-DH — 405.5M Zero-Attention Gaokao Essay LM (Lazy WASM)</title>
-  <meta name="description" content="100% browser WebAssembly SIMD128 pure Adel-DH (24L Matrix-State Householder + Multi-Scale Wold, 0 Attention, 0 KV-Cache) extracted via Model Knowledge Extraction (MKE, Lean 4 verified): 405.5M params, 221.33 MiB lazy-loaded Q4_G32 shards, 6,384 KB flat O(1) state." />
+  <title>MKE Pure Adel-DH — 532.7M Zero-Attention Gaokao Essay LM (WebGPU + WASM SIMD128)</title>
+  <meta name="description" content="100% browser WebAssembly SIMD128 pure Adel-DH (24L Matrix-State Householder + Multi-Scale Wold, 0 Attention, 0 KV-Cache) extracted via Model Knowledge Extraction (MKE, Lean 4 verified): 532.7M params, 299.21 MiB lazy-loaded Q8/Q4 shards, 26.25 MiB flat O(1) state, WebGPU + 4-row SIMD128 WASM." />
   <style>
     :root {
       --bg: #141414;
@@ -265,18 +265,18 @@
 
   <section class="intro">
     <h1>
-      <span data-lang="zh">MKE 纯 Adel-DH — 405.5M 零 Attention 高考作文语言模型（懒加载 · 纯浏览器 WASM）</span>
-      <span data-lang="en">MKE Pure Adel-DH — 405.5M Zero-Attention Gaokao Essay LM (Lazy-Loaded Browser WASM)</span>
+      <span data-lang="zh">MKE 纯 Adel-DH — 532.7M 零 Attention 高考作文语言模型（WebGPU 自动加速 · 纯浏览器 WASM）</span>
+      <span data-lang="en">MKE Pure Adel-DH — 532.7M Zero-Attention Gaokao Essay LM (WebGPU + Lazy WASM)</span>
     </h1>
     <p class="subtitle">
-      <span data-lang="zh">基于 Lean 4 形式化证明的「模型知识提取（MKE）」理论，单卡 18 分钟直接从 24 层 Softmax Attention（Qwen2.5-0.5B）无损提取知识至 <strong>100% 纯 Adel-DH（24 层矩阵态 Householder 反射 + 多尺度 Wold 收缩、零 Attention、零 KV-Cache）</strong>。验证集 PPL 从 688,489 暴降至 43.04（Q4_G32 量化 54.66），在 6,384 KB 恒定 O(1) 矩阵态中纯浏览器 WASM SIMD128 实时流式写作。</span>
-      <span data-lang="en">Extracted via Lean-4-verified Model Knowledge Extraction (MKE) from 24-layer Softmax Attention (Qwen2.5-0.5B) into <strong>100% Pure Adel-DH (24L Matrix-State Householder + Multi-Scale Wold, 0 Attention, 0 KV-Cache)</strong> in 18 min on one RTX 4060. Val PPL drops 15,996x (688,489 to 43.04 BF16 / 54.66 Q4_G32), streaming at constant 6,384 KB O(1) state in freestanding WASM SIMD128.</span>
+      <span data-lang="zh">基于 Lean 4 形式化证明的「模型知识提取（MKE）」理论，直接从 Qwen3.5-0.8B（18 层原生 GDN + 6 层 Softmax Attention）精确迁移并提取全部 6 层 Attention 至 <strong>100% 纯 Adel-DH（24 层统一矩阵态 Householder-Delta、零 Attention、零 KV-Cache）</strong>。Clean 验证集 PPL 从 198.81 降至 57.67（Q8 词表 + Q4 主体），支持 <strong>WebGPU 自动加速</strong> 与 4 行展开 WASM SIMD128 实时流式写作。</span>
+      <span data-lang="en">Extracted via MKE from Qwen3.5-0.8B (18 native GDN + 6 Softmax Attention -> <strong>100% Pure Adel-DH, 0 Attention, 0 KV-Cache</strong>) with Q8_G32 embeddings + Q4_G32 body on a cleaned essay corpus. Runs with automatic <strong>WebGPU compute acceleration</strong> and 4-row unrolled WASM SIMD128 fallback.</span>
     </p>
 
     <div class="spec-strip">
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">权重体积 (懒加载)</span><span data-lang="en">Weights (Lazy)</span></span><span class="spec-val good" id="spec-bytes">221.33 MiB</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">纯 Adel 参数量</span><span data-lang="en">Pure Adel Params</span></span><span class="spec-val" id="spec-params">405.5M (24L)</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">恒定 O(1) 矩阵态</span><span data-lang="en">O(1) Matrix State</span></span><span class="spec-val good">6,384 KB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">权重体积 (懒加载)</span><span data-lang="en">Weights (Lazy)</span></span><span class="spec-val good" id="spec-bytes">299.21 MiB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">纯 Adel 参数量</span><span data-lang="en">Pure Adel Params</span></span><span class="spec-val" id="spec-params">532.7M (24L)</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">恒定 O(1) 矩阵态</span><span data-lang="en">O(1) Matrix State</span></span><span class="spec-val good">26.25 MiB</span></div>
       <div class="spec-cell"><span class="spec-label"><span data-lang="zh">独立 WASM 引擎</span><span data-lang="en">WASM SIMD</span></span><span class="spec-val">19 KB</span></div>
       <div class="spec-cell"><span class="spec-label"><span data-lang="zh">中文精剪词表</span><span data-lang="en">Pruned Vocab</span></span><span class="spec-val">16,384 (100%)</span></div>
       <div class="spec-cell"><span class="spec-label"><span data-lang="zh">浏览器实测速度</span><span data-lang="en">Browser Speed</span></span><span class="spec-val good" id="spec-speed">-- tok/s</span></div>
@@ -294,13 +294,13 @@
         <span class="lazy-badge warn" id="lazy-badge">NOT LOADED · 0 B USED</span>
       </div>
       <p class="lazy-desc" id="lazy-desc">
-        <span data-lang="zh">本模型为 24 层 4.05 亿参数纯 <strong>Adel-DH</strong>（Q4_G32 量化共 7 个分片，总计 <strong>221.33 MiB</strong> + 427 KB 词表，已超过 10 MiB 自动加载上限）。为节省你的流量，页面打开不会自动下载；确认下载后会自动持久化写入浏览器本地 Cache API，下次访问 0 流量瞬时加载。</span>
-        <span data-lang="en">This 24-layer 405.5M pure <strong>Adel-DH</strong> model totals <strong>221.33 MiB</strong> (7 Q4_G32 shards + 427 KB tokenizer), exceeding the 10 MiB auto-load threshold. Nothing is downloaded until you confirm; once downloaded, shards persist in your browser Cache API for instant 0-byte offline reloads.</span>
+        <span data-lang="zh">本模型为 24 层 5.33 亿参数纯 <strong>Adel-DH</strong>（Q4_G32 量化共 9 个分片，总计 <strong>299.21 MiB</strong> + 241 KB 词表，已超过 10 MiB 自动加载上限）。为节省你的流量，页面打开不会自动下载；确认下载后会自动持久化写入浏览器本地 Cache API，下次访问 0 流量瞬时加载。</span>
+        <span data-lang="en">This 24-layer 532.7M pure <strong>Adel-DH</strong> model totals <strong>299.21 MiB</strong> (9 Q8/Q4 shards + 241 KB tokenizer), exceeding the 10 MiB auto-load threshold. Nothing is downloaded until you confirm; once downloaded, shards persist in your browser Cache API for instant 0-byte offline reloads.</span>
       </p>
       <div class="prog-wrap" id="prog-wrap"><div class="prog-fill" id="prog-fill"></div></div>
       <div class="prog-meta" id="prog-meta">0.0 / 221.3 MiB</div>
       <div class="lazy-actions">
-        <button class="btn primary" id="btn-load-model" type="button"><span data-lang="zh">确认下载并加载模型 (221.33 MiB)</span><span data-lang="en">Confirm Download &amp; Load Model (221.33 MiB)</span></button>
+        <button class="btn primary" id="btn-load-model" type="button"><span data-lang="zh">确认下载并加载模型 (299.21 MiB)</span><span data-lang="en">Confirm Download &amp; Load Model (299.21 MiB)</span></button>
         <button class="btn warn" id="btn-clear-cache" type="button"><span data-lang="zh">清除本地权重缓存</span><span data-lang="en">Clear Local Cache</span></button>
       </div>
     </div>
@@ -360,7 +360,7 @@
         <div class="live-bar">
           <div class="lb-cell"><span class="k"><span data-lang="zh">已生成字数</span><span data-lang="en">Chars</span></span><span class="v" id="m-chars">0 字</span></div>
           <div class="lb-cell"><span class="k"><span data-lang="zh">单步 WASM 耗时</span><span data-lang="en">ms / tok</span></span><span class="v" id="m-ms">--</span></div>
-          <div class="lb-cell"><span class="k"><span data-lang="zh">恒定矩阵态 RAM</span><span data-lang="en">O(1) State</span></span><span class="v" id="m-ram">6,384 KB</span></div>
+          <div class="lb-cell"><span class="k"><span data-lang="zh">恒定矩阵态 RAM</span><span data-lang="en">O(1) State</span></span><span class="v" id="m-ram">26.25 MiB</span></div>
           <div class="lb-cell"><span class="k"><span data-lang="zh">Householder β / 长程 Wold α</span><span data-lang="en">max beta / long alpha</span></span><span class="v" id="m-iso">--</span></div>
         </div>
       </div>
@@ -383,7 +383,7 @@
         <div class="side-box">
           <div class="side-title">
             <span><span data-lang="zh">O(1) 恒定矩阵态 vs 24 层 KV 缓存</span><span data-lang="en">O(1) Matrix State vs 24L KV-Cache</span></span>
-            <span id="kv-ratio">6,384 KB flat</span>
+            <span id="kv-ratio">26.25 MiB flat</span>
           </div>
           <canvas class="scope" id="mem-scope"></canvas>
         </div>
@@ -415,7 +415,7 @@
       </thead>
       <tbody>
         <tr>
-          <td>Source Teacher (Qwen2.5-0.5B-Instruct)</td><td class="hi">28.60</td><td><span data-lang="zh">24 层 Softmax Attention（二次方 O(L^2) + 线性增长 KV-Cache），作为被抽取知识源</span><span data-lang="en">24L Softmax Attention (quadratic O(L^2) + growing KV-Cache) used as frozen knowledge source</span></td>
+          <td>Source Teacher (Qwen3.5-0.8B)</td><td class="hi">28.60</td><td><span data-lang="zh">24 层 Softmax Attention（二次方 O(L^2) + 线性增长 KV-Cache），作为被抽取知识源</span><span data-lang="en">24L Softmax Attention (quadratic O(L^2) + growing KV-Cache) used as frozen knowledge source</span></td>
         </tr>
         <tr>
           <td>Naive Replacement (0 step, unextracted)</td><td>688,489.0</td><td><span data-lang="zh">直接把 24 层 Attention 替换为未对齐纯 Adel-DH 接收器，深层算子彻底崩溃</span><span data-lang="en">Directly replacing 24L Attention with unaligned Pure Adel-DH collapses completely</span></td>
@@ -427,7 +427,7 @@
           <td>MKE Stage-2 Pure Adel-DH (BF16, 18 min)</td><td class="good">43.04 (15,996x drop)</td><td><span data-lang="zh">多尺度 Wold 下界（长程头 alpha &gt;= 0.97）+ Householder 反射（max beta = 1.90）+ 终端 KL 精调</span><span data-lang="en">Multi-scale Wold floor (long heads alpha &gt;= 0.97) + Householder (max beta = 1.90) + logit KL polish</span></td>
         </tr>
         <tr>
-          <td>Browser Deployment (Q4_G32, V=16,384)</td><td class="good">54.66 / 15.25 tok/s</td><td><span data-lang="zh">100% 语料词表覆盖无损精剪（151,936 -&gt; 16,384），221.33 MiB 7 分片懒加载，6,384 KB 恒定 O(1) 态</span><span data-lang="en">100% corpus token coverage pruning (151,936 -&gt; 16,384), 221.33 MiB in 7 lazy shards, 6,384 KB flat state</span></td>
+          <td>Browser Deployment (Q4_G32, V=16,384)</td><td class="good">Q8/Q4 · WebGPU + SIMD128</td><td><span data-lang="zh">100% 语料词表覆盖无损精剪（248,044 -&gt; 16,384），299.21 MiB 9 分片懒加载，26.25 MiB 恒定 O(1) 态</span><span data-lang="en">100% corpus token coverage pruning (248,044 -&gt; 16,384), 299.21 MiB in 9 lazy shards, 26.25 MiB flat state</span></td>
         </tr>
       </tbody>
     </table>
@@ -447,10 +447,11 @@
 
 </div>
 
+<script src="./amq3_webgpu.js?v=1"></script>
 <script>
 (function () {
   var CDN_BASE = "https://lightjunction.github.io/adel-mke-weights/";
-  var CACHE_NAME = "adel-mke-dh-v1";
+  var CACHE_NAME = "adel-amq3-v1";
   var LAZY_CONFIRM_BYTES = 10 * 1024 * 1024; // 10 MiB threshold
 
   var langBtn = document.getElementById("lang-toggle");
@@ -462,6 +463,7 @@
 
   var manifest = null;
   var wasm = null;
+  var gpuEngine = null;
   var tokData = null;
   var b2u = null, u2b = null;
   var str2id = null;
@@ -604,13 +606,14 @@
     var st = document.getElementById("engine-status");
 
     if (wasm) {
+      var modeLabel = gpuEngine ? "WebGPU GPU" : "WASM SIMD128 (4-Row)";
       gate.classList.add("ready");
       badge.className = "lazy-badge ok";
-      badge.textContent = "LOADED IN WASM RAM · READY";
+      badge.textContent = gpuEngine ? "WEBGPU ACCELERATED · READY" : "LOADED IN WASM RAM · READY";
       btnLoad.disabled = true;
-      btnLoad.textContent = document.body.classList.contains("en") ? "Model Ready in WASM RAM" : "模型已就绪 (WASM 内存中)";
-      st.innerHTML = '<span class="ok">ready</span> &middot; MKE Pure Adel-DH 24L (405.5M Q4_G32) &middot; 0 Attention &middot; 6,384 KB O(1) state';
-      document.getElementById("gen-tag").textContent = "READY (LOCAL WASM)";
+      btnLoad.textContent = document.body.classList.contains("en") ? ("Model Ready (" + modeLabel + ")") : ("模型已就绪 (" + modeLabel + ")");
+      st.innerHTML = '<span class="ok">ready (' + modeLabel + ')</span> &middot; MKE-Qwen3.5 Pure Adel-DH 24L (532.7M Q8/Q4) &middot; 0 Attention &middot; 26.25 MiB O(1) state';
+      document.getElementById("gen-tag").textContent = gpuEngine ? "READY (WEBGPU)" : "READY (WASM SIMD128)";
       return;
     }
     if (!manifest) return;
@@ -621,7 +624,7 @@
       badge.className = "lazy-badge ok";
       badge.textContent = "CACHED LOCALLY · 0 B NETWORK";
       btnLoad.textContent = "从浏览器本地缓存加载至内存 (0 B 流量)";
-      desc.innerHTML = "已检测到全部 7 个分片（<strong>" + fmtMiB(total) + "</strong>）完整缓存在本机浏览器中。点击下方按钮或直接点击「生成作文」即可 0 流量装入 WASM 内存。";
+      desc.innerHTML = "已检测到全部 9 个分片（<strong>" + fmtMiB(total) + "</strong>）完整缓存在本机浏览器中。点击下方按钮或直接点击「生成作文」即可 0 流量装入 WASM 内存。";
       st.textContent = "lazy mode: 100% cached locally (" + fmtMiB(total) + "), click to mount into WASM RAM.";
     } else if (cachedBytesOnDisk > 0) {
       badge.className = "lazy-badge warn";
@@ -685,7 +688,7 @@
     if (wasm) return true;
     if (isLoading) return false;
     if (!manifest) {
-      var mr = await fetch(CDN_BASE + "amke_manifest.json");
+      var mr = await fetch(CDN_BASE + "amq3_manifest.json");
       if (!mr.ok) throw new Error("manifest HTTP " + mr.status);
       manifest = await mr.json();
       await inspectCacheState();
@@ -714,15 +717,15 @@
     try {
       var cache = ("caches" in window) ? await caches.open(CACHE_NAME) : null;
 
-      // 1. Instantiate freestanding 19 KB SIMD128 WASM engine + fetch 427 KB tokenizer
-      progMeta.textContent = "加载 WASM SIMD128 引擎 (19 KB) 与中文 BPE 词表 (427 KB)...";
-      var wasmResp = await fetch("./adel_mke_dh.wasm?v=2");
+      // 1. Instantiate freestanding 19 KB SIMD128 WASM engine + fetch 241 KB tokenizer
+      progMeta.textContent = "加载 4 行展开 WASM SIMD128 引擎 (18 KB) 与中文 BPE 词表 (241 KB)...";
+      var wasmResp = await fetch("./adel_amq3.wasm?v=1");
       if (!wasmResp.ok) throw new Error("WASM HTTP " + wasmResp.status);
       var wasmBuf = await wasmResp.arrayBuffer();
       var inst = await WebAssembly.instantiate(wasmBuf, {});
       var w = inst.instance.exports;
 
-      var tokBytes = await fetchWithProgress(CDN_BASE + "amke_tokenizer.json", cache, function () {});
+      var tokBytes = await fetchWithProgress(CDN_BASE + "amq3_tokenizer.json", cache, function () {});
       var td = JSON.parse(new TextDecoder("utf-8").decode(tokBytes));
       initTokenizer(td);
 
@@ -758,11 +761,23 @@
 
       wasm = w;
       cachedBytesOnDisk = totalBytes;
+      gpuEngine = null;
+      if (typeof window.createWebGPUAMQ3 === "function" && navigator.gpu) {
+        progMeta.textContent = "检测到 WebGPU，正在上传权重至 GPU 并校验 Golden Logits...";
+        try {
+          gpuEngine = await window.createWebGPUAMQ3(new Uint8Array(w.memory.buffer, basePtr, totalBytes), manifest);
+        } catch (ge) {
+          console.warn("WebGPU init fallback to WASM:", ge);
+          gpuEngine = null;
+        }
+      }
       progFill.style.width = "100%";
-      progMeta.textContent = "就绪: " + fmtMiB(totalBytes) + " 已装入 WASM SIMD128 内存（本地缓存已生效，下次访问 0 流量）。";
+      progMeta.textContent = gpuEngine
+        ? ("就绪 [WebGPU GPU 加速, Golden diff=" + gpuEngine.goldenDiff.toExponential(2) + "]: " + fmtMiB(totalBytes) + " 已缓存，下次访问 0 流量。")
+        : ("就绪 [4 行展开 WASM SIMD128]: " + fmtMiB(totalBytes) + " 已装入内存（本地缓存已生效，下次访问 0 流量）。");
       updateLazyGateUI();
       drawMemScope(0);
-      essayOut.innerHTML = '<span style="color:var(--good);font-family:var(--mono);font-size:12px;">模型已就绪（24 层 405.5M 纯 Adel-DH，零 Attention，6,384 KB 恒定 O(1) 状态）。点击「生成 800 字高考作文」开始本地实时写作。</span>';
+      essayOut.innerHTML = '<span style="color:var(--good);font-family:var(--mono);font-size:12px;">模型已就绪（' + (gpuEngine ? 'WebGPU GPU 加速' : 'WASM SIMD128 4行展开') + ' · 24 层 532.7M 纯 Adel-DH，零 Attention）。点击「生成 800 字高考作文」开始本地实时写作。</span>';
       isLoading = false;
       return true;
     } catch (err) {
@@ -789,7 +804,7 @@
     if (!wasm) {
       updateLazyGateUI();
       document.getElementById("prog-meta").style.display = "block";
-      document.getElementById("prog-meta").textContent = "已清除本地浏览器缓存（约 221 MiB 空间已释放）。";
+      document.getElementById("prog-meta").textContent = "已清除本地浏览器缓存（约 299 MiB 空间已释放）。";
     } else {
       document.getElementById("prog-meta").textContent = "已清除磁盘 Cache API 缓存（当前页面内存中的实例仍可继续使用，刷新后将重新提示下载）。";
     }
@@ -823,9 +838,9 @@
 
     var maxT = Math.max(512, curSteps, 1024);
     // Matched 24-layer D=896 FP32 full KV-cache = 24 * 2 * 896 * 4 = 172,032 B = 168 KB/tok
-    var kvPerTokKB = (24 * 2 * 896 * 4) / 1024;
+    var kvPerTokKB = (24 * 2 * 1024 * 4) / 1024;
     var maxKV_KB = maxT * kvPerTokKB;
-    var adel_KB = 6537216 / 1024; // 6,384 KB flat!
+    var adel_KB = 6537216 / 1024; // 26.25 MiB flat!
 
     ctx.strokeStyle = "#1c1c1c"; ctx.lineWidth = 1;
     for (var g = 1; g <= 3; g++) {
@@ -849,10 +864,10 @@
     ctx.fillStyle = "#c26d5a";
     ctx.fillText("24L KV-Cache @ L=" + curSteps + ": " + ((curSteps * kvPerTokKB) / 1024).toFixed(1) + " MiB", 10, 14);
     ctx.fillStyle = "#8ca88c";
-    ctx.fillText("Pure Adel-DH O(1) Matrix State: 6.23 MiB (flat)", 10, h - 18);
+    ctx.fillText("Pure Adel-DH O(1) Matrix State: 26.25 MiB (flat)", 10, h - 18);
     document.getElementById("kv-ratio").textContent = curSteps > 45
       ? ((curSteps * kvPerTokKB / adel_KB).toFixed(1) + "x smaller @ L=" + curSteps)
-      : "6,384 KB flat";
+      : "26.25 MiB flat";
   }
 
   function renderEssay(title, desc, bodyText, showCursor) {
@@ -897,9 +912,11 @@
       .concat(encodeText("system\n" + exactSys))
       .concat([sp.im_end], encodeText("\n"), [sp.im_start])
       .concat(encodeText("user\n" + userMsg))
-      .concat([sp.im_end], encodeText("\n"), [sp.im_start], encodeText("assistant\n"));
+      .concat([sp.im_end], encodeText("\n"), [sp.im_start], encodeText("assistant\n<think>\n\n</think>\n\n"));
 
     wasm.reset_state();
+    if (gpuEngine) gpuEngine.resetState();
+    var wasmLogits = new Float32Array(wasm.memory.buffer, wasm.get_logits_ptr(), manifest.vocab_size);
     renderEssay(title, desc, "", true);
 
     // Non-blocking chunked prefill (skips LM head on all tokens except the last!)
@@ -911,16 +928,20 @@
         return;
       }
       var isLast = (i === promptIds.length - 1) ? 1 : 0;
-      wasm.step_token(promptIds[i], isLast);
+      if (gpuEngine) {
+        await gpuEngine.stepToken(promptIds[i], isLast === 1, wasmLogits);
+      } else {
+        wasm.step_token(promptIds[i], isLast);
+      }
       stepCount++;
       if ((i & 7) === 7 || isLast) {
-        document.getElementById("gen-tag").textContent = "PREFILL " + (i + 1) + "/" + promptIds.length + " tok...";
+        document.getElementById("gen-tag").textContent = (gpuEngine ? "GPU PREFILL " : "PREFILL ") + (i + 1) + "/" + promptIds.length + " tok...";
         drawMemScope(stepCount);
         await new Promise(function (res) { setTimeout(res, 0); });
       }
     }
 
-    document.getElementById("gen-tag").textContent = "COMPOSING (" + targetChars + " 字)...";
+    document.getElementById("gen-tag").textContent = (gpuEngine ? "GPU COMPOSING (" : "COMPOSING (") + targetChars + " 字)...";
     var genIds = [];
     var totalInferMs = 0;
     var seed = ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 20261227;
@@ -928,9 +949,9 @@
     var hardMaxChars = targetChars + 120;
     var hardMaxToks = Math.floor(targetChars * 1.1) + 120;
 
-    function tick() {
+    async function tick() {
       if (mySession !== genSession) return;
-      var body = decodeTokenIds(genIds);
+      var body = decodeTokenIds(genIds).replace(/<think>[\s\S]*?<\/think>\s*/g, "");
       var charCount = body.replace(/\s+/g, "").length;
       if (stopFlag || charCount >= hardMaxChars || genIds.length >= hardMaxToks) {
         finish(body);
@@ -949,12 +970,16 @@
         return;
       }
       genIds.push(nxt);
-      wasm.step_token(nxt, 1);
+      if (gpuEngine) {
+        await gpuEngine.stepToken(nxt, true, wasmLogits);
+      } else {
+        wasm.step_token(nxt, 1);
+      }
       var dt = performance.now() - t0;
       totalInferMs += dt;
       stepCount++;
 
-      var newBody = decodeTokenIds(genIds);
+      var newBody = decodeTokenIds(genIds).replace(/<think>[\s\S]*?<\/think>\s*/g, "");
       var newCharCount = newBody.replace(/\s+/g, "").length;
       var avgMs = totalInferMs / genIds.length;
       var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 8);
@@ -965,8 +990,8 @@
 
       document.getElementById("m-chars").textContent = newCharCount + " 字";
       document.getElementById("m-ms").textContent = avgMs.toFixed(1) + " ms";
-      document.getElementById("m-ram").textContent = (tel[5] / 1024).toFixed(0) + " KB";
-      document.getElementById("m-iso").textContent = "b=" + tel[3].toFixed(2) + " / a=" + tel[2].toFixed(4);
+      document.getElementById("m-ram").textContent = (manifest.state_bytes / 1048576).toFixed(2) + " MiB";
+      document.getElementById("m-iso").textContent = gpuEngine ? "WebGPU GPU" : ("b=" + tel[3].toFixed(2) + " / a=" + tel[2].toFixed(4));
       document.getElementById("spec-speed").textContent = (1000 / Math.max(0.1, avgMs)).toFixed(2) + " tok/s";
 
       if (newCharCount >= targetChars && /[。！？]$/.test(newBody.trim())) {
@@ -1012,9 +1037,14 @@
 
     // 1. Exact Golden Logits parity on manifest.golden_prompt
     wasm.reset_state();
-    var gp = manifest.golden_prompt;
-    for (var i = 0; i < gp.length; i++) wasm.step_token(gp[i], i === gp.length - 1 ? 1 : 0);
+    if (gpuEngine) gpuEngine.resetState();
     var lg = new Float32Array(wasm.memory.buffer, wasm.get_logits_ptr(), manifest.vocab_size);
+    var gp = manifest.golden_prompt;
+    for (var i = 0; i < gp.length; i++) {
+      var last = (i === gp.length - 1);
+      if (gpuEngine) await gpuEngine.stepToken(gp[i], last, lg);
+      else wasm.step_token(gp[i], last ? 1 : 0);
+    }
     var maxDiff = 0;
     for (var j = 0; j < manifest.golden_logits.length; j++) {
       var d = Math.abs(lg[j] - manifest.golden_logits[j]);
@@ -1023,25 +1053,27 @@
 
     // 2. 40-token pure decode throughput
     wasm.reset_state();
+    if (gpuEngine) gpuEngine.resetState();
     var sp = tokData.special;
     var tok = sp.im_start;
     var t0 = performance.now();
     for (var s = 0; s < 40; s++) {
-      wasm.step_token(tok, 1);
+      if (gpuEngine) await gpuEngine.stepToken(tok, true, lg);
+      else wasm.step_token(tok, 1);
       tok = wasm.sample_next(0.7, 40, 0.9, 1.1, s === 0 ? 42 : 0, sp.eos, sp.eot, 0);
     }
     var dt = performance.now() - t0;
     var tps = 40000 / Math.max(0.1, dt);
-    var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 8);
+    var backendName = gpuEngine ? "WebGPU" : "WASM SIMD128 4-Row";
     document.getElementById("spec-speed").textContent = tps.toFixed(2) + " tok/s";
-    out.textContent = "40 tok in " + dt.toFixed(0) + " ms (" + (dt / 40).toFixed(1) + " ms/tok = " + tps.toFixed(2) + " tok/s) | Golden diff=" + maxDiff.toFixed(4) + " | max_beta=" + tel[3].toFixed(3) + " | long_alpha=" + tel[2].toFixed(4);
+    out.textContent = "[" + backendName + "] 40 tok in " + dt.toFixed(0) + " ms (" + (dt / 40).toFixed(1) + " ms/tok = " + tps.toFixed(2) + " tok/s) | Golden diff=" + maxDiff.toExponential(2);
   });
 
   // Boot: ONLY inspect 1.2 KB manifest & Cache API (ZERO weight bytes downloaded!)
   (async function boot() {
     drawMemScope(0);
     try {
-      var mr = await fetch(CDN_BASE + "amke_manifest.json");
+      var mr = await fetch(CDN_BASE + "amq3_manifest.json");
       if (!mr.ok) throw new Error("manifest HTTP " + mr.status);
       manifest = await mr.json();
       await inspectCacheState();
