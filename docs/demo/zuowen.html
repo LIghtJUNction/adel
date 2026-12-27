@@ -491,6 +491,7 @@
 </div>
 
 <script src="./amq3_webgpu.js?v=1"></script>
+<script src="./amk3_webgpu.js?v=1"></script>
 <script>
 (function () {
   var CDN_BASE = "https://lightjunction.github.io/adel-mke-weights/";
@@ -501,8 +502,10 @@
       manifestFile: "amk3_manifest.json",
       tokenizerFile: "amk3_tokenizer.json",
       wasmFile: "./adel_amk3.wasm?v=1",
-      cacheName: "adel-amk3-v1",
-      useWebGPU: false,
+      cacheName: "adel-amk3-v2",
+      useWebGPU: true,
+      gpuFactory: "createWebGPUAMK3",
+      assistantPrefix: "assistant\n",
       baseName: "MKE-Compact v3",
       teacherName: "Qwen2.5-0.5B-Instruct"
     },
@@ -513,11 +516,13 @@
       wasmFile: "./adel_amq3.wasm?v=1",
       cacheName: "adel-amq3-v1",
       useWebGPU: true,
+      gpuFactory: "createWebGPUAMQ3",
+      assistantPrefix: "assistant\n<think>\n\n</think>\n\n",
       baseName: "MKE-Qwen3.5",
       teacherName: "Qwen3.5-0.8B"
     }
   };
-  var activeModelId = "amk3";
+  var activeModelId = navigator.gpu ? "amq3" : "amk3";
   var manifests = {};
   var CACHE_NAME = MODELS[activeModelId].cacheName;
 
@@ -730,7 +735,7 @@
       badge.textContent = gpuEngine ? "WEBGPU ACCELERATED · READY" : "LOADED IN WASM RAM · READY";
       btnLoad.disabled = true;
       btnLoad.textContent = isEn ? ("Model Ready (" + modeLabel + ")") : ("模型已就绪 (" + modeLabel + ")");
-      st.innerHTML = '<span class="ok">ready (' + modeLabel + ')</span> &middot; MKE-Qwen3.5 Pure Adel-DH ' + manifest.n_layers + 'L (' + pStr + ' Q8/Q4) &middot; 0 Attention &middot; ' + sStr + ' O(1) state';
+      st.innerHTML = '<span class="ok">ready (' + modeLabel + ')</span> &middot; ' + MODELS[activeModelId].baseName + ' Pure Adel-DH ' + manifest.n_layers + 'L (' + pStr + ' Q8/Q4) &middot; 0 Attention &middot; ' + sStr + ' O(1) state';
       document.getElementById("gen-tag").textContent = gpuEngine ? "READY (WEBGPU)" : "READY (WASM SIMD128)";
       document.getElementById("spec-engine").textContent = gpuEngine ? "WebGPU GPU" : "WASM 4-Row";
       document.getElementById("bench-backend").textContent = gpuEngine ? "WebGPU Compute" : "WASM32 SIMD128 (4-Row)";
@@ -895,10 +900,11 @@
       wasm = w;
       cachedBytesOnDisk = totalBytes;
       gpuEngine = null;
-      if (cfg.useWebGPU && typeof window.createWebGPUAMQ3 === "function" && navigator.gpu) {
+      var gpuFn = cfg.gpuFactory ? window[cfg.gpuFactory] : null;
+      if (cfg.useWebGPU && typeof gpuFn === "function" && navigator.gpu) {
         progMeta.textContent = "检测到 WebGPU，正在上传权重至 GPU 并校验 Golden Logits...";
         try {
-          gpuEngine = await window.createWebGPUAMQ3(new Uint8Array(w.memory.buffer, basePtr, totalBytes), manifest);
+          gpuEngine = await gpuFn(new Uint8Array(w.memory.buffer, basePtr, totalBytes), manifest);
         } catch (ge) {
           console.warn("WebGPU init fallback to WASM:", ge);
           gpuEngine = null;
@@ -1045,13 +1051,14 @@
     btnStop.disabled = false;
 
     var sp = tokData.special;
+    var cfg = MODELS[activeModelId];
     var exactSys = "你是一位高考满分作文名师。请根据给定题目和可选材料描述，直接输出一篇约800字、结构严谨、立意深刻、语言流畅的高考高分议论文正文。不要使用Markdown符号、不要列提纲或编号，直接分段写正文。";
     var userMsg = "题目：《" + title + "》" + (desc ? ("\n材料描述：" + desc.slice(0, 180)) : "");
     var promptIds = [sp.im_start]
       .concat(encodeText("system\n" + exactSys))
       .concat([sp.im_end], encodeText("\n"), [sp.im_start])
       .concat(encodeText("user\n" + userMsg))
-      .concat([sp.im_end], encodeText("\n"), [sp.im_start], encodeText("assistant\n<think>\n\n</think>\n\n"));
+      .concat([sp.im_end], encodeText("\n"), [sp.im_start], encodeText(cfg.assistantPrefix || "assistant\n"));
 
     wasm.reset_state();
     if (gpuEngine) gpuEngine.resetState();
@@ -1256,15 +1263,17 @@
       }));
       if (results[0]) {
         manifests.amk3 = results[0];
-        document.getElementById("sub-opt-amk3").textContent = fmtMiB(results[0].total_bytes) + " (" + results[0].shards.length + " shards) · " + fmtParams(results[0].total_params) + " · " + fmtState(results[0].state_bytes) + " state";
+        document.getElementById("sub-opt-amk3").textContent = fmtMiB(results[0].total_bytes) + " (" + results[0].shards.length + " shards) · " + fmtParams(results[0].total_params) + " · PPL " + results[0].val_ppl_quant + " · " + fmtState(results[0].state_bytes) + " state";
       } else {
         document.getElementById("sub-opt-amk3").textContent = "unavailable";
       }
       if (results[1]) {
         manifests.amq3 = results[1];
-        document.getElementById("sub-opt-amq3").textContent = fmtMiB(results[1].total_bytes) + " (" + results[1].shards.length + " shards) · " + fmtParams(results[1].total_params) + " · " + fmtState(results[1].state_bytes) + " state";
+        document.getElementById("sub-opt-amq3").textContent = fmtMiB(results[1].total_bytes) + " (" + results[1].shards.length + " shards) · " + fmtParams(results[1].total_params) + " · PPL " + results[1].val_ppl_quant + " · " + fmtState(results[1].state_bytes) + " state";
+      } else {
+        document.getElementById("sub-opt-amq3").textContent = "unavailable";
       }
-      activeModelId = manifests.amk3 ? "amk3" : "amq3";
+      activeModelId = (navigator.gpu && manifests.amq3) ? "amq3" : (manifests.amk3 ? "amk3" : "amq3");
       CACHE_NAME = MODELS[activeModelId].cacheName;
       document.querySelectorAll(".model-opt").forEach(function (el) {
         el.classList.toggle("active", el.getAttribute("data-model") === activeModelId);
