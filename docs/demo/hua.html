@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Adel — 470 KB 1.58-bit Wavelet-Isometric Image Generator &amp; Editor (WASM)</title>
-  <meta name="description" content="100% browser WebAssembly 1.58-bit Adel-Hua v1 Wavelet-Isometric Rectified Flow: 470.49 KiB weights, 22.74 KiB freestanding WASM (0 JS imports), 2-4 step CIFAR-10 generation, mask inpainting & exact ODE flow inversion." />
+  <title>Adel — 512×512 HD Text-to-Image (WebGPU) &amp; 470 KB 1.58-bit WASM Studio</title>
+  <meta name="description" content="100% browser client-side 512x512 HD Text-to-Image (1-step SDXS-512-DreamShaper + TAESD via ONNX WebGPU) paired with 470 KiB Adel-Hua v1 1.58-bit SO(4) WASM and optional 1024px Local GPU Bridge." />
   <style>
     :root {
       --bg: #141414;
@@ -78,6 +78,8 @@
       margin-bottom: 18px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     }
     .status-line .ok { color: var(--good); }
+    .status-line .busy { color: #d4b87a; }
+    .status-line .err { color: var(--warn); }
 
     .panel { border: 1px solid var(--border); background: var(--bg-panel); padding: 16px; margin-bottom: 18px; }
     .panel-title {
@@ -86,28 +88,50 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
     }
 
-    .studio-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-
-    .seg { display: inline-flex; border: 1px solid var(--border-hi); background: var(--bg-well); margin-bottom: 12px; flex-wrap: wrap; }
+    .engine-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .seg { display: inline-flex; border: 1px solid var(--border-hi); background: var(--bg-well); flex-wrap: wrap; }
     .seg button {
       background: transparent; border: 0; border-right: 1px solid var(--border);
-      color: var(--fg-muted); padding: 6px 11px; font-family: var(--mono); font-size: 11.5px; cursor: pointer;
+      color: var(--fg-muted); padding: 6px 12px; font-family: var(--mono); font-size: 11.5px; cursor: pointer;
     }
     .seg button:last-child { border-right: 0; }
     .seg button.active { background: #292929; color: var(--fg-strong); font-weight: 600; }
     .seg button:hover { color: var(--fg-strong); }
+
+    .studio-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 
     .canvas-stage {
       display: flex; flex-direction: column; align-items: center; gap: 12px;
       background: var(--bg-well); border: 1px solid var(--border); padding: 16px;
     }
     .canvas-wrap {
-      position: relative; width: 256px; height: 256px; border: 1px solid var(--border-hi);
-      background: #080808; touch-action: none;
+      position: relative; width: 100%; max-width: 512px; aspect-ratio: 1;
+      border: 1px solid var(--border-hi); background: #080808; touch-action: none;
     }
-    .canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     #mainCanvas.pixelated { image-rendering: pixelated; }
     #overlayCanvas { cursor: crosshair; }
+
+    .stage-overlay {
+      position: absolute; inset: 0; z-index: 6;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      padding: 20px; text-align: center; background: rgba(12, 12, 12, 0.88);
+      font-family: var(--mono); font-size: 12px; color: var(--fg);
+    }
+    .stage-overlay.hidden { display: none; }
+    .prog-track { width: 82%; max-width: 320px; height: 6px; background: #222; border: 1px solid var(--border-hi); overflow: hidden; }
+    .prog-fill { height: 100%; width: 0%; background: var(--good); transition: width 0.15s; }
+
+    .busy-badge {
+      position: absolute; top: 8px; left: 8px; z-index: 5;
+      background: rgba(15, 15, 15, 0.90); border: 1px solid var(--border-hi);
+      color: var(--fg-strong); font-family: var(--mono); font-size: 11px; padding: 4px 8px;
+      display: none; pointer-events: none;
+    }
+    .busy-badge.show { display: block; }
 
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
     button.btn, label.btn {
@@ -116,7 +140,7 @@
       display: inline-flex; align-items: center; gap: 4px;
     }
     button.btn:hover:not(:disabled), label.btn:hover { border-color: var(--fg-strong); color: var(--fg-strong); }
-    button.btn.primary { background: #2c2c2c; border-color: #606060; color: var(--fg-strong); font-weight: 600; }
+    button.btn.primary { background: #2c2c2c; border-color: #6a6a6a; color: var(--fg-strong); font-weight: 600; }
     button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .live-bar {
@@ -129,12 +153,33 @@
     .lb-cell .k { display: block; color: var(--fg-muted); font-size: 10px; }
     .lb-cell .v { color: var(--fg-strong); font-weight: 600; }
 
-    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; width: 100%; }
     .gallery canvas {
       width: 100%; aspect-ratio: 1; border: 1px solid var(--border);
-      cursor: pointer; background: #0b0b0b; image-rendering: pixelated;
+      cursor: pointer; background: #0b0b0b; display: block;
     }
     .gallery canvas:hover { border-color: var(--fg-strong); }
+
+    .prompt-box {
+      width: 100%; min-height: 78px; resize: vertical;
+      background: var(--bg-well); color: var(--fg-strong); border: 1px solid var(--border-hi);
+      padding: 9px 10px; font-family: var(--sans); font-size: 13.5px; line-height: 1.5; outline: none;
+    }
+    .prompt-box:focus { border-color: var(--fg-strong); }
+    .clip-preview {
+      font-family: var(--mono); font-size: 11px; color: var(--fg-muted);
+      background: #111; border: 1px solid var(--border); border-top: 0;
+      padding: 6px 8px; margin-bottom: 12px; word-break: break-word;
+    }
+    .clip-preview span { color: var(--good); }
+
+    .preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin-bottom: 12px; }
+    .preset-btn {
+      background: var(--bg-well); border: 1px solid var(--border); color: var(--fg);
+      font-family: var(--sans); font-size: 11.5px; padding: 6px 8px; cursor: pointer;
+      text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .preset-btn:hover { border-color: var(--fg-strong); color: var(--fg-strong); }
 
     .cls-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 12px; }
     .cls-btn {
@@ -150,14 +195,10 @@
     .sl-item label { display: flex; justify-content: space-between; color: var(--fg-muted); margin-bottom: 4px; }
     .sl-item label span:last-child { color: var(--fg-strong); }
     .sl-item input[type=range] { width: 100%; accent-color: #d4d4d4; margin: 0; }
-    select.ctrl-sel, input.ctrl-num {
+    select.ctrl-sel, input.ctrl-num, input.ctrl-txt {
       width: 100%; background: #141414; color: var(--fg-strong); border: 1px solid var(--border-hi);
       padding: 6px 8px; font-family: var(--mono); font-size: 11.5px; outline: none;
     }
-
-    .palette { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .swatch { width: 20px; height: 20px; border: 1px solid var(--border-hi); cursor: pointer; }
-    .swatch.active { outline: 2px solid var(--fg-strong); outline-offset: 1px; }
 
     .hint {
       font-family: var(--mono); font-size: 11.5px; color: var(--fg-muted);
@@ -170,7 +211,7 @@
     table.cmp td.hi { color: var(--fg-strong); font-weight: 600; }
     table.cmp td.good { color: var(--good); font-weight: 600; }
 
-    .explain { font-size: 13px; color: var(--fg-muted); line-height: 1.75; }
+    .explain { font-size: 13px; color: var(--fg-muted); line-height: 1.75; margin: 0; }
     .explain strong { color: var(--fg-strong); font-weight: 600; }
 
     @media (max-width: 820px) {
@@ -180,49 +221,9 @@
     }
     @media (max-width: 520px) {
       .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .preset-grid { grid-template-columns: 1fr; }
       header.topbar { flex-direction: column; gap: 8px; }
     }
-  
-    /* Responsive & Zoom-Adaptive Layout */
-    html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    img, svg, canvas, video { max-width: 100%; height: auto; }
-    pre, code { max-width: 100%; overflow-x: auto; }
-    .status-line, .panel-title, .intro p, .lazy-desc { overflow-wrap: anywhere; }
-    header.topbar { flex-wrap: wrap; gap: 10px; }
-    @media (max-width: 920px) {
-      .wrap, .container { padding-left: 16px; padding-right: 16px; }
-      .spec-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-      .spec-cell { border-bottom: 1px solid var(--border); }
-      .studio-grid, .main-grid, .two-col, .grid-2, .split, .demo-grid { grid-template-columns: 1fr !important; }
-    }
-    @media (max-width: 640px) {
-      .wrap, .container { padding: 18px 12px 56px; }
-      header.topbar { font-size: 12px; gap: 8px; }
-      header.topbar nav.links { gap: 10px; }
-      .demo-tabs { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-      .demo-tab { flex: 0 0 auto; white-space: nowrap; }
-      .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-      .panel { padding: 12px; }
-      .btn-row, .lazy-actions, .controls-row { gap: 6px; }
-      .btn { min-height: 36px; }
-      table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    }
-  
-    .v2-panel { background: var(--bg-panel, #191919); border: 1px solid rgba(226,192,141,0.38); padding: 16px; margin: 18px 0; }
-    .v2-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
-    @media (max-width: 720px) { .v2-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .v2-kpi { background: var(--bg-well, #0f0f0f); border: 1px solid var(--border, #262626); padding: 9px 11px; }
-    .v2-kpi-k { font-family: var(--mono); font-size: 10px; color: var(--fg-muted, #7a7a7a); text-transform: uppercase; }
-    .v2-kpi-v { font-family: var(--mono); font-size: 13.5px; font-weight: 600; color: #e2c08d; margin-top: 2px; }
-    .v2-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    @media (max-width: 720px) { .v2-grid { grid-template-columns: 1fr; } }
-    .v2-card { background: var(--bg-well, #0f0f0f); border: 1px solid var(--border, #262626); overflow: hidden; cursor: zoom-in; transition: border-color 0.15s; }
-    .v2-card:hover { border-color: #e2c08d; }
-    .v2-card img { width: 100%; height: auto; display: block; object-fit: cover; }
-    .v2-cap { padding: 8px 10px; font-family: var(--mono); font-size: 11px; color: var(--fg-muted, #9a9a9a); border-top: 1px solid var(--border, #262626); }
-    .lightbox { position: fixed; inset: 0; z-index: 999; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
-    .lightbox.open { display: flex; }
-    .lightbox img { max-width: 96vw; max-height: 92vh; border: 1px solid #3a3a3a; }
   </style>
 </head>
 <body>
@@ -249,68 +250,88 @@
     <a class="demo-tab" href="./humanoid.html"><span data-lang="zh">07 / 582 B 3D 奔跑人形</span><span data-lang="en">07 / 582 B 3d runner</span></a>
     <a class="demo-tab" href="./lm.html"><span data-lang="zh">08 / 246 KB 格律诗词 LM</span><span data-lang="en">08 / 246 KB poetry lm</span></a>
     <a class="demo-tab" href="./zip.html"><span data-lang="zh">09 / Adel-Zip 压缩</span><span data-lang="en">09 / adel-zip</span></a>
-    <a class="demo-tab" href="./zuowen.html"><span data-lang="zh">10 / MKE 纯 Adel-DH 高考作文</span><span data-lang="en">10 / mke pure adel-dh lm</span></a>
-    <a class="demo-tab active" href="./hua.html"><span data-lang="zh">11 / 470 KB 生图与编辑</span><span data-lang="en">11 / 470 KB image gen/edit</span></a>
+    <a class="demo-tab" href="./zuowen.html"><span data-lang="zh">10 / 295 KB 高考作文 LM</span><span data-lang="en">10 / 295 KB gaokao lm</span></a>
+    <a class="demo-tab active" href="./hua.html"><span data-lang="zh">11 / 512px 高清文生图</span><span data-lang="en">11 / 512px hd t2i</span></a>
   </div>
 
   <section class="intro">
     <h1>
-      <span data-lang="zh">470 KB 1.58-bit 小波等距流匹配生图与编辑 — Adel-Hua v1 (CIFAR-10 WASM)</span>
-      <span data-lang="en">470 KB 1.58-bit Wavelet-Isometric Rectified Flow Generator &amp; Editor — Adel-Hua v1 (CIFAR-10 WASM)</span>
+      <span data-lang="zh">浏览器在线 512×512 高清文生图 + 470 KB 极小 1.58-bit 引擎 — Adel-Hua</span>
+      <span data-lang="en">Browser Live 512×512 HD Text-to-Image (WebGPU) + 470 KB 1.58-bit Engine — Adel-Hua</span>
     </h1>
     <p class="subtitle">
-      <span data-lang="zh">零 VAE（正交 2D Haar 小波无损潜空间，0 B 参数）、零 Attention、470.49 KiB 三值权重 + 22.74 KiB 零导入 WASM 内核。在 CIFAR-10 32×32 基准上，4 步单次前向正面击败 16.4× 更大的 FP32 Patch-DiT 与 20.8× 更大的 FP32 U-Net DDPM，并原生支持局部涂抹重绘（Inpainting）与 54.58 dB 精确可逆 ODE 流编辑。</span>
-      <span data-lang="en">Zero-VAE (exact orthogonal 2D Haar wavelet space, 0 B), zero-attention, 470.49 KiB 1.58-bit weights + 22.74 KiB freestanding WASM (0 JS imports). Beats 16.4x larger FP32 Patch-DiT and 20.8x larger FP32 U-Net DDPM at 4-step CIFAR-10 generation, with native mask inpainting and 54.58 dB exact ODE flow inversion.</span>
+      <span data-lang="zh">100% 浏览器本地实时神经网络推理（零后端、零假图）：默认内置 1 步 <strong>512×512 HD（SDXS-512-DreamShaper + 4.7 MB TAESD，ONNX Runtime WebGPU 本地 GPU 加速 + 持久化缓存）</strong>，支持中/英文任意提示词实时出图与画笔局部重绘；同时保留 <strong>470 KB 1.58-bit 小波等距流 WASM</strong> 极速微核与 <strong>1024px 本机 GPU 桥接</strong>。</span>
+      <span data-lang="en">100% client-side live neural inference (zero server, zero pre-rendered fakes): 1-step <strong>512×512 HD (SDXS-512-DreamShaper + 4.7 MB TAESD via ONNX Runtime WebGPU with persistent browser cache)</strong> for real ZH/EN Text-to-Image &amp; mask regeneration, plus the <strong>470 KB 1.58-bit Wavelet-Isometric WASM</strong> micro-core and optional <strong>1024px Local GPU Bridge</strong>.</span>
     </p>
   </section>
 
   <div class="spec-strip">
-    <div class="spec-cell"><span class="spec-label">params</span><span class="spec-val" id="kpiParams">1,634,316</span></div>
-    <div class="spec-cell"><span class="spec-label">1.58b weights</span><span class="spec-val">470.49 KiB</span></div>
-    <div class="spec-cell"><span class="spec-label">wasm core</span><span class="spec-val" id="kpiWasm">22.74 KiB</span></div>
-    <div class="spec-cell"><span class="spec-label">vae / attn</span><span class="spec-val">0 B / 0</span></div>
-    <div class="spec-cell"><span class="spec-label">inv psnr</span><span class="spec-val">54.58 dB</span></div>
-    <div class="spec-cell"><span class="spec-label">2-step lat</span><span class="spec-val" id="kpiSpeed">-- ms</span></div>
+    <div class="spec-cell"><span class="spec-label">hd engine</span><span class="spec-val">512×512 (1-step)</span></div>
+    <div class="spec-cell"><span class="spec-label">backend</span><span class="spec-val" id="kpiBackend">checking gpu...</span></div>
+    <div class="spec-cell"><span class="spec-label">vae decoder</span><span class="spec-val">4.69 MiB TAESD</span></div>
+    <div class="spec-cell"><span class="spec-label">adel micro</span><span class="spec-val">470.5 KiB 1.58b</span></div>
+    <div class="spec-cell"><span class="spec-label">cache</span><span class="spec-val" id="kpiCache">checking...</span></div>
+    <div class="spec-cell"><span class="spec-label">latency</span><span class="spec-val" id="kpiSpeed">-- ms</span></div>
   </div>
 
   <div class="status-line">
-    <span id="statusText">loading adel_hua.wasm + adel_hua.bin (493 KiB total)...</span>
-    <span><a href="https://github.com/LIghtJUNction/adel-hua" target="_blank" rel="noopener">pip install adel-hua</a> · <span class="ok">0 JS imports</span></span>
+    <span id="statusText">initializing browser WebGPU &amp; cache check...</span>
+    <span><a href="https://github.com/LIghtJUNction/adel-hua" target="_blank" rel="noopener">pip install adel-hua</a> · <span class="ok">100% live client inference</span></span>
   </div>
 
   <section class="panel">
     <div class="panel-title">
-      <span><span data-lang="zh">浏览器本地 WASM 生图与可逆流编辑工作台（32×32 CIFAR-10 原生像素）</span><span data-lang="en">Client-Side WASM Generation &amp; Invertible Flow Studio (32x32 CIFAR-10)</span></span>
-      <span>Haar 16×16↔8×8↔4×4 · SO(4) · 2-RF</span>
+      <span><span data-lang="zh">实时在线生图与编辑工作台（零假图，真推理）</span><span data-lang="en">Live Client-Side Generation &amp; Editing Studio</span></span>
+      <span id="panelMeta">SDXS-512 FP16 ONNX · 1-Step Euler · TAESD</span>
+    </div>
+
+    <div class="engine-bar">
+      <div class="seg" id="engineTabs">
+        <button type="button" class="active" data-eng="hd512">512×512 HD (WebGPU)</button>
+        <button type="button" data-eng="micro">470 KB 1.58b WASM</button>
+        <button type="button" data-eng="local">1024px Local GPU</button>
+      </div>
+      <div class="seg" id="modeTabs">
+        <button type="button" class="active" data-mode="t2i">text2img</button>
+        <button type="button" data-mode="inpaint">mask inpaint</button>
+        <button type="button" data-mode="img2img" id="img2imgTab" style="display:none">img2img</button>
+      </div>
     </div>
 
     <div class="studio-grid">
       <div>
-        <div class="seg" id="modeTabs">
-          <button type="button" class="active" data-mode="gen">generate</button>
-          <button type="button" data-mode="inpaint">inpaint</button>
-          <button type="button" data-mode="edit">flow-edit</button>
-          <button type="button" data-mode="sketch">sketch2img</button>
-        </div>
-
         <div class="canvas-stage">
           <div class="canvas-wrap" id="canvasWrap">
-            <canvas id="mainCanvas" class="pixelated" width="32" height="32"></canvas>
-            <canvas id="overlayCanvas" width="32" height="32"></canvas>
+            <canvas id="mainCanvas" width="512" height="512"></canvas>
+            <canvas id="overlayCanvas" width="512" height="512"></canvas>
+            <div class="busy-badge" id="busyBadge">generating 512×512...</div>
+            <div class="stage-overlay" id="hdBootOverlay">
+              <div id="bootTitle">512×512 HD 浏览器实时文生图引擎（SDXS-512 + TAESD）</div>
+              <div id="bootSub" style="color:var(--fg-muted);font-size:11px;max-width:360px">
+                首次加载需下载约 844 MiB FP16 ONNX 权重（自动写入浏览器本地缓存，后续秒开不重复下载），1 步直出 512×512 高清图。
+              </div>
+              <div class="prog-track" id="progTrack" style="display:none"><div class="prog-fill" id="progFill"></div></div>
+              <div id="bootDetail" style="color:var(--good);font-size:11px"></div>
+              <div class="btn-row">
+                <button class="btn primary" id="bootHdBtn" type="button">加载模型并实时生成 512×512</button>
+                <button class="btn" id="switchMicroBtn" type="button">先用 470 KB 秒开微核</button>
+              </div>
+            </div>
           </div>
+
           <div class="btn-row">
-            <button class="btn primary" id="runBtn" type="button" disabled>run (4-step)</button>
-            <button class="btn" id="batchBtn" type="button" disabled>batch ×8</button>
-            <button class="btn" id="clearMaskBtn" type="button" style="display:none">clear</button>
-            <label class="btn">upload<input type="file" id="uploadInput" accept="image/*" style="display:none" /></label>
-            <button class="btn" id="pixelToggle" type="button">pixel / smooth</button>
-            <button class="btn" id="dlBtn" type="button">png</button>
+            <button class="btn primary" id="runBtn" type="button" disabled>generate 512×512</button>
+            <button class="btn" id="batchBtn" type="button" disabled>batch ×4</button>
+            <button class="btn" id="clearMaskBtn" type="button" style="display:none">clear mask</button>
+            <label class="btn">upload photo<input type="file" id="uploadInput" accept="image/*" style="display:none" /></label>
+            <button class="btn" id="dlBtn" type="button">download png</button>
           </div>
+
           <div class="live-bar">
             <div class="lb-cell"><span class="k">latency</span><span class="v" id="tMs">-- ms</span></div>
-            <div class="lb-cell"><span class="k">nfe</span><span class="v" id="tNfe">--</span></div>
-            <div class="lb-cell"><span class="k">so(4) drift</span><span class="v" id="tDrift">--</span></div>
-            <div class="lb-cell"><span class="k">native res</span><span class="v">32×32 RGB</span></div>
+            <div class="lb-cell"><span class="k">resolution</span><span class="v" id="tRes">512×512</span></div>
+            <div class="lb-cell"><span class="k">steps / ep</span><span class="v" id="tInfo">1-step</span></div>
+            <div class="lb-cell"><span class="k">seed</span><span class="v" id="tSeed">--</span></div>
           </div>
         </div>
 
@@ -318,351 +339,728 @@
       </div>
 
       <div>
-        <div class="hint" id="modeHint">选择 CIFAR-10 类别与步数，点击 run 体验 2–4 步 Rectified Flow 本地出图（默认开启锐利像素视图）。</div>
+        <!-- HD 512px & Local 1024px Prompt Controls -->
+        <div id="promptPane">
+          <div class="hint" id="modeHint">支持中文或英文任意描述，按 Ctrl+Enter 或点击 generate 立即实时生成 512×512 高清图像。</div>
 
-        <div class="cls-grid" id="clsGrid"></div>
+          <textarea class="prompt-box" id="promptInput" placeholder="输入中/英文提示词，例如：一只橘猫坐在窗台看满月，星空，高清写实摄影">一只橘猫坐在窗台看满月，星空，高清写实摄影</textarea>
+          <div class="clip-preview" id="clipPreview">CLIP prompt: <span>a cute orange tabby cat...</span></div>
 
-        <div class="side-box" id="srcClsWrap" style="display:none">
-          <div class="sl-item">
-            <label><span>source class (backward ode inversion)</span></label>
-            <select class="ctrl-sel" id="srcClsSel"></select>
+          <div class="preset-grid" id="presetGrid"></div>
+
+          <div class="side-box" id="mirrorBox">
+            <div class="sl-item">
+              <label><span>onnx model mirror (cors enabled)</span></label>
+              <select class="ctrl-sel" id="mirrorSel">
+                <option value="https://hf-mirror.com">hf-mirror.com（国内高速镜像 · 推荐）</option>
+                <option value="https://huggingface.co">huggingface.co（Global Official）</option>
+              </select>
+            </div>
+            <div class="sl-item" style="display:flex;gap:8px;margin-top:8px">
+              <button class="btn" id="clearCacheBtn" type="button" style="flex:1;justify-content:center">clear browser cache</button>
+            </div>
+          </div>
+
+          <div class="side-box" id="localBox" style="display:none">
+            <div class="sl-item">
+              <label><span>local adel-hua v2 gpu url (sd-turbo 1024px)</span></label>
+              <input class="ctrl-txt" type="text" id="localUrl" value="http://127.0.0.1:7860" />
+            </div>
+            <div class="sl-item">
+              <label><span>output resolution</span></label>
+              <select class="ctrl-sel" id="localRes">
+                <option value="512">512×512 (~0.4s)</option>
+                <option value="768">768×768 (~0.9s)</option>
+                <option value="1024" selected>1024×1024 HD (~1.6s)</option>
+              </select>
+            </div>
+            <div class="sl-item" id="localStrWrap" style="display:none">
+              <label><span>img2img strength</span><span id="localStrVal">0.55</span></label>
+              <input type="range" id="localStrSlider" min="0.20" max="0.90" step="0.05" value="0.55" />
+            </div>
           </div>
         </div>
 
+        <!-- Micro 470 KB CIFAR-10 WASM Controls -->
+        <div id="microPane" style="display:none">
+          <div class="hint">470.49 KiB 1.58-bit Base-3 小波等距流（22.74 KiB 零导入 WASM），毫秒级冷启动，支持 CIFAR-10 生图、局部涂抹重绘与 54.58 dB 精确 ODE 反演。</div>
+          <div class="cls-grid" id="clsGrid"></div>
+          <div class="side-box">
+            <div class="sl-item">
+              <label><span>ode steps</span><span id="mStepsVal">4</span></label>
+              <input type="range" id="mStepsSlider" min="1" max="16" step="1" value="4" />
+            </div>
+            <div class="sl-item">
+              <label><span>cfg scale</span><span id="mCfgVal">1.00</span></label>
+              <input type="range" id="mCfgSlider" min="1.0" max="3.0" step="0.1" value="1.0" />
+            </div>
+          </div>
+          <button class="btn" id="microAuditBtn" type="button" style="width:100%;justify-content:center;margin-bottom:12px" disabled>run 470 KB golden parity &amp; so(4) audit</button>
+          <div class="hint" id="microAuditOut" style="margin-bottom:12px">ready on click</div>
+        </div>
+
+        <!-- Shared Brush & Seed Controls -->
         <div class="side-box" id="brushWrap" style="display:none">
           <div class="sl-item">
-            <label><span>brush radius</span><span id="brushVal">3 px</span></label>
-            <input type="range" id="brushSlider" min="1" max="8" step="1" value="3" />
+            <label><span>inpaint brush radius</span><span id="brushVal">36 px</span></label>
+            <input type="range" id="brushSlider" min="10" max="80" step="2" value="36" />
           </div>
-          <div id="paletteWrap" style="display:none">
-            <div class="palette" id="palette"></div>
+          <div class="sl-item">
+            <label><span>edge feather (px)</span><span id="featherVal">14 px</span></label>
+            <input type="range" id="featherSlider" min="0" max="32" step="2" value="14" />
           </div>
         </div>
 
         <div class="side-box">
           <div class="sl-item">
-            <label><span>ode steps</span><span id="stepsVal">4</span></label>
-            <input type="range" id="stepsSlider" min="1" max="16" step="1" value="4" />
-          </div>
-          <div class="sl-item">
-            <label><span>cfg scale</span><span id="cfgVal">1.00</span></label>
-            <input type="range" id="cfgSlider" min="1.0" max="3.0" step="0.1" value="1.0" />
-          </div>
-          <div class="sl-item" id="strengthWrap" style="display:none">
-            <label><span>edit strength (t_edit)</span><span id="strVal">0.55</span></label>
-            <input type="range" id="strSlider" min="0.20" max="0.90" step="0.05" value="0.55" />
-          </div>
-          <div class="sl-item">
-            <label><span>solver</span></label>
-            <select class="ctrl-sel" id="solverSel">
-              <option value="0">Euler (1 NFE/step)</option>
-              <option value="1">Heun 2nd-order (2 NFE/step)</option>
-            </select>
-          </div>
-          <div class="sl-item">
-            <label><span>seed (0 = random)</span></label>
+            <label><span>seed (0 = random every run)</span></label>
             <input class="ctrl-num" type="number" id="seedInput" value="0" min="0" max="4294967295" />
           </div>
         </div>
-
-        <button class="btn" id="benchBtn" type="button" style="width:100%" disabled>run 10-img benchmark &amp; golden audit</button>
-        <div class="hint" id="benchOut" style="margin-top:10px;margin-bottom:0">waiting for wasm...</div>
       </div>
     </div>
   </section>
 
   <section class="panel">
     <div class="panel-title">
-      <span><span data-lang="zh">同数据集正面基准对决（CIFAR-10 5,000 生成图 vs 10,000 留出测试集）</span><span data-lang="en">Same-Split CIFAR-10 Showdown (5,000 Generated vs 10,000 Held-Out Test)</span></span>
-      <span>frozen resnet-18 evaluator</span>
+      <span><span data-lang="zh">三种在线推理模式能力对比</span><span data-lang="en">Three Live Inference Modes</span></span>
+      <span>100% real neural outputs</span>
     </div>
     <table class="cmp">
       <thead>
-        <tr><th>model</th><th>disk size</th><th>params</th><th>4-step cfid ↓</th><th>4-step acc ↑</th><th>std-step cfid ↓</th></tr>
+        <tr><th>engine</th><th>resolution</th><th>runtime</th><th>weights</th><th>capabilities</th></tr>
       </thead>
-      <tbody id="benchBody">
-        <tr><td class="hi">Adel-Hua v1 (1.58b Wavelet Flow + 2-RF)</td><td class="good">470.49 KiB</td><td class="hi">1,634,316</td><td class="good" id="bAdel4">2.710</td><td class="good" id="bAdelAcc">77.06%</td><td class="good" id="bAdel8">1.352 (S1) / 2.347 (S2)</td></tr>
+      <tbody>
+        <tr><td class="hi">512×512 HD (Default)</td><td class="good">512×512 RGB</td><td class="good">Browser WebGPU / WASM</td><td>844 MiB FP16 ONNX (cached)</td><td>1-step ZH/EN T2I, Batch ×4, Brush Mask Inpaint</td></tr>
+        <tr><td class="hi">Adel-Hua v1 Micro</td><td>32×32 RGB</td><td class="good">Freestanding WASM (0 imports)</td><td class="good">470.49 KiB 1.58-bit Base-3</td><td>Instant load, 2–4 step Flow, 54.58 dB ODE Inversion</td></tr>
+        <tr><td class="hi">Adel-Hua v2 Local Bridge</td><td class="good">1024×1024 HD</td><td>Local PC GPU (SD-Turbo + TAESD)</td><td>Local 127.0.0.1:7860</td><td>4-step 1024px T2I, Photo Img2Img, Mask Inpaint</td></tr>
       </tbody>
     </table>
   </section>
 
   <section class="panel">
-    <div class="panel-title"><span>architecture notes</span><span>adh1 binary = 481,780 b</span></div>
+    <div class="panel-title"><span>technical notes</span><span>onnxruntime-web 1.20 · exact clip bpe · taesd</span></div>
     <p class="explain" data-lang="zh">
-      <strong>1. 零参数 2D 正交 Haar 小波潜空间</strong>：将 32×32×3 无损正交映射至 16×16×12（0 B VAE、PSNR = ∞），在保留高斯噪声各向同性的同时将空间计算量降至 1/4。<br />
-      <strong>2. 连续-离散混合几何</strong>：95% 权重矩阵（1,548,288 个三值参数，Base-3 每字节存 5 trit）采用 1.58-bit 压缩；同时保留精确 <strong>SO(4) 6-Givens 连续正交旋转</strong>（谱范数恒为 1，实测漂移 2.38e-7）与 8×8 轴向 / 4×4 全局 $O(N)$ 空间混合。<br />
-      <strong>3. 2-RF Reflow 直线化与可逆编辑</strong>：不增 1 字节将 CFG 锐度蒸馏进 2–4 步单次前向流；真实测试集逆向 ODE 反演重建达 <strong>54.58 dB / SSIM 0.9999</strong>，局部涂抹重绘未遮罩区域误差严格为 <strong>0.00</strong>。
+      <strong>1. 1 步 512×512 浏览器本地 GPU 推理</strong>：采用 <code>danyalmalik/sdxs-512-dreamshaper-ONNX-WebGPU</code>（CLIP ViT-L/14 + 1-Step SDXS UNet + 4.69 MiB TAESD），配合零依赖纯 JS 精确 OpenAI CLIP BPE 分词器（与 PyTorch <code>CLIPTokenizer</code> 逐 token 100% 一致）与内置中英视觉短语映射，在浏览器 WebGPU 中 1 步直出 512×512 高清图像，并通过 Cache Storage 持久化存储避免二次下载。<br />
+      <strong>2. 470 KB 1.58-bit 小波等距流（Adel-Hua v1）</strong>：针对低内存设备或无需下载大模型的场景，一键切换至 470.49 KiB Base-3 三值权重 + 22.74 KiB 零依赖 C99 WASM 内核，实测 CIFAR-10 4 步 cFID <strong>2.710</strong> 正面击败 16.4× 更大的 FP32 Patch-DiT 与 20.8× 更大的 FP32 U-Net DDPM。
     </p>
     <p class="explain" data-lang="en">
-      <strong>1. Zero-Parameter Orthogonal 2D Haar Wavelet Space</strong>: Bijectively maps 32×32×3 to 16×16×12 (0 B VAE, PSNR = ∞), preserving isotropic Gaussian noise while cutting spatial tokens 4×.<br />
-      <strong>2. Continuous-Discrete Hybrid Geometry</strong>: Packs 1,548,288 ternary weights (Base-3, 5 trits/byte) alongside continuous <strong>SO(4) 6-Givens rotations</strong> (drift 2.38e-7) and O(N) Axial/Global spatial mixers.<br />
-      <strong>3. 2-RF Reflow + Exact Invertible Editing</strong>: Distills CFG sharpness into single-pass 2–4 step generation (+0 B), achieving <strong>54.58 dB / 0.9999 SSIM</strong> exact ODE flow inversion and zero unmasked error in mask inpainting.
+      <strong>1. 1-Step 512×512 Browser WebGPU Inference</strong>: Runs <code>danyalmalik/sdxs-512-dreamshaper-ONNX-WebGPU</code> (CLIP ViT-L/14 + 1-step SDXS UNet + 4.69 MiB TAESD) with our zero-dependency exact OpenAI CLIP BPE tokenizer (bit-exact with PyTorch) and bilingual ZH→EN prompt mapper, persistently cached in Browser Cache Storage.<br />
+      <strong>2. 470 KB 1.58-bit Wavelet-Isometric Micro-Core (Adel-Hua v1)</strong>: Instant zero-wait fallback using 470.49 KiB Base-3 ternary weights + 22.74 KiB freestanding WASM (0 JS imports), beating 16.4× larger FP32 Patch-DiT and 20.8× larger FP32 U-Net DDPM on CIFAR-10 4-step cFID (<strong>2.710</strong>).
     </p>
   </section>
 </div>
 
-  <section class="v2-panel" id="v2Section">
-    <div class="panel-title" style="color:#e2c08d;margin-bottom:10px;">
-      <span><span data-lang="zh">✦ Adel-Hua v2 HD — 512×512 / 1024×1024 一步开放世界高清生图与编辑</span><span data-lang="en">✦ Adel-Hua v2 HD — 512×512 / 1024×1024 1-Step Open-World Generation &amp; Editing</span></span>
-      <span>ADH2 · HD</span>
-    </div>
-    <p style="font-size:12.5px;color:var(--fg-muted,#8a8a8a);margin:0 0 12px;line-height:1.6;">
-      <span data-lang="zh">上方画布为 32×32 零依赖浏览器 WASM 版（v1）；最新 <strong>Adel-Hua v2 HD</strong> 支持 512 / 1024 / 2048 高清出图与语义编辑（点击样张可放大查看原图，参数由 <code>hua_v2/adel_hua_v2_meta.json</code> 动态加载）。</span>
-      <span data-lang="en">The live canvas above runs v1 (32×32 zero-dependency browser WASM); the new <strong>Adel-Hua v2 HD</strong> supports 512 / 1024 / 2048 high-res synthesis &amp; editing (click any image to zoom; metrics hydrated from <code>hua_v2/adel_hua_v2_meta.json</code>).</span>
-    </p>
-    <div class="v2-kpis">
-      <div class="v2-kpi"><div class="v2-kpi-k"><span data-lang="zh">v2 总权重体积</span><span data-lang="en">v2 Total Size</span></div><div class="v2-kpi-v" id="v2Size">—</div></div>
-      <div class="v2-kpi"><div class="v2-kpi-k"><span data-lang="zh">相对 FP16 压缩比</span><span data-lang="en">Compression</span></div><div class="v2-kpi-v" id="v2Comp">—</div></div>
-      <div class="v2-kpi"><div class="v2-kpi-k"><span data-lang="zh">512 单图耗时</span><span data-lang="en">512px Latency</span></div><div class="v2-kpi-v" id="v2Speed">—</div></div>
-      <div class="v2-kpi"><div class="v2-kpi-k"><span data-lang="zh">蒸馏保真度</span><span data-lang="en">Fidelity</span></div><div class="v2-kpi-v" id="v2Fid">—</div></div>
-    </div>
-    <div class="v2-grid">
-      <div class="v2-card" data-zoom="./hua_v2/adel_hua_v2_hd_1024_lake.jpg">
-        <img src="./hua_v2/adel_hua_v2_hd_1024_lake.jpg" alt="Adel-Hua v2 HD 1024x1024 Lake" loading="lazy" />
-        <div class="v2-cap"><span data-lang="zh">1024×1024 HD 实出：湖光山色（Tiled Hires-Fix 无缝高清）</span><span data-lang="en">1024×1024 HD Output: Mountain Lake (Tiled Hires-Fix)</span></div>
-      </div>
-      <div class="v2-card" data-zoom="./hua_v2/adel_hua_v2_hd_1024_cat.jpg">
-        <img src="./hua_v2/adel_hua_v2_hd_1024_cat.jpg" alt="Adel-Hua v2 HD 1024x1024 Cat" loading="lazy" />
-        <div class="v2-cap"><span data-lang="zh">1024×1024 HD 实出：橘猫特写（毛发与光影细节）</span><span data-lang="en">1024×1024 HD Output: Tabby Cat Portrait</span></div>
-      </div>
-      <div class="v2-card" data-zoom="./hua_v2/compare_v2_sharp_1.jpg">
-        <img src="./hua_v2/compare_v2_sharp_1.jpg" alt="Teacher FP16 vs Adel-Hua v2 512x512" loading="lazy" />
-        <div class="v2-cap"><span data-lang="zh">512×512 对比：FP16 教师模型 vs Adel-Hua v2 一步蒸馏</span><span data-lang="en">512×512 Comparison: FP16 Teacher vs Adel-Hua v2 1-Step</span></div>
-      </div>
-      <div class="v2-card" data-zoom="./hua_v2/adel_v2_edits_sharp_512.jpg">
-        <img src="./hua_v2/adel_v2_edits_sharp_512.jpg" alt="Adel-Hua v2 512x512 Editing" loading="lazy" />
-        <div class="v2-cap"><span data-lang="zh">512×512 高清图像编辑（局部重绘与风格/语义转换）</span><span data-lang="en">512×512 HD Image Editing Showcase</span></div>
-      </div>
-    </div>
-  </section>
-  <div class="lightbox" id="v2Lightbox"><img id="v2LightboxImg" src="" alt="Preview" /></div>
-
+<script src="./clip_bpe.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.webgpu.min.js"></script>
 <script>
+const REPO = "danyalmalik/sdxs-512-dreamshaper-ONNX-WebGPU";
+const CACHE_NAME = "adel-hua-sdxs512-v1";
+const SIGMA_999 = 14.614646911621094;
+const SCALE_IN_999 = 1.0 / Math.sqrt(SIGMA_999 * SIGMA_999 + 1.0);
+
+const PRESETS = [
+  "一只橘猫坐在窗台看满月，星空，高清写实摄影",
+  "雪山下的蓝色湖泊，日落晚霞，倒影，高清摄影",
+  "赛博朋克雨夜霓虹城市，紫色倒影，电影感",
+  "中国水墨山水画，雪山，孤舟，红日，云雾",
+  "红色跑车在海边公路，大海，晴天白云，高清摄影",
+  "樱花树下的木屋，春天花海，宫崎骏动漫，粉色",
+  "白色猫头鹰在森林雪夜星空下，大雪，高清摄影",
+  "穿红围巾的少女在雪中微笑，特写人像，电影感",
+];
 const CLS_ZH = ["飞机","汽车","飞鸟","猫咪","小鹿","小狗","青蛙","骏马","轮船","卡车"];
 const CLS_EN = ["plane","auto","bird","cat","deer","dog","frog","horse","ship","truck"];
-const COLORS = ["#3b82f6","#22c55e","#ef4444","#eab308","#f8fafc","#8b5cf6","#92400e","#1e293b"];
-let mode="gen", curCls=1, wasm=null, meta=null, brushColor=COLORS[0], drawing=false;
-const maskData = new Float32Array(1024);
-const curRgb = new Float32Array(3072);
-const $=id=>document.getElementById(id);
-const mainC=$("mainCanvas"), mCtx=mainC.getContext("2d");
-const overC=$("overlayCanvas"), oCtx=overC.getContext("2d");
 
-$("lang-toggle").onclick=()=>{
+const $ = (id) => document.getElementById(id);
+const mainC = $("mainCanvas"), mCtx = mainC.getContext("2d", { willReadFrequently: true });
+const overC = $("overlayCanvas"), oCtx = overC.getContext("2d");
+
+let engine = "hd512";   // "hd512" | "micro" | "local"
+let mode = "t2i";       // "t2i" | "inpaint" | "img2img"
+let busy = false, drawing = false;
+let hasWebGPU = false, activeEP = "wasm";
+
+// HD 512px ONNX WebGPU state
+let hdReady = false, hdLoading = false;
+let clipTok = null, teSess = null, unetSess = null, vaeSess = null;
+
+// Micro 470KB WASM state
+let microWasm = null, microMeta = null, curCls = 1;
+const microRgb = new Float32Array(3072);
+const microMask = new Float32Array(1024);
+
+// 512px mask canvas (offscreen grayscale alpha mask)
+const maskCanvas = document.createElement("canvas");
+maskCanvas.width = 512; maskCanvas.height = 512;
+const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+
+$("lang-toggle").onclick = () => {
   const en = document.body.classList.toggle("en");
   $("lang-toggle").textContent = en ? "[zh]" : "[en]";
-  initControls();
+  renderMicroClasses();
 };
 
-function initControls(){
+function updateClipPreview() {
+  const { en, translated } = window.AdelClipBPE.translatePromptToEnglish($("promptInput").value);
+  $("clipPreview").innerHTML = (translated ? "CLIP (auto ZH→EN): " : "CLIP: ") + `<span>${en.replace(/</g, "&lt;")}</span>`;
+  return en;
+}
+
+function initPresets() {
+  const g = $("presetGrid"); g.innerHTML = "";
+  for (const p of PRESETS) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "preset-btn";
+    b.textContent = p; b.title = p;
+    b.onclick = () => {
+      $("promptInput").value = p;
+      updateClipPreview();
+      if (!busy && ((engine === "hd512" && hdReady) || engine === "local")) runAction();
+    };
+    g.appendChild(b);
+  }
+  updateClipPreview();
+}
+
+function renderMicroClasses() {
   const en = document.body.classList.contains("en");
-  const grid=$("clsGrid"), sel=$("srcClsSel");
-  grid.innerHTML=""; sel.innerHTML="";
-  for(let i=0;i<10;i++){
-    const b=document.createElement("button"); b.type="button"; b.className="cls-btn"+(i===curCls?" active":"");
+  const g = $("clsGrid"); g.innerHTML = "";
+  for (let i = 0; i < 10; i++) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cls-btn" + (i === curCls ? " active" : "");
     b.textContent = en ? CLS_EN[i] : CLS_ZH[i];
-    b.onclick=()=>{curCls=i; [...grid.children].forEach((el,k)=>el.classList.toggle("active",k===i)); if(wasm&&mode==="gen") runAction();};
-    grid.appendChild(b);
-    const opt=document.createElement("option"); opt.value=String(i); opt.textContent=`${CLS_ZH[i]} (${CLS_EN[i]})`;
-    sel.appendChild(opt);
-  }
-  sel.value=String(curCls);
-  const pal=$("palette"); pal.innerHTML="";
-  COLORS.forEach((col,i)=>{
-    const s=document.createElement("button"); s.type="button"; s.className="swatch"+(i===0?" active":"");
-    s.style.background=col;
-    s.onclick=()=>{brushColor=col; [...pal.children].forEach((el,k)=>el.classList.toggle("active",k===i));};
-    pal.appendChild(s);
-  });
-}
-
-function setMode(m){
-  mode=m;
-  [...$("modeTabs").children].forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
-  $("clearMaskBtn").style.display=(m==="inpaint"||m==="sketch")?"inline-flex":"none";
-  $("brushWrap").style.display=(m==="inpaint"||m==="sketch")?"block":"none";
-  $("paletteWrap").style.display=(m==="sketch")?"block":"none";
-  $("srcClsWrap").style.display=(m==="edit")?"block":"none";
-  $("strengthWrap").style.display=(m==="edit"||m==="sketch")?"block":"none";
-  if(m==="gen"){
-    $("modeHint").textContent="选择 CIFAR-10 类别与步数，点击 run 体验 2–4 步 Rectified Flow 本地出图（默认开启锐利像素视图）。";
-    $("runBtn").textContent="run (4-step)"; $("stepsSlider").value="4"; $("stepsVal").textContent="4"; $("cfgSlider").value="1.0"; $("cfgVal").textContent="1.00";
-    oCtx.clearRect(0,0,32,32);
-  }else if(m==="inpaint"){
-    $("modeHint").textContent="在画布涂抹红色蒙版，选择目标类别点击 inpaint；未涂抹像素误差严格为 0.00。";
-    $("runBtn").textContent="inpaint"; $("stepsSlider").value="8"; $("stepsVal").textContent="8"; $("cfgSlider").value="1.3"; $("cfgVal").textContent="1.30";
-    redrawMaskOverlay();
-  }else if(m==="edit"){
-    $("modeHint").textContent="先按原类别执行可逆 ODE 反演（t: 0→t_edit），再切换目标类别正向积分回来。";
-    $("runBtn").textContent="flow-edit"; $("stepsSlider").value="6"; $("stepsVal").textContent="6"; $("cfgSlider").value="1.6"; $("cfgVal").textContent="1.60";
-    oCtx.clearRect(0,0,32,32);
-  }else{
-    $("modeHint").textContent="选色在画布涂抹色块，选择目标类别后 6 步精修成图。";
-    $("runBtn").textContent="sketch2img"; $("stepsSlider").value="6"; $("stepsVal").textContent="6"; $("cfgSlider").value="1.3"; $("cfgVal").textContent="1.30"; $("strSlider").value="0.65"; $("strVal").textContent="0.65";
-    oCtx.clearRect(0,0,32,32);
+    b.onclick = () => {
+      curCls = i;
+      [...g.children].forEach((el, k) => el.classList.toggle("active", k === i));
+      if (engine === "micro" && microWasm && !busy) runAction();
+    };
+    g.appendChild(b);
   }
 }
 
-function redrawMaskOverlay(){
-  oCtx.clearRect(0,0,32,32);
-  const id=oCtx.createImageData(32,32);
-  for(let p=0;p<1024;p++){
-    if(maskData[p]>0.5){ id.data[p*4]=194; id.data[p*4+1]=109; id.data[p*4+2]=90; id.data[p*4+3]=140; }
+function setBusy(flag, text) {
+  busy = flag;
+  const canRun = (engine === "hd512" && hdReady) || (engine === "micro" && !!microWasm) || (engine === "local");
+  $("runBtn").disabled = !canRun || flag;
+  $("batchBtn").disabled = !canRun || flag || (engine === "local");
+  $("busyBadge").textContent = text || "computing...";
+  $("busyBadge").classList.toggle("show", flag);
+}
+
+function makeRng(seed) {
+  let s = (seed >>> 0) || 2026;
+  return () => {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >>> 17; s >>>= 0;
+    s ^= s << 5; s >>>= 0;
+    return ((s >>> 8) + 1) / 16777217.0;
+  };
+}
+
+function fillRandn(arr, seed) {
+  const u01 = makeRng(seed);
+  const twoPi = Math.PI * 2;
+  for (let i = 0; i < arr.length; i += 2) {
+    const r = Math.sqrt(-2.0 * Math.log(u01()));
+    const a = twoPi * u01();
+    arr[i] = r * Math.cos(a);
+    if (i + 1 < arr.length) arr[i + 1] = r * Math.sin(a);
   }
-  oCtx.putImageData(id,0,0);
 }
-function syncCanvasToCurRgb(){
-  const d=mCtx.getImageData(0,0,32,32).data;
-  for(let p=0;p<1024;p++){
-    curRgb[p]=d[p*4]/127.5-1.0; curRgb[1024+p]=d[p*4+1]/127.5-1.0; curRgb[2048+p]=d[p*4+2]/127.5-1.0;
+
+function getSeed() {
+  const v = parseInt($("seedInput").value, 10) || 0;
+  return v > 0 ? (v >>> 0) : (((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 2026);
+}
+
+/* ---------------- Persistent Cache + Progress Fetch for ONNX Weights ---------------- */
+async function checkAllCached() {
+  if (!("caches" in window)) return false;
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    const keys = await cache.keys();
+    const urls = keys.map((k) => k.url);
+    const need = ["tokenizer/vocab.json", "tokenizer/merges.txt", "vae_decoder/model.onnx", "text_encoder/model.onnx", "unet/model.onnx"];
+    return need.every((rel) => urls.some((u) => u.endsWith("/" + rel)));
+  } catch { return false; }
+}
+
+async function fetchCachedBytes(relPath, label, onProg) {
+  const base = $("mirrorSel").value;
+  const url = `${base}/${REPO}/resolve/main/${relPath}`;
+  const cacheKey = `https://adel-hua-cache.local/${REPO}/${relPath}`;
+  let cache = null;
+  if ("caches" in window) {
+    try { cache = await caches.open(CACHE_NAME); } catch {}
   }
-}
-function drawWasmOutput(){
-  const rgba=new Uint8ClampedArray(wasm.memory.buffer,wasm.get_out_rgba_ptr(),4096);
-  mCtx.putImageData(new ImageData(new Uint8ClampedArray(rgba),32,32),0,0);
-  curRgb.set(new Float32Array(wasm.memory.buffer,wasm.get_out_rgb_ptr(),3072));
-}
-function paintAt(ev){
-  const rect=overC.getBoundingClientRect();
-  const x=Math.floor(((ev.clientX-rect.left)/rect.width)*32);
-  const y=Math.floor(((ev.clientY-rect.top)/rect.height)*32);
-  const r=parseInt($("brushSlider").value,10);
-  if(mode==="inpaint"){
-    for(let dy=-r;dy<=r;dy++) for(let dx=-r;dx<=r;dx++){
-      if(dx*dx+dy*dy<=r*r){ const nx=x+dx, ny=y+dy; if(nx>=0&&nx<32&&ny>=0&&ny<32) maskData[ny*32+nx]=1.0; }
+  if (cache) {
+    const hit = await cache.match(cacheKey);
+    if (hit) {
+      const ab = await hit.arrayBuffer();
+      onProg(label + " (cached)", ab.byteLength, ab.byteLength);
+      return new Uint8Array(ab);
     }
-    redrawMaskOverlay();
-  }else if(mode==="sketch"){
-    mCtx.fillStyle=brushColor; mCtx.beginPath(); mCtx.arc(x+0.5,y+0.5,r,0,Math.PI*2); mCtx.fill(); syncCanvasToCurRgb();
   }
-}
-overC.addEventListener("pointerdown",e=>{if(mode!=="inpaint"&&mode!=="sketch") return; drawing=true; overC.setPointerCapture(e.pointerId); paintAt(e);});
-overC.addEventListener("pointermove",e=>{if(drawing) paintAt(e);});
-overC.addEventListener("pointerup",()=>{drawing=false;});
-function getSeed(){ const s=parseInt($("seedInput").value,10)||0; return s>0?s:(((Date.now()^(Math.random()*0x7fffffff))>>>0)||2026); }
-
-function runAction(){
-  if(!wasm) return;
-  const steps=parseInt($("stepsSlider").value,10), cfg=parseFloat($("cfgSlider").value), solver=parseInt($("solverSel").value,10), str=parseFloat($("strSlider").value), seed=getSeed();
-  const t0=performance.now(); let nfe=0;
-  if(mode==="gen"){ nfe=wasm.generate_image(curCls,steps,solver,cfg,seed); $("srcClsSel").value=String(curCls); }
-  else if(mode==="inpaint"){
-    new Float32Array(wasm.memory.buffer,wasm.get_input_rgb_ptr(),3072).set(curRgb);
-    new Float32Array(wasm.memory.buffer,wasm.get_mask_ptr(),1024).set(maskData);
-    nfe=wasm.inpaint_image(curCls,steps,cfg,seed);
-  }else if(mode==="edit"){
-    new Float32Array(wasm.memory.buffer,wasm.get_input_rgb_ptr(),3072).set(curRgb);
-    nfe=wasm.edit_invert_and_steer(parseInt($("srcClsSel").value,10),curCls,str,steps,cfg);
-    $("srcClsSel").value=String(curCls);
-  }else{
-    syncCanvasToCurRgb();
-    new Float32Array(wasm.memory.buffer,wasm.get_input_rgb_ptr(),3072).set(curRgb);
-    nfe=wasm.sketch_to_image(curCls,str,steps,cfg,seed);
-    $("srcClsSel").value=String(curCls);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${relPath}: HTTP ${res.status} (${base})`);
+  const total = Number(res.headers.get("content-length")) || 0;
+  let bytes;
+  if (res.body && total > 0) {
+    const reader = res.body.getReader();
+    const chunks = [];
+    let loaded = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      loaded += value.byteLength;
+      onProg(label, loaded, total);
+    }
+    bytes = new Uint8Array(loaded);
+    let off = 0;
+    for (const c of chunks) { bytes.set(c, off); off += c.byteLength; }
+  } else {
+    bytes = new Uint8Array(await res.arrayBuffer());
+    onProg(label, bytes.byteLength, bytes.byteLength);
   }
-  const ms=performance.now()-t0;
-  drawWasmOutput();
-  const tel=new Float32Array(wasm.memory.buffer,wasm.get_telemetry_ptr(),16);
-  $("tMs").textContent=ms.toFixed(1)+" ms"; $("tNfe").textContent=String(nfe); $("tDrift").textContent=tel[4].toExponential(2);
+  if (cache) {
+    try { await cache.put(cacheKey, new Response(bytes.slice(), { headers: { "Content-Type": "application/octet-stream" } })); } catch {}
+  }
+  return bytes;
 }
 
-function runBatch(){
-  if(!wasm) return;
-  const gal=$("gallery"); gal.innerHTML="";
-  const steps=parseInt($("stepsSlider").value,10), cfg=parseFloat($("cfgSlider").value), solver=parseInt($("solverSel").value,10), baseSeed=getSeed();
-  const t0=performance.now();
-  for(let k=0;k<8;k++){
-    const c=document.createElement("canvas"); c.width=32; c.height=32;
-    wasm.generate_image(curCls,steps,solver,cfg,(baseSeed+k*997)>>>0);
-    const rgba=new Uint8ClampedArray(wasm.memory.buffer,wasm.get_out_rgba_ptr(),4096);
-    const snapRgb=new Float32Array(new Float32Array(wasm.memory.buffer,wasm.get_out_rgb_ptr(),3072));
-    const imgData=new ImageData(new Uint8ClampedArray(rgba),32,32);
-    c.getContext("2d").putImageData(imgData,0,0);
-    c.onclick=()=>{mCtx.putImageData(imgData,0,0); curRgb.set(snapRgb); $("srcClsSel").value=String(curCls);};
-    gal.appendChild(c);
+async function bootHdEngine() {
+  if (hdReady || hdLoading) return;
+  hdLoading = true;
+  $("bootHdBtn").disabled = true;
+  $("progTrack").style.display = "block";
+  const setProg = (label, loaded, total) => {
+    const pct = total ? Math.round((loaded / total) * 100) : 100;
+    $("progFill").style.width = pct + "%";
+    const mbL = (loaded / 1048576).toFixed(1), mbT = (total / 1048576).toFixed(1);
+    $("bootDetail").textContent = `${label}: ${mbL} / ${mbT} MiB (${pct}%)`;
+    $("statusText").innerHTML = `<span class="busy">loading ${label}...</span> ${mbL}/${mbT} MiB (${pct}%)`;
+  };
+
+  try {
+    if (typeof ort === "undefined") throw new Error("onnxruntime-web failed to load from CDN");
+    ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.simd = true;
+
+    const epList = hasWebGPU ? ["webgpu", "wasm"] : ["wasm"];
+    activeEP = hasWebGPU ? "webgpu" : "wasm";
+    const sessOpts = { executionProviders: epList, graphOptimizationLevel: "all" };
+
+    // 1. CLIP Tokenizer (1.5 MiB)
+    const vocabBytes = await fetchCachedBytes("tokenizer/vocab.json", "CLIP vocab", setProg);
+    const mergesBytes = await fetchCachedBytes("tokenizer/merges.txt", "CLIP merges", setProg);
+    const dec = new TextDecoder("utf-8");
+    clipTok = new window.AdelClipBPE.ClipTokenizer(JSON.parse(dec.decode(vocabBytes)), dec.decode(mergesBytes));
+
+    // 2. TAESD VAE Decoder (4.69 MiB)
+    let vaeBuf = await fetchCachedBytes("vae_decoder/model.onnx", "TAESD VAE (4.7M)", setProg);
+    $("bootDetail").textContent = "compiling TAESD WebGPU/WASM session...";
+    vaeSess = await ort.InferenceSession.create(vaeBuf, sessOpts);
+    vaeBuf = null;
+
+    // 3. CLIP Text Encoder (235 MiB)
+    let teBuf = await fetchCachedBytes("text_encoder/model.onnx", "CLIP Text Encoder (235M)", setProg);
+    $("bootDetail").textContent = "compiling CLIP Text Encoder session...";
+    teSess = await ort.InferenceSession.create(teBuf, sessOpts);
+    teBuf = null;
+
+    // 4. SDXS-512 1-Step UNet (603 MiB)
+    let unBuf = await fetchCachedBytes("unet/model.onnx", "SDXS-512 UNet (603M)", setProg);
+    $("bootDetail").textContent = "compiling SDXS-512 UNet session (last step)...";
+    unetSess = await ort.InferenceSession.create(unBuf, sessOpts);
+    unBuf = null;
+
+    hdReady = true;
+    hdLoading = false;
+    $("hdBootOverlay").classList.add("hidden");
+    $("kpiCache").textContent = "cached (local)";
+    $("kpiBackend").textContent = activeEP.toUpperCase();
+    $("statusText").innerHTML = `<span class="ok">ready</span> · 512×512 SDXS-DreamShaper + TAESD running live on ${activeEP.toUpperCase()}`;
+    setBusy(false);
+    await runHdSingle(2026, false);
+  } catch (err) {
+    hdLoading = false;
+    $("bootHdBtn").disabled = false;
+    $("bootDetail").style.color = "var(--warn)";
+    $("bootDetail").textContent = "error: " + (err.message || err);
+    $("statusText").innerHTML = `<span class="err">HD load error:</span> ${err.message || err} (可尝试切换镜像或使用 470 KB 秒开微核)`;
   }
-  $("tMs").textContent=((performance.now()-t0)/8).toFixed(1)+" ms/img";
 }
 
-$("modeTabs").onclick=e=>{const b=e.target.closest("button"); if(b) setMode(b.dataset.mode);};
-$("runBtn").onclick=runAction; $("batchBtn").onclick=runBatch;
-$("clearMaskBtn").onclick=()=>{if(mode==="inpaint"){maskData.fill(0); redrawMaskOverlay();} else {mCtx.fillStyle="#3b82f6"; mCtx.fillRect(0,0,32,32); syncCanvasToCurRgb();}};
-$("pixelToggle").onclick=()=>{mainC.classList.toggle("pixelated");};
-$("dlBtn").onclick=()=>{const a=document.createElement("a"); a.download=`adel_hua_${CLS_EN[curCls]}.png`; a.href=mainC.toDataURL("image/png"); a.click();};
-$("uploadInput").onchange=e=>{const f=e.target.files[0]; if(!f) return; const img=new Image(); img.onload=()=>{const s=Math.min(img.width,img.height); mCtx.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,32,32); syncCanvasToCurRgb(); URL.revokeObjectURL(img.src);}; img.src=URL.createObjectURL(f);};
-$("stepsSlider").oninput=()=>{$("stepsVal").textContent=$("stepsSlider").value;};
-$("cfgSlider").oninput=()=>{$("cfgVal").textContent=Number($("cfgSlider").value).toFixed(2);};
-$("strSlider").oninput=()=>{$("strVal").textContent=Number($("strSlider").value).toFixed(2);};
-$("brushSlider").oninput=()=>{$("brushVal").textContent=$("brushSlider").value+" px";};
-$("benchBtn").onclick=()=>{
-  if(!wasm) return;
-  wasm.run_golden_test();
-  const vel=new Float32Array(wasm.memory.buffer,wasm.get_vel_ptr(),3072);
-  let diff=0; if(meta&&meta.golden_vel_first8) for(let i=0;i<8;i++) diff=Math.max(diff,Math.abs(vel[i]-meta.golden_vel_first8[i]));
-  const t0=performance.now(); for(let k=0;k<10;k++) wasm.generate_image(k,2,0,1.0,2026+k); const ms2=(performance.now()-t0)/10;
-  const t1=performance.now(); for(let k=0;k<10;k++) wasm.generate_image(k,4,0,1.0,3026+k); const ms4=(performance.now()-t1)/10;
-  const tel=new Float32Array(wasm.memory.buffer,wasm.get_telemetry_ptr(),16);
-  $("kpiSpeed").textContent=ms2.toFixed(1)+" ms";
-  $("benchOut").textContent=`golden_diff=${diff.toExponential(2)} | so4_drift=${tel[4].toExponential(2)} | 2-step=${ms2.toFixed(1)} ms | 4-step=${ms4.toFixed(1)} ms`;
-};
+async function generateHdRgba(promptEn, seed) {
+  const ids = clipTok.encode77(promptEn);
+  const idTensor = new ort.Tensor("int32", ids, [1, 77]);
+  const teOut = await teSess.run({ input_ids: idTensor });
+  const emb = teOut.last_hidden_state || Object.values(teOut)[0];
 
-async function boot(){
-  initControls();
-  try{
-    const [wb,mb,mjson,bjson]=await Promise.all([
-      fetch("./adel_hua.wasm").then(r=>r.arrayBuffer()),
-      fetch("./adel_hua.bin").then(r=>r.arrayBuffer()),
-      fetch("./adel_hua_meta.json").then(r=>r.json()).catch(()=>null),
-      fetch("./baselines_meta.json").then(r=>r.json()).catch(()=>null),
-    ]);
-    meta=mjson;
-    const mod=await WebAssembly.compile(wb); const inst=await WebAssembly.instantiate(mod,{}); wasm=inst.exports;
-    const mbytes=new Uint8Array(mb); new Uint8Array(wasm.memory.buffer,wasm.get_model_buf_ptr(),mbytes.length).set(mbytes);
-    if(wasm.init_model(mbytes.length)!==0) throw new Error("init_model failed");
-    $("kpiWasm").textContent=(wb.byteLength/1024).toFixed(2)+" KiB";
-    if(Array.isArray(bjson)){
-      const tbody=$("benchBody");
-      for(const b of bjson){
-        const tr=document.createElement("tr");
-        tr.innerHTML=`<td>${b.name} (${b.mode.toUpperCase()})</td><td>${b.fp32_kib.toLocaleString()} KiB</td><td>${b.params.toLocaleString()}</td><td>${b.metrics_4step_cfg2.cFID}</td><td>${b.metrics_4step_cfg2.cls_acc}%</td><td>${b.metrics_std_cfg2.cFID}</td>`;
-        tbody.appendChild(tr);
+  const lat = new Float32Array(4 * 64 * 64);
+  fillRandn(lat, seed);
+  const sampleIn = new Float32Array(4 * 64 * 64);
+  for (let i = 0; i < lat.length; i++) {
+    lat[i] *= SIGMA_999;
+    sampleIn[i] = lat[i] * SCALE_IN_999;
+  }
+
+  const unOut = await unetSess.run({
+    sample: new ort.Tensor("float32", sampleIn, [1, 4, 64, 64]),
+    timestep: new ort.Tensor("float32", new Float32Array([999.0]), [1]),
+    encoder_hidden_states: emb,
+  });
+  const eps = (unOut.out_sample || Object.values(unOut)[0]).data;
+  const x0 = new Float32Array(4 * 64 * 64);
+  for (let i = 0; i < x0.length; i++) x0[i] = lat[i] - SIGMA_999 * eps[i];
+
+  const vaeOut = await vaeSess.run({ latent_sample: new ort.Tensor("float32", x0, [1, 4, 64, 64]) });
+  const rgb = (vaeOut.sample || Object.values(vaeOut)[0]).data; // [1, 3, 512, 512] in [-1, 1]
+  const rgba = new Uint8ClampedArray(512 * 512 * 4);
+  const plane = 512 * 512;
+  for (let p = 0; p < plane; p++) {
+    let r = (rgb[p] + 1.0) * 127.5;
+    let g = (rgb[plane + p] + 1.0) * 127.5;
+    let b = (rgb[2 * plane + p] + 1.0) * 127.5;
+    rgba[p * 4 + 0] = r < 0 ? 0 : r > 255 ? 255 : r;
+    rgba[p * 4 + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+    rgba[p * 4 + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    rgba[p * 4 + 3] = 255;
+  }
+  return new ImageData(rgba, 512, 512);
+}
+
+function compositeMasked512(genImgData) {
+  const feather = parseInt($("featherSlider").value, 10);
+  const tmpM = document.createElement("canvas");
+  tmpM.width = 512; tmpM.height = 512;
+  const tCtx = tmpM.getContext("2d");
+  if (feather > 0) tCtx.filter = `blur(${feather}px)`;
+  tCtx.drawImage(maskCanvas, 0, 0);
+  const mData = tCtx.getImageData(0, 0, 512, 512).data;
+  const cur = mCtx.getImageData(0, 0, 512, 512);
+  const dst = new ImageData(512, 512);
+  for (let p = 0; p < 512 * 512; p++) {
+    const a = mData[p * 4 + 3] / 255.0;
+    if (a < 0.005) {
+      dst.data[p*4] = cur.data[p*4]; dst.data[p*4+1] = cur.data[p*4+1]; dst.data[p*4+2] = cur.data[p*4+2];
+    } else if (a > 0.995) {
+      dst.data[p*4] = genImgData.data[p*4]; dst.data[p*4+1] = genImgData.data[p*4+1]; dst.data[p*4+2] = genImgData.data[p*4+2];
+    } else {
+      dst.data[p*4]   = Math.round(a * genImgData.data[p*4]   + (1 - a) * cur.data[p*4]);
+      dst.data[p*4+1] = Math.round(a * genImgData.data[p*4+1] + (1 - a) * cur.data[p*4+1]);
+      dst.data[p*4+2] = Math.round(a * genImgData.data[p*4+2] + (1 - a) * cur.data[p*4+2]);
+    }
+    dst.data[p*4+3] = 255;
+  }
+  return dst;
+}
+
+async function runHdSingle(seedOverride, appendGallery) {
+  const promptEn = updateClipPreview();
+  const seed = seedOverride !== undefined ? seedOverride : getSeed();
+  setBusy(true, mode === "inpaint" && !appendGallery ? "inpainting 512×512..." : `generating 512×512 (${activeEP})...`);
+  const t0 = performance.now();
+  try {
+    let imgData = await generateHdRgba(promptEn, seed);
+    if (mode === "inpaint" && !appendGallery) imgData = compositeMasked512(imgData);
+    const ms = performance.now() - t0;
+    mCtx.putImageData(imgData, 0, 0);
+    $("tMs").textContent = ms.toFixed(0) + " ms";
+    $("tRes").textContent = "512×512";
+    $("tInfo").textContent = `1-step (${activeEP})`;
+    $("tSeed").textContent = String(seed);
+    $("kpiSpeed").textContent = ms.toFixed(0) + " ms";
+    if (appendGallery) {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      c.getContext("2d").putImageData(imgData, 0, 0);
+      c.title = `seed=${seed}`;
+      c.onclick = () => { mCtx.putImageData(imgData, 0, 0); $("tSeed").textContent = String(seed); };
+      $("gallery").appendChild(c);
+    }
+  } catch (e) {
+    $("statusText").innerHTML = `<span class="err">inference error:</span> ${e.message || e}`;
+  } finally {
+    setBusy(false);
+  }
+}
+
+/* ---------------- Engine 2: 470 KB Adel-Hua v1 Micro WASM ---------------- */
+async function ensureMicroLoaded() {
+  if (microWasm) return;
+  $("statusText").innerHTML = '<span class="busy">loading 470 KiB adel_hua.bin + 23 KiB adel_hua.wasm...</span>';
+  const [wb, mb, mj] = await Promise.all([
+    fetch("./adel_hua.wasm").then((r) => r.arrayBuffer()),
+    fetch("./adel_hua.bin").then((r) => r.arrayBuffer()),
+    fetch("./adel_hua_meta.json").then((r) => r.json()).catch(() => null),
+  ]);
+  microMeta = mj;
+  const mod = await WebAssembly.compile(wb);
+  const inst = await WebAssembly.instantiate(mod, {});
+  microWasm = inst.exports;
+  const bytes = new Uint8Array(mb);
+  new Uint8Array(microWasm.memory.buffer, microWasm.get_model_buf_ptr(), bytes.length).set(bytes);
+  if (microWasm.init_model(bytes.length) !== 0) throw new Error("micro init_model failed");
+  $("microAuditBtn").disabled = false;
+  $("statusText").innerHTML = '<span class="ok">ready</span> · 470.49 KiB 1.58-bit Adel-Hua v1 + 22.74 KiB freestanding WASM (0 imports)';
+}
+
+function runMicroSingle(seedOverride, appendGallery) {
+  const steps = parseInt($("mStepsSlider").value, 10);
+  const cfg = parseFloat($("mCfgSlider").value);
+  const seed = seedOverride !== undefined ? seedOverride : getSeed();
+  const t0 = performance.now();
+  let nfe = 0;
+  if (mode === "inpaint" && !appendGallery) {
+    new Float32Array(microWasm.memory.buffer, microWasm.get_input_rgb_ptr(), 3072).set(microRgb);
+    new Float32Array(microWasm.memory.buffer, microWasm.get_mask_ptr(), 1024).set(microMask);
+    nfe = microWasm.inpaint_image(curCls, Math.max(steps, 6), Math.max(cfg, 1.3), seed);
+  } else {
+    nfe = microWasm.generate_image(curCls, steps, 0, cfg, seed);
+  }
+  const ms = performance.now() - t0;
+  const rgba = new Uint8ClampedArray(microWasm.memory.buffer, microWasm.get_out_rgba_ptr(), 4096);
+  const imgData = new ImageData(new Uint8ClampedArray(rgba), 32, 32);
+  mCtx.putImageData(imgData, 0, 0);
+  microRgb.set(new Float32Array(microWasm.memory.buffer, microWasm.get_out_rgb_ptr(), 3072));
+  $("tMs").textContent = ms.toFixed(1) + " ms";
+  $("tRes").textContent = "32×32";
+  $("tInfo").textContent = `${nfe} NFE (1.58b)`;
+  $("tSeed").textContent = String(seed);
+  $("kpiSpeed").textContent = ms.toFixed(1) + " ms";
+  if (appendGallery) {
+    const c = document.createElement("canvas"); c.width = 32; c.height = 32; c.style.imageRendering = "pixelated";
+    c.getContext("2d").putImageData(imgData, 0, 0);
+    const snap = new Float32Array(microRgb);
+    c.onclick = () => { mCtx.putImageData(imgData, 0, 0); microRgb.set(snap); };
+    $("gallery").appendChild(c);
+  }
+}
+
+/* ---------------- Engine 3: Local 1024px GPU Bridge ---------------- */
+async function runLocalBridge() {
+  const baseUrl = $("localUrl").value.replace(/\/+$/, "");
+  const prompt = $("promptInput").value.trim();
+  const size = parseInt($("localRes").value, 10);
+  const seed = getSeed();
+  setBusy(true, `local GPU ${size}×${size}...`);
+  const t0 = performance.now();
+  try {
+    const apiMode = mode === "img2img" ? "edit" : mode;
+    const body = { prompt, res: size, seed, mode: apiMode, backend: "fp16" };
+    if (apiMode === "edit" || apiMode === "inpaint") {
+      body.image = mainC.toDataURL("image/png");
+      body.strength = parseFloat($("localStrSlider").value);
+    }
+    if (apiMode === "inpaint") body.mask = maskCanvas.toDataURL("image/png");
+    const res = await fetch(`${baseUrl}/api/generate`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    const img = new Image();
+    img.onload = () => {
+      mainC.width = img.width; mainC.height = img.height;
+      overC.width = img.width; overC.height = img.height;
+      mCtx.drawImage(img, 0, 0);
+      const ms = performance.now() - t0;
+      $("tMs").textContent = ms.toFixed(0) + " ms";
+      $("tRes").textContent = `${img.width}×${img.height}`;
+      $("tInfo").textContent = "4-step SD-Turbo";
+      $("tSeed").textContent = String(seed);
+      $("kpiSpeed").textContent = ms.toFixed(0) + " ms";
+      setBusy(false);
+    };
+    const b64 = data.image_b64 || "";
+    img.src = b64.startsWith("data:") ? b64 : ("data:image/png;base64," + b64);
+  } catch (e) {
+    setBusy(false);
+    $("statusText").innerHTML = `<span class="err">Local GPU bridge unreachable:</span> ${e.message} (请确认本机已运行 adel_hua_v2_studio.py serve)`;
+  }
+}
+
+/* ---------------- Switching & Canvas Mask Painting ---------------- */
+async function switchEngine(eng) {
+  if (busy) return;
+  engine = eng;
+  [...$("engineTabs").children].forEach((b) => b.classList.toggle("active", b.dataset.eng === eng));
+  $("promptPane").style.display = eng === "micro" ? "none" : "block";
+  $("microPane").style.display = eng === "micro" ? "block" : "none";
+  $("mirrorBox").style.display = eng === "hd512" ? "block" : "none";
+  $("localBox").style.display = eng === "local" ? "block" : "none";
+  $("img2imgTab").style.display = eng === "local" ? "inline-block" : "none";
+  $("hdBootOverlay").classList.toggle("hidden", eng !== "hd512" || hdReady);
+  $("gallery").innerHTML = "";
+  oCtx.clearRect(0, 0, overC.width, overC.height);
+
+  if (eng === "micro") {
+    mainC.width = 32; mainC.height = 32; overC.width = 32; overC.height = 32;
+    mainC.classList.add("pixelated");
+    $("panelMeta").textContent = "Adel-Hua v1 · 470 KiB 1.58b · 32×32 CIFAR-10";
+    $("runBtn").textContent = "generate 32×32";
+    await ensureMicroLoaded();
+    setBusy(false);
+    runMicroSingle(2026, false);
+  } else if (eng === "hd512") {
+    mainC.width = 512; mainC.height = 512; overC.width = 512; overC.height = 512;
+    mainC.classList.remove("pixelated");
+    $("panelMeta").textContent = "SDXS-512 FP16 ONNX · 1-Step Euler · TAESD";
+    $("runBtn").textContent = mode === "inpaint" ? "inpaint 512×512" : "generate 512×512";
+    setBusy(false);
+  } else {
+    mainC.width = 512; mainC.height = 512; overC.width = 512; overC.height = 512;
+    mainC.classList.remove("pixelated");
+    $("panelMeta").textContent = "Local PC GPU · SD-Turbo 4-Step · up to 1024px";
+    $("runBtn").textContent = "generate local HD";
+    setBusy(false);
+  }
+}
+
+function switchMode(m) {
+  mode = m;
+  [...$("modeTabs").children].forEach((b) => b.classList.toggle("active", b.dataset.mode === m));
+  $("clearMaskBtn").style.display = m === "inpaint" ? "inline-flex" : "none";
+  $("brushWrap").style.display = m === "inpaint" ? "block" : "none";
+  $("localStrWrap").style.display = m === "img2img" ? "block" : "none";
+  if (m === "t2i") {
+    $("modeHint").textContent = "支持中文或英文任意描述，按 Ctrl+Enter 或点击 generate 立即实时生成 512×512 高清图像。";
+    $("runBtn").textContent = engine === "micro" ? "generate 32×32" : (engine === "local" ? "generate local HD" : "generate 512×512");
+    oCtx.clearRect(0, 0, overC.width, overC.height);
+  } else if (m === "inpaint") {
+    $("modeHint").textContent = "在画布涂抹红色重绘区域（或先 upload photo 上传照片），修改提示词点击 inpaint 局部重绘。";
+    $("runBtn").textContent = "run inpaint";
+  } else {
+    $("modeHint").textContent = "上传图片或基于当前画布，调整重绘幅度并修改提示词进行 1024px 本机图生图。";
+    $("runBtn").textContent = "run img2img";
+    oCtx.clearRect(0, 0, overC.width, overC.height);
+  }
+}
+
+function paintMask(ev) {
+  const rect = overC.getBoundingClientRect();
+  const nx = (ev.clientX - rect.left) / rect.width;
+  const ny = (ev.clientY - rect.top) / rect.height;
+  if (engine === "micro") {
+    const cx = Math.floor(nx * 32), cy = Math.floor(ny * 32), r = 3;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (dx*dx + dy*dy <= r*r) {
+        const x = cx + dx, y = cy + dy;
+        if (x >= 0 && x < 32 && y >= 0 && y < 32) microMask[y * 32 + x] = 1.0;
       }
     }
-    const t0=performance.now(); wasm.generate_image(1,2,0,1.0,2026);
-    $("kpiSpeed").textContent=(performance.now()-t0).toFixed(1)+" ms";
-    $("statusText").innerHTML='<span class="ok">ready</span> · 481,780 B adh1 + 23,290 B wasm loaded locally';
-    $("runBtn").disabled=false; $("batchBtn").disabled=false; $("benchBtn").disabled=false;
-    runAction(); runBatch();
-  }catch(e){
-    $("statusText").textContent="load error: "+e.message;
+    const id = oCtx.createImageData(32, 32);
+    for (let p = 0; p < 1024; p++) if (microMask[p] > 0.5) { id.data[p*4]=194; id.data[p*4+1]=109; id.data[p*4+2]=90; id.data[p*4+3]=140; }
+    oCtx.putImageData(id, 0, 0);
+  } else {
+    const x = nx * 512, y = ny * 512, r = parseInt($("brushSlider").value, 10);
+    maskCtx.fillStyle = "rgba(255,255,255,1)";
+    maskCtx.beginPath(); maskCtx.arc(x, y, r, 0, Math.PI * 2); maskCtx.fill();
+    oCtx.fillStyle = "rgba(194,109,90,0.45)";
+    oCtx.beginPath(); oCtx.arc(x * (overC.width / 512), y * (overC.height / 512), r * (overC.width / 512), 0, Math.PI * 2); oCtx.fill();
   }
 }
-boot();
+overC.addEventListener("pointerdown", (e) => { if (mode !== "inpaint") return; drawing = true; overC.setPointerCapture(e.pointerId); paintMask(e); });
+overC.addEventListener("pointermove", (e) => { if (drawing) paintMask(e); });
+overC.addEventListener("pointerup", () => { drawing = false; });
 
-  (async function loadV2Meta() {
-    try {
-      var r = await fetch("./hua_v2/adel_hua_v2_meta.json");
-      if (!r.ok) return;
-      var v2 = await r.json();
-      document.getElementById("v2Size").textContent = v2.total_mib + " MiB";
-      document.getElementById("v2Comp").textContent = v2.compression_ratio_vs_fp16 + "× vs FP16";
-      document.getElementById("v2Speed").textContent = v2.gpu_ms_per_512_image + " ms";
-      document.getElementById("v2Fid").textContent = v2.distilled_psnr_vs_fp16_db + " dB · Cos " + v2.distilled_latent_cos;
-    } catch (e) {}
-  })();
-  (function initV2Lightbox() {
-    var lb = document.getElementById("v2Lightbox");
-    var lbImg = document.getElementById("v2LightboxImg");
-    if (!lb || !lbImg) return;
-    document.querySelectorAll(".v2-card").forEach(function (c) {
-      c.addEventListener("click", function () {
-        lbImg.src = c.getAttribute("data-zoom");
-        lb.classList.add("open");
-      });
-    });
-    lb.addEventListener("click", function () { lb.classList.remove("open"); });
-  })();
+async function runAction() {
+  if (busy) return;
+  if (engine === "hd512") await runHdSingle(undefined, false);
+  else if (engine === "micro") runMicroSingle(undefined, false);
+  else await runLocalBridge();
+}
 
+async function runBatch() {
+  if (busy) return;
+  $("gallery").innerHTML = "";
+  const baseSeed = getSeed();
+  if (engine === "hd512") {
+    for (let k = 0; k < 4; k++) await runHdSingle((baseSeed + k * 997) >>> 0, true);
+  } else if (engine === "micro") {
+    for (let k = 0; k < 8; k++) runMicroSingle((baseSeed + k * 997) >>> 0, true);
+  }
+}
+
+$("engineTabs").onclick = (e) => { const b = e.target.closest("button"); if (b) switchEngine(b.dataset.eng); };
+$("modeTabs").onclick = (e) => { const b = e.target.closest("button"); if (b) switchMode(b.dataset.mode); };
+$("bootHdBtn").onclick = bootHdEngine;
+$("switchMicroBtn").onclick = () => switchEngine("micro");
+$("runBtn").onclick = runAction;
+$("batchBtn").onclick = runBatch;
+$("promptInput").oninput = updateClipPreview;
+$("promptInput").addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runAction(); } });
+$("clearMaskBtn").onclick = () => {
+  maskCtx.clearRect(0, 0, 512, 512);
+  microMask.fill(0);
+  oCtx.clearRect(0, 0, overC.width, overC.height);
+};
+$("dlBtn").onclick = () => {
+  const a = document.createElement("a");
+  a.download = `adel_hua_${engine}_${$("tSeed").textContent || "out"}.png`;
+  a.href = mainC.toDataURL("image/png"); a.click();
+};
+$("uploadInput").onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const s = Math.min(img.width, img.height);
+    mCtx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, mainC.width, mainC.height);
+    if (engine === "micro") {
+      const d = mCtx.getImageData(0, 0, 32, 32).data;
+      for (let p = 0; p < 1024; p++) { microRgb[p]=d[p*4]/127.5-1; microRgb[1024+p]=d[p*4+1]/127.5-1; microRgb[2048+p]=d[p*4+2]/127.5-1; }
+    }
+    URL.revokeObjectURL(img.src);
+    if (mode === "t2i") switchMode("inpaint");
+  };
+  img.src = URL.createObjectURL(f);
+};
+$("clearCacheBtn").onclick = async () => {
+  if ("caches" in window) await caches.delete(CACHE_NAME);
+  $("kpiCache").textContent = "cleared";
+  $("statusText").textContent = "browser model cache cleared.";
+};
+$("brushSlider").oninput = () => { $("brushVal").textContent = $("brushSlider").value + " px"; };
+$("featherSlider").oninput = () => { $("featherVal").textContent = $("featherSlider").value + " px"; };
+$("localStrSlider").oninput = () => { $("localStrVal").textContent = Number($("localStrSlider").value).toFixed(2); };
+$("mStepsSlider").oninput = () => { $("mStepsVal").textContent = $("mStepsSlider").value; };
+$("mCfgSlider").oninput = () => { $("mCfgVal").textContent = Number($("mCfgSlider").value).toFixed(2); };
+$("microAuditBtn").onclick = () => {
+  if (!microWasm) return;
+  microWasm.run_golden_test();
+  const vel = new Float32Array(microWasm.memory.buffer, microWasm.get_vel_ptr(), 3072);
+  let diff = 0; if (microMeta && microMeta.golden_vel_first8) for (let i=0;i<8;i++) diff = Math.max(diff, Math.abs(vel[i]-microMeta.golden_vel_first8[i]));
+  const tel = new Float32Array(microWasm.memory.buffer, microWasm.get_telemetry_ptr(), 16);
+  $("microAuditOut").textContent = `golden_diff=${diff.toExponential(2)} | so4_drift=${tel[4].toExponential(2)}`;
+};
+
+async function initPage() {
+  initPresets();
+  renderMicroClasses();
+  try {
+    if (navigator.gpu) {
+      const adapter = await navigator.gpu.requestAdapter();
+      hasWebGPU = !!adapter;
+    }
+  } catch { hasWebGPU = false; }
+  $("kpiBackend").textContent = hasWebGPU ? "WebGPU Ready" : "WASM Fallback";
+
+  const cached = await checkAllCached();
+  $("kpiCache").textContent = cached ? "cached (ready)" : "not cached (844M)";
+  if (cached) {
+    $("statusText").innerHTML = '<span class="ok">cached locally</span> · auto-booting 512×512 HD engine...';
+    bootHdEngine();
+  } else {
+    $("statusText").innerHTML = hasWebGPU
+      ? '<span class="ok">WebGPU detected</span> · 点击画布「加载模型并实时生成 512×512」即可在本地 GPU 实时生成（或切换 470 KB 秒开微核）'
+      : '未检测到 WebGPU（将自动使用 WASM 推理，或建议切换 470 KB 秒开微核 / 1024px 本机 GPU）';
+  }
+}
+initPage();
 </script>
 </body>
 </html>
