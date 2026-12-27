@@ -369,31 +369,6 @@
         font-size: 24px;
       }
     }
-  
-    /* Responsive & Zoom-Adaptive Layout */
-    html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    img, svg, canvas, video { max-width: 100%; height: auto; }
-    pre, code { max-width: 100%; overflow-x: auto; }
-    .status-line, .panel-title, .intro p, .lazy-desc { overflow-wrap: anywhere; }
-    header.topbar { flex-wrap: wrap; gap: 10px; }
-    @media (max-width: 920px) {
-      .wrap, .container { padding-left: 16px; padding-right: 16px; }
-      .spec-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-      .spec-cell { border-bottom: 1px solid var(--border); }
-      .studio-grid, .main-grid, .two-col, .grid-2, .split, .demo-grid { grid-template-columns: 1fr !important; }
-    }
-    @media (max-width: 640px) {
-      .wrap, .container { padding: 18px 12px 56px; }
-      header.topbar { font-size: 12px; gap: 8px; }
-      header.topbar nav.links { gap: 10px; }
-      .demo-tabs { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
-      .demo-tab { flex: 0 0 auto; white-space: nowrap; }
-      .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-      .panel { padding: 12px; }
-      .btn-row, .lazy-actions, .controls-row { gap: 6px; }
-      .btn { min-height: 36px; }
-      table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    }
   </style>
 </head>
 <body>
@@ -421,7 +396,7 @@
       <span data-lang="en">Arithmetic Tensor Geometry for Linear-Time Neural Architectures</span>
     </p>
     <div class="meta">
-      2026-12-27 &middot; 63 experiments &middot; 27 audited models &middot; lean 4.37.1 (6 modules, 30 theorems, 0 sorry) &middot; c99 / neon / wasm32
+      2026-12-28 &middot; 67 experiments &middot; 32 audited models &middot; lean 4.37.1 (8 modules, 76 theorems, 0 sorry) &middot; c99 / neon / wasm32
     </div>
 
     <div data-lang="zh">
@@ -449,7 +424,7 @@
     <div class="status-grid" aria-label="Verification and Proof Status">
       <div class="status-row">
         <span class="status-key">lean 4.37.1 kernel</span>
-        <span class="status-val">6 modules &middot; 30 theorems (incl. MKE) &middot; 0 sorry &middot; 0 custom axioms</span>
+        <span class="status-val">8 modules &middot; 76 theorems (Laws 1–21) &middot; 0 sorry &middot; 0 custom axioms</span>
         <span class="status-ok">PROVED</span>
       </div>
       <div class="status-row">
@@ -506,6 +481,8 @@
       <li><span class="law-title">连续 $SU(3)$ 生成树最大弦威尔逊缺陷与 Wold 分解</span><span class="tag">[lean 4]</span> — 291 参数复 Cayley $SU(3)$ 校验器仅在 $N=8$ 训练即零样本外推至 <strong>32 倍大晶格 $N=256$</strong> 达 <code>91.0%</code>（<code>N=64: 98.3%</code>，MPNN <code>48.3%</code>）。在真实未见 Python 源码上（<code>L=64 -&gt; 512</code>），Wold 收缩 $\oplus$ 等距 <code>2L Adel-4</code> 在 <code>L=128</code>（<code>2.381</code>）与 <code>L=256</code>（<code>2.458</code>）反超 Mamba-2（<code>2.558 / 2.533</code>）并消除 RoPE-GPT 的 8 倍崩溃（<code>6.579</code>）。</li>
       <li><span class="law-title">非正则李–泊松 $\mathfrak{so}(3)^*$ 隐式中点编译定律</span><span class="tag">[lean 4]</span> — 针对三维航天器贾尼别科夫翻转（$\dot{L}=L\times(ML)$），仅用 <strong>11 个标量参数</strong>（比 19.4k GRU 小 <code>1,762x</code>）以协变正交标架 + 对称半正定逆惯量编译 + 隐式中点流，在 160 个全新未见刚体宇宙（<code>L=16 -&gt; 1,024</code>）实现 <code>RMSE@16 = 0.00115</code>（低 <code>259x</code>）、卡西米尔漂移 <code>5.86e-12</code>（低 <code>1630亿倍</code>）、中位数能量漂移 <code>0.000137</code>（低 <code>4,876x</code>）。</li>
       <li><span class="law-title">模型知识提取（MKE）与纯 Adel-DH 矩阵态收缩接收器定律</span><span class="tag">[lean 4]</span> — 模型知识本质是规范不变算子纤维（Gram + 层间算子 + 终端流形）而非坐标依赖权重；跨架构拉回桥对线性层实现零梯度闭式提取，对深层复合满足全局上界 $\sum_{m=1}^M \varepsilon_m \prod_{j>m} L_j$。纯矩阵态 <code>Adel-DH</code> 广义 Householder 反射 $S_t=\alpha_t S_{t-1}(I-\beta_t k_t k_t^\top)+\beta_t v_t k_t^\top$（$\beta\in[0,2]$）严格满足 $L_j\le\alpha_j&lt;1$，消除指数误差爆炸；实测单卡 18 分钟将 24 层 Softmax Transformer 直接抽取为 <strong>100% 纯 Adel-DH（零 Attention、零 KV-Cache）</strong>，PPL 从 <code>688,489</code> 暴降至 <code>43.04</code>（Q4_G32 <code>54.66</code>，纯浏览器 WASM SIMD128 <code>15.25 tok/s</code>，<a href="https://github.com/LIghtJUNction/adel/blob/main/docs/MKE_THEORY.md" target="_blank" rel="noopener">MKE_THEORY.md</a>）。</li>
+      <li><span class="law-title">Cartan 二向量旋子与超度量零衰减扩容定律（Adel-WCU）</span><span class="tag">[lean 4]</span> — 形式化证明秩-1 Householder-Delta 严格对称（$H^\top=H$）无法单步表达任何非平凡二维旋转（$\sin\theta\ne 0$）；而秩-2 Cartan 旋子精确保距且构成 $SO(2)$ 子群，结合奇数块嵌入 $O(2)\hookrightarrow SO(3)$ 可平滑统合旋转与反射；将等量 $O(1)$ 状态内存 $d^2=Mr^2$ 划分为 $M$ 个互不相交的 $p$-adic 超度量球，精确正交容量倍增 $\sqrt{M}$ 倍且未命中球实现无限长程零衰减隔离。实测同态下在 <code>MQAR-UltraNeedle</code>（4 倍超容 + 432 干扰）达 <code>86.8%</code>（<code>Adel-DH v1</code> <code>43.7%</code>，<code>RoPE-GPT</code> <code>6.6%</code>），在非阿贝尔 $D_{16}$ 群外推 $L=128$ 达 <code>99.5%</code>（<code>Adel-DH v1</code> <code>6.7%</code>，<code>RoPE/Mamba-2</code> <code>3%</code>）。</li>
+      <li><span class="law-title">Crouzeix 非正规锥、Ramanujan 扩图头耦合与 Littlewood 平坦滤波（Adel-CR）</span><span class="tag">[lean 4]</span> — 借鉴 <code>openai/math</code> Family 325（完全 Crouzeix 定理）、Family 178（确定性非二分 Ramanujan 图）与 Family 076（超平坦 Littlewood 多项式）：将非正规秩-2 Jordan–Cartan 算子严格投影至复数值域单位盘 $W_{\mathbb{C}}(A_t)\subseteq\overline{\mathbb{D}}$（允许算子范数达 <code>2.0</code> 实现单步内存指针移位而全多项式界 $\le 2$ 零爆炸），以确定性 3-正则非二分 Wagner Ramanujan 图 $M_8$（$|\lambda_2|=1+\sqrt{2}&lt;2\sqrt{2}$）零乘法耦合 8 个头状态，并以 <code>{-1,+1}</code> Barker-7/13 平坦核初始化因果滤波。在真实中文高考语料 4 层 LM 上（等 <code>2,048</code> 浮态、8 倍长文外推 <code>L=128 -&gt; 1024</code>），<code>Adel-CR</code> 达到 <code>ID@128=312.33</code>、<code>OOD@1024(后半段)=309.91</code>（比 <code>Adel-DH v1</code> 再降 <code>-19.16</code> PPL，比 <code>RoPE-GPT</code> 降 <code>-140.80</code>、比 <code>Mamba-2</code> 降 <code>-147.18</code>）；等参消融证实三大机制均独立显著超越基线（Wagner-8 单独降 <code>-23.92</code>、Barker-7 降 <code>-19.65</code>、Crouzeix 降 <code>-14.70</code>）。</li>
     </ol>
 
     <ol class="laws" data-lang="en">
@@ -528,6 +505,8 @@
       <li><span class="law-title">Continuous $SU(3)$ Spanning-Tree `L_inf` Wilson Defect &amp; Wold Decomposition</span><span class="tag">[lean 4]</span> — A 291-param Complex Cayley $SU(3)$ verifier trained only on $N=8$ generalizes via $O(E)$ BFS tree transport + <code>L_inf</code> max-chord defect to <strong>32x-larger lattices</strong> (<code>N=64: 98.3%</code>, <code>N=256: 91.0%</code> vs MPNN <code>48.3%</code>). On held-out real Python source files (<code>L=64 -&gt; 512</code>), Wold Contraction $\oplus$ Isometry <code>2L Adel-4</code> beats Mamba-2 at <code>L=128</code> (<code>2.381</code> vs <code>2.558</code>) and <code>L=256</code> (<code>2.458</code> vs <code>2.533</code>) while eliminating RoPE-GPT's collapse (<code>6.579</code>).</li>
       <li><span class="law-title">Non-Canonical Lie–Poisson $\mathfrak{so}(3)^*$ Implicit-Midpoint Compilation</span><span class="tag">[lean 4]</span> — For 3D spacecraft Dzhanibekov tumbling ($\dot{L}=L\times(ML)$), an <strong>11-parameter</strong> covariant symmetric SPD Lie–Poisson compiler (<code>1,762x</code> smaller than 19.4k GRU) across 160 unseen rigid-body universes (<code>L=16 -&gt; 1,024</code>) achieves <code>RMSE@16 = 0.00115</code> (<code>259x</code> lower), Casimir drift <code>5.86e-12</code> (<code>163B x</code> lower), and median energy drift <code>0.000137</code> (<code>4,876x</code> lower).</li>
       <li><span class="law-title">Model Knowledge Extraction (MKE) &amp; Pure Adel-DH Contractive Receiver Law</span><span class="tag">[lean 4]</span> — Model knowledge is a gauge-invariant operator fiber (Gram + layer operators + logit manifold) rather than coordinate weights. Cross-architecture retraction bridges transfer linear maps in closed form with zero error and bound global divergence by $\sum_{m=1}^M \varepsilon_m \prod_{j>m} L_j$. Pure matrix-state <code>Adel-DH</code> Householder updates ($\beta\in[0,2]$) guarantee $L_j\le\alpha_j&lt;1$, collapsing exponential depth blow-up to a linear sum; on one RTX 4060, 24L Softmax Attention extracts into <strong>100% Pure Adel-DH (0 Attention, 0 KV-Cache)</strong>, dropping PPL <code>15,996x</code> (<code>688,489 -&gt; 43.04 BF16 / 54.66 Q4</code>, streaming at <code>15.25 tok/s</code> in browser WASM SIMD128; <a href="https://github.com/LIghtJUNction/adel/blob/main/docs/MKE_THEORY.md" target="_blank" rel="noopener">MKE_THEORY.md</a>).</li>
+      <li><span class="law-title">Cartan Bivector Rotors &amp; Ultrametric Zero-Decay Capacity Law (Adel-WCU)</span><span class="tag">[lean 4]</span> — Formally proves rank-1 Householder-Delta ($H^\top=H$) cannot represent any 2D rotation ($\sin\theta\ne 0$), while rank-2 Cartan bivector rotors are exact isometries forming an $SO(2)$ subgroup and odd-block $O(2)\hookrightarrow SO(3)$ unifies rotations and reflections smoothly. Partitioning equal $O(1)$ memory $d^2=Mr^2$ into $M$ disjoint $p$-adic balls multiplies orthogonal capacity by $\sqrt{M}$ with exact infinite-horizon zero-decay isolation: on <code>MQAR-UltraNeedle</code> (4x capacity + 432 distractors), <code>Adel-WCU</code> hits <code>86.8%</code> (vs <code>Adel-DH v1</code> <code>43.7%</code>, <code>RoPE-GPT</code> <code>6.6%</code>), and on non-Abelian $D_{16}$ at $L=128$ hits <code>99.5%</code> (vs <code>Adel-DH v1</code> <code>6.7%</code>, <code>RoPE/Mamba-2</code> <code>3%</code>).</li>
+      <li><span class="law-title">Crouzeix Non-Normal Cone, Ramanujan Head Coupling &amp; Littlewood Filtering (Adel-CR)</span><span class="tag">[lean 4]</span> — Inspired by <code>openai/math</code> Families 325 (Complete Crouzeix Theorem), 178 (Deterministic Nonbipartite Ramanujan Graphs), and 076 (Ultraflat Littlewood Polynomials): constrains non-normal rank-2 Jordan–Cartan transitions inside the complex numerical-range cone $W_{\mathbb{C}}(A_t)\subseteq\overline{\mathbb{D}}$ (allowing operator norms up to <code>2.0</code> for 1-step in-memory pointer shifts with uniform polynomial bound $\le 2$), couples 8 head states via the deterministic 3-regular nonbipartite Wagner Ramanujan graph $M_8$ ($|\lambda_2|=1+\sqrt{2}&lt;2\sqrt{2}$, 0 matmuls), and initializes causal convolutions with flat-spectrum <code>{-1,+1}</code> Barker-7/13 kernels. On real Chinese Gaokao LM (4L, identical <code>2,048</code>-float state, 8x OOD <code>L=128 -&gt; 1024</code>), <code>Adel-CR</code> achieves <code>ID@128=312.33</code> and <code>OOD@1024(late)=309.91</code> (<code>-19.16</code> PPL below <code>Adel-DH v1</code>, <code>-140.80</code> below <code>RoPE-GPT</code>, <code>-147.18</code> below <code>Mamba-2</code>); matched-param ablations verify every mechanism independently improves OOD PPL (Wagner-8 <code>-23.92</code>, Barker-7 <code>-19.65</code>, Crouzeix <code>-14.70</code>).</li>
     </ol>
   </section>
 
@@ -784,6 +763,24 @@
             <td>
               <span data-lang="zh">Gram 知识纤维规范不变（0 公理）；闭式提取精确交换；逐层到全局误差上界与 Adel 线性收缩最优；广义 Householder $\beta\in[0,2]$ 能量收缩与 $\beta=2$ 精确等距</span>
               <span data-lang="en">Gauge-invariant Gram fiber (0 axioms); exact closed-form operator bridge; global error propagation &amp; linear Adel contraction; generalized Householder energy law for $\beta\in[0,2]$</span>
+            </td>
+            <td class="num">PROVED<br>0 sorry</td>
+          </tr>
+          <tr>
+            <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/CartanUltrametric.lean" target="_blank" rel="noopener">CartanUltrametric.lean</a></td>
+            <td><code>rank1_cannot_represent_rotation</code><br><code>cartanRotor4_orthogonal</code> / <code>_subgroup</code><br><code>woldCartanHouseholder_contraction</code><br><code>ultrametric_capacity_multiplication</code><br><code>ultrametric_zero_decay_isolation</code></td>
+            <td>
+              <span data-lang="zh">Law 20：秩-1 反射旋转不可能性；秩-2 Cartan 旋子精确等距、$SO(2)$ 子群与 Wold-Cartan 收缩；同内存超度量 $\sqrt{M}$ 倍扩容与无限长程零衰减隔离（10 条定理）</span>
+              <span data-lang="en">Law 20: Rank-1 rotation impossibility; Rank-2 Cartan rotor isometry, $SO(2)$ subgroup &amp; Wold contraction; $\sqrt{M}$ ultrametric capacity multiplication &amp; infinite-horizon zero-decay isolation (10 theorems)</span>
+            </td>
+            <td class="num">PROVED<br>0 sorry</td>
+          </tr>
+          <tr>
+            <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/CrouzeixRamanujan.lean" target="_blank" rel="noopener">CrouzeixRamanujan.lean</a></td>
+            <td><code>crouzeix_cone_complex_numrange_bound</code><br><code>crouzeix_jordan_shift_exceeds_unit_norm</code><br><code>wagner8_symmetric_and_3regular</code><br><code>wagner8_ramanujan_spectral_gap</code><br><code>wagner8_global_contraction</code><br><code>barker7/13_littlewood_flat_sidelobes</code></td>
+            <td>
+              <span data-lang="zh">Law 21（借鉴 <code>openai/math</code> 325/178/076）：非正规 Jordan–Cartan 复数值域 Crouzeix 锥界与超越单位范数分离；Wagner-8 非二分 3-正则 Ramanujan 谱隙 $\|Ax\|^2\le 8\|x\|^2$；Barker-7/13 平坦旁瓣（16 条定理）</span>
+              <span data-lang="en">Law 21 (<code>openai/math</code> 325/178/076): Complex numerical-range Crouzeix cone &amp; non-normal norm&gt;1 separation; Wagner-8 nonbipartite 3-regular Ramanujan bound $\|Ax\|^2\le 8\|x\|^2$; Barker-7/13 flat sidelobes (16 theorems)</span>
             </td>
             <td class="num">PROVED<br>0 sorry</td>
           </tr>

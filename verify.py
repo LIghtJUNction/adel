@@ -116,6 +116,37 @@ def check_invariants():
         assert tbl[tbl[i, j], k] == tbl[i, tbl[j, k]]
     print(f"  [PASS] Elliptic Curve E(F_29): y^2=x^3+4x+20 exact Abelian group (|E|={G}, closed & associative)")
 
+    # 8. Law 20: Cartan Rank-2 Bivector Rotor exact isometry + SO(2) subgroup + Ultrametric zero-decay isolation
+    k_v = rng.standard_normal(8); k_v /= np.linalg.norm(k_v)
+    u_v = rng.standard_normal(8); w_v = u_v - np.dot(u_v, k_v) * k_v; w_v /= np.linalg.norm(w_v)
+    def cartan_rotor(k, w, th):
+        I = np.eye(len(k))
+        return I + (math.cos(th) - 1.0) * (np.outer(k, k) + np.outer(w, w)) + math.sin(th) * (np.outer(w, k) - np.outer(k, w))
+    R1 = cartan_rotor(k_v, w_v, 0.73); R2 = cartan_rotor(k_v, w_v, -1.19); R12 = cartan_rotor(k_v, w_v, 0.73 - 1.19)
+    r_orth = float(np.max(np.abs(R1.T @ R1 - np.eye(8))))
+    r_sub  = float(np.max(np.abs(R1 @ R2 - R12)))
+    assert r_orth < 1e-14 and r_sub < 1e-14
+    print(f"  [PASS] Law 20 Cartan Rank-2 Bivector Rotor: ||R^T R - I||={r_orth:.2e}, SO(2) subgroup err={r_sub:.2e}")
+
+    # 9. Law 21 (openai/math 325/178/076): Crouzeix Non-Normal Cone + Wagner-8 Ramanujan + Barker-13 Littlewood
+    J_shift = np.array([[0.0, 0.0], [2.0, 0.0]])  # ||J||_2 = 2 > 1, yet numerical radius w_C(J) = 1.0!
+    Z_c = rng.standard_normal((2000, 2)) + 1j * rng.standard_normal((2000, 2))
+    Z_c /= np.linalg.norm(Z_c, axis=-1, keepdims=True)
+    w_est = float(np.max(np.abs(np.einsum("ni,ij,nj->n", np.conj(Z_c), J_shift, Z_c))))
+    assert w_est <= 1.0 + 1e-12 and abs(float(np.linalg.norm(J_shift, 2)) - 2.0) < 1e-12
+    # Wagner-8 nonbipartite 3-regular Ramanujan graph spectrum: max_{i>0} |lambda_i| = 1 + sqrt(2) < 2*sqrt(2)
+    A_w8 = np.zeros((8, 8))
+    for i in range(8):
+        A_w8[i, (i + 1) % 8] = A_w8[i, (i - 1) % 8] = A_w8[i, (i + 4) % 8] = 1.0
+    eigs_w8 = np.sort(np.linalg.eigvalsh(A_w8))
+    lam2_w8 = float(np.max(np.abs(eigs_w8[:-1])))
+    assert lam2_w8 < 2.0 * math.sqrt(2.0) - 0.4
+    # Barker-13 Littlewood flat sidelobes |R(k)| <= 1
+    b13 = np.array([1, 1, 1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1], dtype=np.int64)
+    max_side = max(abs(int(np.dot(b13[:-k], b13[k:]))) for k in range(1, len(b13)))
+    assert max_side == 1
+    print(f"  [PASS] Law 21 Crouzeix-Ramanujan-Littlewood: w(J)={w_est:.4f}<=1 (||J||=2), M8 lam2={lam2_w8:.4f}<2.8284, Barker13 max|R|={max_side}")
+
 
 def check_gradients():
     print("\n" + "=" * 84)
