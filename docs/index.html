@@ -396,7 +396,7 @@
       <span data-lang="en">Arithmetic Tensor Geometry for Linear-Time Neural Architectures</span>
     </p>
     <div class="meta">
-      2026-12-27 &middot; 45 series &middot; 27 audited models &middot; lean 4.37.1 (21 theorems, 0 sorry) &middot; c99 / neon / wasm32
+      2026-12-27 &middot; 62 experiments &middot; 27 audited models &middot; lean 4.37.1 (6 modules, 30 theorems, 0 sorry) &middot; c99 / neon / wasm32
     </div>
 
     <div data-lang="zh">
@@ -424,8 +424,13 @@
     <div class="status-grid" aria-label="Verification and Proof Status">
       <div class="status-row">
         <span class="status-key">lean 4.37.1 kernel</span>
-        <span class="status-val">5 modules &middot; 21 theorems &middot; 0 sorry &middot; 0 custom axioms</span>
+        <span class="status-val">6 modules &middot; 30 theorems (incl. MKE) &middot; 0 sorry &middot; 0 custom axioms</span>
         <span class="status-ok">PROVED</span>
+      </div>
+      <div class="status-row">
+        <span class="status-key">mke extraction</span>
+        <span class="status-val">Qwen2.5-0.5B 24L Attn &rarr; 100% Pure Adel-DH (0 Attn, 0 KV): PPL 688,489 &rarr; 45.23 in 13m</span>
+        <span class="status-ok">VERIFIED</span>
       </div>
       <div class="status-row">
         <span class="status-key">gradient audit</span>
@@ -444,7 +449,7 @@
       </div>
       <div class="status-row">
         <span class="status-key">browser wasm32</span>
-        <span class="status-val"><a href="./demo/">MNIST</a> &middot; <a href="./demo/lie-poisson.html">3D</a> &middot; <a href="./demo/padic.html">p-adic</a> &middot; <a href="./demo/cartpole.html">Cart-Pole</a> &middot; <a href="./demo/go.html">Go</a> &middot; <a href="./demo/drone.html">Drone</a> &middot; <a href="./demo/humanoid.html">Humanoid</a> &middot; <a href="./demo/lm.html">Poetry LM</a> &middot; <a href="./demo/zip.html">Adel-Zip</a> &middot; <a href="./demo/zuowen.html">Gaokao LM</a></span>
+        <span class="status-val"><a href="./demo/">MNIST</a> &middot; <a href="./demo/lie-poisson.html">3D</a> &middot; <a href="./demo/padic.html">p-adic</a> &middot; <a href="./demo/cartpole.html">Cart-Pole</a> &middot; <a href="./demo/go.html">Go</a> &middot; <a href="./demo/drone.html">Drone</a> &middot; <a href="./demo/humanoid.html">Humanoid</a> &middot; <a href="./demo/lm.html">Poetry LM</a> &middot; <a href="./demo/zip.html">Adel-Zip</a> &middot; <a href="./demo/zuowen.html">Gaokao LM</a> &middot; <a href="./demo/hua.html">470 KB Image Gen/Edit</a></span>
         <span class="status-ok"><a href="./demo/">10 LIVE</a></span>
       </div>
     </div>
@@ -452,8 +457,8 @@
 
   <section id="laws">
     <h2>
-      <span data-lang="zh">01 / 十八条结构定律</span>
-      <span data-lang="en">01 / Eighteen Structural Laws</span>
+      <span data-lang="zh">01 / 十九条结构定律</span>
+      <span data-lang="en">01 / Nineteen Structural Laws</span>
     </h2>
 
     <ol class="laws" data-lang="zh">
@@ -475,6 +480,7 @@
       <li><span class="law-title">多素数阿代尔环与非阿贝尔 $S^4$ 轨道星座锁相</span><span class="tag">[lean 4]</span> — 在随机打乱、零素数标注的 60 态复合世界（$\mathbb{Z}_4\times\mathbb{Z}_3\times\mathbb{Z}_5\times\mathbb{R}$）中，Ostrowski 梯度解耦使 <code>RealMSE@1024</code> 降 <code>7.1x</code>；纯无监督 $S^4$ 球面聚类自发发现精确 <code>5</code> 点（$\mathbb{Z}_5$）与 <code>12</code> 点（$\mathbb{Z}_4\times\mathbb{Z}_3$）星座，使同一组 3,586 参数权重在 $L=4,096$（341 倍外推）从 <code>0.0%–2.7%</code> 跃升至 <code>100.0%</code> 零漂移（收敛种子 614,400 步零失误，3 种子均值 <code>69.33%</code> vs <code>2.00%</code>）。</li>
       <li><span class="law-title">连续 $SU(3)$ 生成树最大弦威尔逊缺陷与 Wold 分解</span><span class="tag">[lean 4]</span> — 291 参数复 Cayley $SU(3)$ 校验器仅在 $N=8$ 训练即零样本外推至 <strong>32 倍大晶格 $N=256$</strong> 达 <code>91.0%</code>（<code>N=64: 98.3%</code>，MPNN <code>48.3%</code>）。在真实未见 Python 源码上（<code>L=64 -&gt; 512</code>），Wold 收缩 $\oplus$ 等距 <code>2L Adel-4</code> 在 <code>L=128</code>（<code>2.381</code>）与 <code>L=256</code>（<code>2.458</code>）反超 Mamba-2（<code>2.558 / 2.533</code>）并消除 RoPE-GPT 的 8 倍崩溃（<code>6.579</code>）。</li>
       <li><span class="law-title">非正则李–泊松 $\mathfrak{so}(3)^*$ 隐式中点编译定律</span><span class="tag">[lean 4]</span> — 针对三维航天器贾尼别科夫翻转（$\dot{L}=L\times(ML)$），仅用 <strong>11 个标量参数</strong>（比 19.4k GRU 小 <code>1,762x</code>）以协变正交标架 + 对称半正定逆惯量编译 + 隐式中点流，在 160 个全新未见刚体宇宙（<code>L=16 -&gt; 1,024</code>）实现 <code>RMSE@16 = 0.00115</code>（低 <code>259x</code>）、卡西米尔漂移 <code>5.86e-12</code>（低 <code>1630亿倍</code>）、中位数能量漂移 <code>0.000137</code>（低 <code>4,876x</code>）。</li>
+      <li><span class="law-title">模型知识提取（MKE）与纯 Adel-DH 矩阵态收缩接收器定律</span><span class="tag">[lean 4]</span> — 模型知识本质是规范不变算子纤维（Gram + 层间算子 + 终端流形）而非坐标依赖权重；跨架构拉回桥对线性层实现零梯度闭式提取，对深层复合满足全局上界 $\sum_{m=1}^M \varepsilon_m \prod_{j>m} L_j$。纯矩阵态 <code>Adel-DH</code> 广义 Householder 反射 $S_t=\alpha_t S_{t-1}(I-\beta_t k_t k_t^\top)+\beta_t v_t k_t^\top$（$\beta\in[0,2]$）严格满足 $L_j\le\alpha_j&lt;1$，消除指数误差爆炸；实测 13 分钟将 24 层 Softmax Transformer 直接抽取为 <strong>100% 纯 Adel-DH（零 Attention、零 KV-Cache）</strong>，PPL 从 <code>688,489</code> 暴降至 <code>45.23</code>（<a href="https://github.com/LIghtJUNction/adel/blob/main/docs/MKE_THEORY.md" target="_blank" rel="noopener">MKE_THEORY.md</a>）。</li>
     </ol>
 
     <ol class="laws" data-lang="en">
@@ -496,6 +502,7 @@
       <li><span class="law-title">Multi-Prime Adelic Ring &amp; Non-Abelian $S^4$ Orbit Phase-Lock</span><span class="tag">[lean 4]</span> — On opaque shuffled 60-state worlds ($\mathbb{Z}_4\times\mathbb{Z}_3\times\mathbb{Z}_5\times\mathbb{R}$, zero prime labels), Ostrowski gradient decoupling cuts <code>RealMSE@1024</code> by <code>7.1x</code>, and unsupervised $S^4$ clustering spontaneously discovers exact <code>5</code>-point ($\mathbb{Z}_5$) and <code>12</code>-point ($\mathbb{Z}_4\times\mathbb{Z}_3$) constellations—lifting identical 3,586-param weights at $L=4,096$ (341x) from <code>0.0%–2.7%</code> to <code>100.0%</code> zero drift (614,400 steps, 0 errors on converged seeds; 3-seed mean <code>69.33%</code> vs <code>2.00%</code>).</li>
       <li><span class="law-title">Continuous $SU(3)$ Spanning-Tree `L_inf` Wilson Defect &amp; Wold Decomposition</span><span class="tag">[lean 4]</span> — A 291-param Complex Cayley $SU(3)$ verifier trained only on $N=8$ generalizes via $O(E)$ BFS tree transport + <code>L_inf</code> max-chord defect to <strong>32x-larger lattices</strong> (<code>N=64: 98.3%</code>, <code>N=256: 91.0%</code> vs MPNN <code>48.3%</code>). On held-out real Python source files (<code>L=64 -&gt; 512</code>), Wold Contraction $\oplus$ Isometry <code>2L Adel-4</code> beats Mamba-2 at <code>L=128</code> (<code>2.381</code> vs <code>2.558</code>) and <code>L=256</code> (<code>2.458</code> vs <code>2.533</code>) while eliminating RoPE-GPT's collapse (<code>6.579</code>).</li>
       <li><span class="law-title">Non-Canonical Lie–Poisson $\mathfrak{so}(3)^*$ Implicit-Midpoint Compilation</span><span class="tag">[lean 4]</span> — For 3D spacecraft Dzhanibekov tumbling ($\dot{L}=L\times(ML)$), an <strong>11-parameter</strong> covariant symmetric SPD Lie–Poisson compiler (<code>1,762x</code> smaller than 19.4k GRU) across 160 unseen rigid-body universes (<code>L=16 -&gt; 1,024</code>) achieves <code>RMSE@16 = 0.00115</code> (<code>259x</code> lower), Casimir drift <code>5.86e-12</code> (<code>163B x</code> lower), and median energy drift <code>0.000137</code> (<code>4,876x</code> lower).</li>
+      <li><span class="law-title">Model Knowledge Extraction (MKE) &amp; Pure Adel-DH Contractive Receiver Law</span><span class="tag">[lean 4]</span> — Model knowledge is a gauge-invariant operator fiber (Gram + layer operators + logit manifold) rather than coordinate weights. Cross-architecture retraction bridges transfer linear maps in closed form with zero error and bound global divergence by $\sum_{m=1}^M \varepsilon_m \prod_{j>m} L_j$. Pure matrix-state <code>Adel-DH</code> Householder updates ($\beta\in[0,2]$) guarantee $L_j\le\alpha_j&lt;1$, collapsing exponential depth blow-up to a linear sum; in 13 min on one RTX 4060, 24L Softmax Attention extracts into <strong>100% Pure Adel-DH (0 Attention, 0 KV-Cache)</strong>, dropping PPL <code>15,222x</code> (<code>688,489 -&gt; 45.23</code>; <a href="https://github.com/LIghtJUNction/adel/blob/main/docs/MKE_THEORY.md" target="_blank" rel="noopener">MKE_THEORY.md</a>).</li>
     </ol>
   </section>
 
@@ -516,6 +523,12 @@
           </tr>
         </thead>
         <tbody>
+          <tr>
+            <td>Model Knowledge Extraction<br><span class="meta">Qwen2.5-0.5B &rarr; Pure Adel-DH (13m)</span></td>
+            <td>Naive Attn Swap (0 step)<br><code>PPL 688,489</code> (Src <code>28.60</code>)</td>
+            <td><a href="./demo/zuowen.html">MKE Pure Adel-DH</a><br><code>24L 0-Attn 0-KV O(1)</code></td>
+            <td class="num">0-E2E: 73.38<br>13m KL: 45.23</td>
+          </tr>
           <tr>
             <td>3D Rigid Body $\mathfrak{so}(3)^*$<br><span class="meta">160 unseen universes, L=16 &rarr; 1,024</span></td>
             <td>ICL-GRU (19.4k)<br><code>RMSE@16 0.298, dH 0.69</code></td>
@@ -678,10 +691,10 @@
     </h2>
 
     <p data-lang="zh">
-      以下五个模块已通过 <code>leanprover/lean4:v4.37.1</code> 内核编译验证（<code>lake build</code> 15/15 jobs），零 <code>sorry</code>，零自定义公理，零外部库依赖。
+      以下六个模块已通过 <code>leanprover/lean4:v4.37.1</code> 内核编译验证（<code>lake build</code> 17/17 jobs），零 <code>sorry</code>，零自定义公理，零外部库依赖。
     </p>
     <p data-lang="en">
-      All five modules typecheck cleanly under <code>leanprover/lean4:v4.37.1</code> (<code>lake build</code>, 15/15 jobs) with zero <code>sorry</code>, zero custom axioms, and zero external dependencies.
+      All six modules typecheck cleanly under <code>leanprover/lean4:v4.37.1</code> (<code>lake build</code>, 17/17 jobs) with zero <code>sorry</code>, zero custom axioms, and zero external dependencies.
     </p>
 
     <div class="table-wrap">
@@ -737,6 +750,15 @@
             <td>
               <span data-lang="zh">17 个 $B_4/D_4$ 反射正交对合；极分解不动点；辛剪切保 $J$；强制势能零逃逸；轨道锁相；李–泊松双守恒</span>
               <span data-lang="en">All 17 $B_4/D_4$ reflections; NS fixed point; $Sp(4)$ shear; coercive zero-escape; orbit lock; Lie–Poisson double invariant</span>
+            </td>
+            <td class="num">PROVED<br>0 sorry</td>
+          </tr>
+          <tr>
+            <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/ModelKnowledgeExtraction.lean" target="_blank" rel="noopener">ModelKnowledgeExtraction.lean</a></td>
+            <td><code>gram_gauge_invariant</code><br><code>operator_bridge_exact_commute</code><br><code>mke_global_error_bound</code><br><code>mke_contractive_linear_bound</code><br><code>generalized_householder_contraction</code><br><code>generalized_householder_isometry_at_two</code></td>
+            <td>
+              <span data-lang="zh">Gram 知识纤维规范不变（0 公理）；闭式提取精确交换；逐层到全局误差上界与 Adel 线性收缩最优；广义 Householder $\beta\in[0,2]$ 能量收缩与 $\beta=2$ 精确等距</span>
+              <span data-lang="en">Gauge-invariant Gram fiber (0 axioms); exact closed-form operator bridge; global error propagation &amp; linear Adel contraction; generalized Householder energy law for $\beta\in[0,2]$</span>
             </td>
             <td class="num">PROVED<br>0 sorry</td>
           </tr>
