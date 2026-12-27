@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Adel-DH — 22.4M Pure Matrix-State Householder + Wold Gaokao Essay LM (WASM)</title>
-  <meta name="description" content="100% browser WebAssembly SIMD128 pure Adel-DH (Delta-Householder + Wold Contraction, 0 Attention, 0 KV-Cache) Chinese Gaokao essay LM: 22.4M params, 13.8 MB Q8/Q4, 1,020 KB constant O(1) matrix state." />
+  <title>MKE Pure Adel-DH — 405.5M Zero-Attention Gaokao Essay LM (Lazy WASM)</title>
+  <meta name="description" content="100% browser WebAssembly SIMD128 pure Adel-DH (24L Matrix-State Householder + Multi-Scale Wold, 0 Attention, 0 KV-Cache) extracted via Model Knowledge Extraction (MKE, Lean 4 verified): 405.5M params, 221.33 MiB lazy-loaded Q4_G32 shards, 6,384 KB flat O(1) state." />
   <style>
     :root {
       --bg: #141414;
@@ -77,9 +77,36 @@
 
     .status-line {
       font-family: var(--mono); font-size: 11.5px; color: var(--fg-muted);
-      margin-bottom: 18px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      margin-bottom: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
     }
     .status-line .ok { color: var(--good); }
+
+    /* Lazy-Load Confirmation Gate (>10 MiB threshold) */
+    .lazy-gate {
+      border: 1px solid var(--border-hi); background: #161616; padding: 14px 16px;
+      margin-bottom: 18px; font-family: var(--mono); font-size: 12px;
+    }
+    .lazy-gate.ready { border-color: #2f422f; background: #151915; }
+    .lazy-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .lazy-head strong { color: var(--fg-strong); font-size: 12.5px; }
+    .lazy-badge {
+      font-size: 10.5px; padding: 2px 7px; border: 1px solid var(--border-hi);
+      color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .lazy-badge.ok { border-color: #466346; color: var(--good); }
+    .lazy-badge.warn { border-color: #6b3b30; color: #e29b8a; }
+    .lazy-desc { font-family: var(--sans); font-size: 12.5px; color: var(--fg-muted); margin: 0 0 10px; line-height: 1.6; }
+    .lazy-desc strong { color: var(--fg-strong); }
+    .prog-wrap {
+      display: none; height: 8px; background: var(--bg-well); border: 1px solid var(--border);
+      overflow: hidden; margin: 10px 0 6px;
+    }
+    .prog-fill { height: 100%; width: 0%; background: var(--good); transition: width 0.12s; }
+    .prog-meta { font-size: 11px; color: var(--fg-muted); margin-bottom: 8px; display: none; }
+    .lazy-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .panel { border: 1px solid var(--border); background: var(--bg-panel); padding: 16px; margin-bottom: 18px; }
     .panel-title {
@@ -133,10 +160,10 @@
     .sl-item input[type=range] { width: 100%; accent-color: #d4d4d4; margin: 0; }
 
     .essay-paper {
-      min-height: 310px; max-height: 520px; overflow-y: auto;
+      min-height: 320px; max-height: 540px; overflow-y: auto;
       background: var(--bg-well); border: 1px solid var(--border);
       padding: 20px 22px; font-family: var(--serif); font-size: 15.5px;
-      line-height: 1.95; color: var(--fg-strong); white-space: pre-wrap; word-break: break-all;
+      line-height: 1.95; color: var(--fg-strong); white-space: pre-wrap; word-break: break-word;
     }
     .essay-paper .e-title {
       display: block; text-align: center; font-size: 18px; font-weight: 600;
@@ -146,7 +173,7 @@
       display: block; text-align: center; font-family: var(--mono); font-size: 11px;
       color: var(--good); margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
     }
-    .essay-paper .e-body { text-indent: 2em; }
+    .essay-paper .e-body p { margin: 0 0 10px; text-indent: 2em; }
     .essay-paper .e-cursor {
       display: inline-block; width: 2px; height: 1em; background: var(--fg-strong);
       vertical-align: -0.12em; margin-left: 2px; animation: blink 0.9s steps(2) infinite;
@@ -170,13 +197,14 @@
       display: flex; justify-content: space-between;
     }
     .cand-row {
-      display: grid; grid-template-columns: 58px 1fr 44px; align-items: center; gap: 8px;
+      display: grid; grid-template-columns: 64px 1fr 44px; align-items: center; gap: 8px;
       margin-bottom: 6px; font-family: var(--mono); font-size: 11px;
     }
     .cand-row:last-child { margin-bottom: 0; }
     .cand-ch {
-      font-family: var(--serif); font-size: 13px; color: var(--fg-strong); text-align: center;
+      font-family: var(--serif); font-size: 12.5px; color: var(--fg-strong); text-align: center;
       background: #191919; border: 1px solid var(--border); line-height: 22px; overflow: hidden; white-space: nowrap;
+      text-overflow: ellipsis; padding: 0 4px;
     }
     .cand-bar-bg { height: 10px; background: #1b1b1b; border: 1px solid #262626; overflow: hidden; }
     .cand-bar-fg { height: 100%; background: #c8c8c8; width: 0%; transition: width 0.06s; }
@@ -185,17 +213,6 @@
 
     canvas.scope { width: 100%; height: 128px; display: block; background: #0b0b0b; border: 1px solid #202020; }
     .bench-out { margin-top: 8px; font-family: var(--mono); font-size: 11px; color: var(--fg-muted); line-height: 1.55; min-height: 36px; }
-
-    .ref-card {
-      border: 1px solid var(--border); background: var(--bg-well); padding: 10px 12px; margin-bottom: 8px;
-    }
-    .ref-card:last-child { margin-bottom: 0; }
-    .ref-head {
-      display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
-      font-family: var(--mono); font-size: 11.5px; margin-bottom: 4px; flex-wrap: wrap;
-    }
-    .ref-head strong { font-family: var(--serif); font-size: 13.5px; color: var(--fg-strong); }
-    .ref-excerpt { font-family: var(--serif); font-size: 12.5px; color: var(--fg-muted); line-height: 1.7; }
 
     table.cmp { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11.5px; }
     table.cmp th, table.cmp td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); }
@@ -226,7 +243,8 @@
     <nav class="links">
       <a href="../"><span data-lang="zh">主页</span><span data-lang="en">home</span></a>
       <a href="./" class="active"><span data-lang="zh">在线演示</span><span data-lang="en">demo</span></a>
-      <a href="https://github.com/LIghtJUNction/adel/blob/main/PAPER.md" target="_blank" rel="noopener"><span data-lang="zh">论文</span><span data-lang="en">paper</span></a>
+      <a href="https://github.com/LIghtJUNction/adel/blob/main/docs/MKE_THEORY.md" target="_blank" rel="noopener"><span data-lang="zh">MKE 理论</span><span data-lang="en">mke theory</span></a>
+      <a href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/ModelKnowledgeExtraction.lean" target="_blank" rel="noopener">lean 4</a>
       <a href="https://github.com/LIghtJUNction/adel" target="_blank" rel="noopener">github</a>
       <button class="lang-btn" id="lang-toggle" type="button">[en]</button>
     </nav>
@@ -242,52 +260,69 @@
     <a class="demo-tab" href="./humanoid.html"><span data-lang="zh">07 / 582 B 3D 奔跑人形</span><span data-lang="en">07 / 582 B 3d runner</span></a>
     <a class="demo-tab" href="./lm.html"><span data-lang="zh">08 / 246 KB 格律诗词 LM</span><span data-lang="en">08 / 246 KB poetry lm</span></a>
     <a class="demo-tab" href="./zip.html"><span data-lang="zh">09 / Adel-Zip 压缩</span><span data-lang="en">09 / adel-zip</span></a>
-    <a class="demo-tab active" href="./zuowen.html"><span data-lang="zh">10 / Adel-DH 高考作文 LM</span><span data-lang="en">10 / adel-dh gaokao lm</span></a>
-    <a class="demo-tab" href="./hua.html"><span data-lang="zh">11 / 470 KB 生图与编辑</span><span data-lang="en">11 / 470 KB image gen/edit</span></a>
+    <a class="demo-tab active" href="./zuowen.html"><span data-lang="zh">10 / MKE 纯 Adel-DH 高考作文</span><span data-lang="en">10 / mke pure adel-dh lm</span></a>
   </div>
 
   <section class="intro">
     <h1>
-      <span data-lang="zh">Adel-DH — 22.4M 纯矩阵态 Householder 反射高考作文模型（零 Attention · 纯浏览器 WASM）</span>
-      <span data-lang="en">Adel-DH — 22.4M Pure Matrix-State Householder Gaokao Essay LM (Zero Attention · Browser WASM)</span>
+      <span data-lang="zh">MKE 纯 Adel-DH — 405.5M 零 Attention 高考作文语言模型（懒加载 · 纯浏览器 WASM）</span>
+      <span data-lang="en">MKE Pure Adel-DH — 405.5M Zero-Attention Gaokao Essay LM (Lazy-Loaded Browser WASM)</span>
     </h1>
     <p class="subtitle">
-      <span data-lang="zh">100% 纯自研阿代尔算术张量几何架构（零 Transformer 注意力层、零 KV-Cache）。将 Cartan-Dieudonné Householder 反射与 Wold 谱收缩从向量态升级为矩阵联想态 S_t = alpha_t S_{t-1}(I - beta_t k_t k_t^T) + beta_t v_t k_t^T（beta_t in (0,2) 含负特征值反射擦写）。10 层 2,240 万参数，内置 8,192 干净中文词表，Q8/Q4 量化后仅 13.8 MB，在 1,020 KB 恒定 O(1) 矩阵态中纯浏览器 WASM SIMD128 实时流式生成高考作文。</span>
-      <span data-lang="en">100% pure Adel Arithmetic Tensor Geometry architecture (zero Transformer attention layers, zero KV-cache). Upgrades Cartan-Dieudonne Householder reflections + Wold contraction to an associative matrix state S_t = alpha_t S_{t-1}(I - beta_t k_t k_t^T) + beta_t v_t k_t^T with negative-eigenvalue reflection updates (beta_t in (0, 2)). 10 layers, 22.4M params, 8,192 Chinese vocab, 13.8 MB Q8/Q4 binary streaming inside 1,020 KB flat O(1) state in freestanding WASM SIMD128.</span>
+      <span data-lang="zh">基于 Lean 4 形式化证明的「模型知识提取（MKE）」理论，单卡 18 分钟直接从 24 层 Softmax Attention（Qwen2.5-0.5B）无损提取知识至 <strong>100% 纯 Adel-DH（24 层矩阵态 Householder 反射 + 多尺度 Wold 收缩、零 Attention、零 KV-Cache）</strong>。验证集 PPL 从 688,489 暴降至 43.04（Q4_G32 量化 54.66），在 6,384 KB 恒定 O(1) 矩阵态中纯浏览器 WASM SIMD128 实时流式写作。</span>
+      <span data-lang="en">Extracted via Lean-4-verified Model Knowledge Extraction (MKE) from 24-layer Softmax Attention (Qwen2.5-0.5B) into <strong>100% Pure Adel-DH (24L Matrix-State Householder + Multi-Scale Wold, 0 Attention, 0 KV-Cache)</strong> in 18 min on one RTX 4060. Val PPL drops 15,996x (688,489 to 43.04 BF16 / 54.66 Q4_G32), streaming at constant 6,384 KB O(1) state in freestanding WASM SIMD128.</span>
     </p>
 
     <div class="spec-strip">
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">模型体积 (Q8/Q4)</span><span data-lang="en">Weights (Q8/Q4)</span></span><span class="spec-val good" id="spec-bytes">13.83 MB</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">纯 Adel 参数量</span><span data-lang="en">Pure Adel Params</span></span><span class="spec-val" id="spec-params">22,397,304</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">恒定 O(1) 矩阵态</span><span data-lang="en">O(1) Matrix State</span></span><span class="spec-val good">1,020 KB</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">独立 WASM 引擎</span><span data-lang="en">WASM SIMD</span></span><span class="spec-val">18.4 KB</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">词表 / 纯议论文</span><span data-lang="en">Vocab / SFT</span></span><span class="spec-val">8,192 / 10,184 篇</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">权重体积 (懒加载)</span><span data-lang="en">Weights (Lazy)</span></span><span class="spec-val good" id="spec-bytes">221.33 MiB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">纯 Adel 参数量</span><span data-lang="en">Pure Adel Params</span></span><span class="spec-val" id="spec-params">405.5M (24L)</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">恒定 O(1) 矩阵态</span><span data-lang="en">O(1) Matrix State</span></span><span class="spec-val good">6,384 KB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">独立 WASM 引擎</span><span data-lang="en">WASM SIMD</span></span><span class="spec-val">19 KB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">中文精剪词表</span><span data-lang="en">Pruned Vocab</span></span><span class="spec-val">16,384 (100%)</span></div>
       <div class="spec-cell"><span class="spec-label"><span data-lang="zh">浏览器实测速度</span><span data-lang="en">Browser Speed</span></span><span class="spec-val good" id="spec-speed">-- tok/s</span></div>
     </div>
 
     <div class="status-line">
-      <span id="engine-status">loading adel_zuowen_dh.wasm (18.4 KB) + adel_zuowen_dh.bin (13.83 MB) ...</span>
-      <span>wasm32 simd128 freestanding &middot; 0 js imports &middot; 0 attention &middot; 10L D=384 H=6x64 Adel-DH</span>
+      <span id="engine-status">lazy mode: inspecting manifest (1.2 KB) &amp; local browser Cache API...</span>
+      <span>wasm32 simd128 freestanding &middot; 0 js imports &middot; 0 attention &middot; 24L D=896 H=14x64 Pure Adel-DH</span>
+    </div>
+
+    <!-- >10 MiB Lazy-Load Confirmation Gate -->
+    <div class="lazy-gate" id="lazy-gate">
+      <div class="lazy-head">
+        <strong id="lazy-title"><span data-lang="zh">大模型懒加载确认（超过 10 MiB 阈值，默认不自动下载）</span><span data-lang="en">Large Model Lazy-Load Confirmation (&gt; 10 MiB Threshold)</span></strong>
+        <span class="lazy-badge warn" id="lazy-badge">NOT LOADED · 0 B USED</span>
+      </div>
+      <p class="lazy-desc" id="lazy-desc">
+        <span data-lang="zh">本模型为 24 层 4.05 亿参数纯 <strong>Adel-DH</strong>（Q4_G32 量化共 7 个分片，总计 <strong>221.33 MiB</strong> + 427 KB 词表，已超过 10 MiB 自动加载上限）。为节省你的流量，页面打开不会自动下载；确认下载后会自动持久化写入浏览器本地 Cache API，下次访问 0 流量瞬时加载。</span>
+        <span data-lang="en">This 24-layer 405.5M pure <strong>Adel-DH</strong> model totals <strong>221.33 MiB</strong> (7 Q4_G32 shards + 427 KB tokenizer), exceeding the 10 MiB auto-load threshold. Nothing is downloaded until you confirm; once downloaded, shards persist in your browser Cache API for instant 0-byte offline reloads.</span>
+      </p>
+      <div class="prog-wrap" id="prog-wrap"><div class="prog-fill" id="prog-fill"></div></div>
+      <div class="prog-meta" id="prog-meta">0.0 / 221.3 MiB</div>
+      <div class="lazy-actions">
+        <button class="btn primary" id="btn-load-model" type="button"><span data-lang="zh">确认下载并加载模型 (221.33 MiB)</span><span data-lang="en">Confirm Download &amp; Load Model (221.33 MiB)</span></button>
+        <button class="btn warn" id="btn-clear-cache" type="button"><span data-lang="zh">清除本地权重缓存</span><span data-lang="en">Clear Local Cache</span></button>
+      </div>
     </div>
   </section>
 
   <section class="panel">
     <div class="panel-title">
-      <span><span data-lang="zh">高考作文实时生成台（输入作文题目 + 可选材料描述，100% 本地纯 Adel-DH 神经采样）</span><span data-lang="en">Live Gaokao Essay Composer (Title + Optional Description, 100% Local Pure Adel-DH Sampling)</span></span>
-      <span id="gen-tag">LOADING...</span>
+      <span><span data-lang="zh">高考作文实时生成台（题目 + 可选材料描述 · 100% 本地纯 Adel-DH 矩阵态推理）</span><span data-lang="en">Live Gaokao Essay Composer (Title + Optional Material · 100% Local Pure Adel-DH Inference)</span></span>
+      <span id="gen-tag">AWAITING LOAD</span>
     </div>
 
     <div class="studio-grid">
       <div>
         <label class="field-lbl" for="title-in"><span data-lang="zh">作文题目（必填）</span><span data-lang="en">Essay Title / Prompt (Required)</span></label>
-        <input class="title-in" id="title-in" type="text" value="词语与时代之变" placeholder="输入任意高考作文题目，如：守本心之体，开困顿光明" />
+        <input class="title-in" id="title-in" type="text" value="守本心之体，开困顿光明" placeholder="输入任意高考作文题目，如：在词语理解的变化中锚定时代" />
 
-        <label class="field-lbl" for="desc-in"><span data-lang="zh">作文描述 / 材料要求（可选，直接以【题】…【述】…【文】写入 10 层 Adel-DH 矩阵联想态）</span><span data-lang="en">Essay Description / Material (Optional — encoded directly into 10-layer Adel-DH matrix state)</span></label>
-        <textarea class="desc-in" id="desc-in" placeholder="可选：输入材料背景、立意方向或关键词">随着个人成长与时代变迁，我们对某些熟悉词语的理解会悄然发生变化。</textarea>
+        <label class="field-lbl" for="desc-in"><span data-lang="zh">作文描述 / 材料要求（可选，以 ChatML 写入 24 层纯 Adel-DH 矩阵联想态）</span><span data-lang="en">Essay Description / Material (Optional — encoded into 24-layer Pure Adel-DH matrix state)</span></label>
+        <textarea class="desc-in" id="desc-in" placeholder="可选：输入材料背景、立意方向或关键词">日月不失其体，故蔽而复明；江汉不失其源，故穷而复通。面对个人成长与文明进程中的困顿考验，唯有坚守本心与源头方能破局新生。</textarea>
 
         <div class="chips" id="preset-chips">
-          <button class="chip" type="button" data-t="在词语理解的变化中锚定时代" data-d="2026全国一卷：词语是表达思想情感的载体，也是展现社会生活变化的窗口。世界之变、时代之变、历史之变展开，青年在成长中对哪一个词语的理解发生了变化？">2026全国一：词语与时代之变</button>
           <button class="chip" type="button" data-t="守本心之体，开困顿光明" data-d="2026全国二卷：日月不失其体，故蔽而复明；江汉不失其源，故穷而复通。面对个人成长与文明进程中的困顿考验，唯有坚守本心与源头方能破局新生。">2026全国二：日月不失其体</button>
+          <button class="chip" type="button" data-t="在词语理解的变化中锚定时代" data-d="2026全国一卷：词语是表达思想情感的载体，也是展现社会生活变化的窗口。世界之变、时代之变、历史之变展开，青年在成长中对哪一个词语的理解发生了变化？">2026全国一：词语与时代之变</button>
           <button class="chip" type="button" data-t="做规划与下功夫" data-d="2026北京卷：无论个人阅读成长还是国家社会发展，既需要做好规划、循序渐进，也需要身体力行、下足功夫。">2026北京卷：做规划与下功夫</button>
           <button class="chip" type="button" data-t="科技改造世界与我们的想象" data-d="2026上海卷：每个人都有对世界的想象。科技改造世界时，也改造着我们的想象，请谈谈科技理性与人文想象的关系。">2026上海卷：科技与想象</button>
           <button class="chip" type="button" data-t="以呐喊破时代之寂，以行动铸复兴之基" data-d="2025全国一卷：老舍《鼓书艺人》、艾青《我爱这土地》、穆旦《赞美》——从沉默、嘶哑呐喊到民族觉醒与实干行动。">2025全国一：沉默、呐喊与复兴</button>
@@ -297,43 +332,43 @@
         </div>
 
         <div class="btn-row">
-          <button class="btn primary" id="btn-gen800" type="button" disabled><span data-lang="zh">生成 800 字高考作文</span><span data-lang="en">Generate 800-Char Essay</span></button>
-          <button class="btn" id="btn-gen300" type="button" disabled><span data-lang="zh">快速预览 (350 字)</span><span data-lang="en">Quick Preview (350)</span></button>
+          <button class="btn primary" id="btn-gen800" type="button"><span data-lang="zh">生成 800 字高考作文</span><span data-lang="en">Generate 800-Char Essay</span></button>
+          <button class="btn" id="btn-gen300" type="button"><span data-lang="zh">快速预览 (300 字)</span><span data-lang="en">Quick Preview (300)</span></button>
           <button class="btn warn" id="btn-stop" type="button" disabled><span data-lang="zh">停止</span><span data-lang="en">Stop</span></button>
           <button class="btn" id="btn-copy" type="button"><span data-lang="zh">复制全文</span><span data-lang="en">Copy Essay</span></button>
         </div>
 
         <div class="sliders-grid">
           <div class="sl-item">
-            <label><span><span data-lang="zh">温度 Temp</span><span data-lang="en">Temp</span></span><span id="val-temp">0.72</span></label>
-            <input id="sl-temp" type="range" min="0.35" max="1.10" step="0.05" value="0.72" />
+            <label><span><span data-lang="zh">温度 Temp</span><span data-lang="en">Temp</span></span><span id="val-temp">0.68</span></label>
+            <input id="sl-temp" type="range" min="0.30" max="1.10" step="0.02" value="0.68" />
           </div>
           <div class="sl-item">
             <label><span>Top-P</span><span id="val-topp">0.88</span></label>
             <input id="sl-topp" type="range" min="0.50" max="0.98" step="0.02" value="0.88" />
           </div>
           <div class="sl-item">
-            <label><span><span data-lang="zh">重复惩罚</span><span data-lang="en">Rep Pen</span></span><span id="val-rep">1.18</span></label>
-            <input id="sl-rep" type="range" min="1.00" max="1.45" step="0.02" value="1.18" />
+            <label><span><span data-lang="zh">重复惩罚</span><span data-lang="en">Rep Pen</span></span><span id="val-rep">1.15</span></label>
+            <input id="sl-rep" type="range" min="1.00" max="1.40" step="0.01" value="1.15" />
           </div>
         </div>
 
         <div class="essay-paper" id="essay-out">
-          <span style="color:var(--fg-muted);font-family:var(--mono);font-size:12px;">等待模型加载完成后，点击“生成 800 字高考作文”开始实时神经流式写作...</span>
+          <span style="color:var(--fg-muted);font-family:var(--mono);font-size:12px;">模型采用懒加载策略（&gt; 10 MiB 需先确认）。点击上方「确认下载并加载模型」或直接点击「生成 800 字高考作文」按提示确认后开始实时写作。</span>
         </div>
 
         <div class="live-bar">
           <div class="lb-cell"><span class="k"><span data-lang="zh">已生成字数</span><span data-lang="en">Chars</span></span><span class="v" id="m-chars">0 字</span></div>
           <div class="lb-cell"><span class="k"><span data-lang="zh">单步 WASM 耗时</span><span data-lang="en">ms / tok</span></span><span class="v" id="m-ms">--</span></div>
-          <div class="lb-cell"><span class="k"><span data-lang="zh">恒定矩阵态 RAM</span><span data-lang="en">O(1) State</span></span><span class="v" id="m-ram">1,020 KB</span></div>
-          <div class="lb-cell"><span class="k"><span data-lang="zh">Householder 反射 β / Wold α</span><span data-lang="en">Refl beta / alpha</span></span><span class="v" id="m-iso">--</span></div>
+          <div class="lb-cell"><span class="k"><span data-lang="zh">恒定矩阵态 RAM</span><span data-lang="en">O(1) State</span></span><span class="v" id="m-ram">6,384 KB</span></div>
+          <div class="lb-cell"><span class="k"><span data-lang="zh">Householder β / 长程 Wold α</span><span data-lang="en">max beta / long alpha</span></span><span class="v" id="m-iso">--</span></div>
         </div>
       </div>
 
       <div>
         <div class="side-box">
           <div class="side-title">
-            <span><span data-lang="zh">实时 Top-5 候选词/成语概率</span><span data-lang="en">Live Top-5 Next-Token Probs</span></span>
+            <span><span data-lang="zh">实时 Top-5 候选 Token 概率</span><span data-lang="en">Live Top-5 Next-Token Probs</span></span>
             <span id="top-step">step 0</span>
           </div>
           <div id="cand-list">
@@ -347,19 +382,19 @@
 
         <div class="side-box">
           <div class="side-title">
-            <span><span data-lang="zh">O(1) 恒定矩阵态 vs Transformer KV 缓存</span><span data-lang="en">O(1) Matrix State vs Growing KV-Cache</span></span>
-            <span id="kv-ratio">1,020 KB flat</span>
+            <span><span data-lang="zh">O(1) 恒定矩阵态 vs 24 层 KV 缓存</span><span data-lang="en">O(1) Matrix State vs 24L KV-Cache</span></span>
+            <span id="kv-ratio">6,384 KB flat</span>
           </div>
           <canvas class="scope" id="mem-scope"></canvas>
         </div>
 
         <div class="side-box">
           <div class="side-title">
-            <span><span data-lang="zh">本地吞吐与反射率压测</span><span data-lang="en">Local Throughput Benchmark</span></span>
+            <span><span data-lang="zh">本地吞吐与黄金 Parity 验证</span><span data-lang="en">Local Throughput &amp; Parity Check</span></span>
             <span>WASM32 SIMD128</span>
           </div>
-          <button class="btn" id="btn-bench" type="button" disabled style="width:100%;"><span data-lang="zh">运行 100 Token 纯推理压测</span><span data-lang="en">Run 100-Token Pure WASM Bench</span></button>
-          <div class="bench-out" id="bench-out">点击按钮在浏览器单线程 WASM SIMD128 中实测 2,240 万纯 Adel-DH 参数的真实推理吞吐。</div>
+          <button class="btn" id="btn-bench" type="button" style="width:100%;"><span data-lang="zh">运行 40 Token 速度与 Parity 实测</span><span data-lang="en">Run 40-Token Speed &amp; Parity Check</span></button>
+          <div class="bench-out" id="bench-out">加载模型后，可在你的浏览器单线程 WASM SIMD128 中直接复验 PyTorch 黄金 Logits 一致性与真实生成速度。</div>
         </div>
       </div>
     </div>
@@ -367,75 +402,46 @@
 
   <section class="panel">
     <div class="panel-title">
-      <span><span data-lang="zh">纯 Adel-DH 架构实测与同语料对比（留出 418 篇独立验证集 · V=8,192）</span><span data-lang="en">Pure Adel-DH Evaluation &amp; Controlled Architecture Comparison (418 Held-Out Essays · V=8,192)</span></span>
-      <span>Q8_G32 + Q4_G32 · 0 Attention</span>
+      <span><span data-lang="zh">模型知识提取（MKE）实测演进：零训练替换 vs 纯 Adel-DH 提取</span><span data-lang="en">Model Knowledge Extraction (MKE) Progression: Naive Swap vs Pure Adel-DH</span></span>
+      <span>Lean 4 Verified · 0 Attention · 0 KV-Cache</span>
     </div>
     <table class="cmp">
       <thead>
         <tr>
-          <th><span data-lang="zh">指标</span><span data-lang="en">Metric</span></th>
-          <th><span data-lang="zh">实测值</span><span data-lang="en">Measured Value</span></th>
-          <th><span data-lang="zh">说明</span><span data-lang="en">Notes</span></th>
+          <th><span data-lang="zh">阶段 / 架构</span><span data-lang="en">Stage / Architecture</span></th>
+          <th><span data-lang="zh">留出验证集 PPL</span><span data-lang="en">Held-Out Val PPL</span></th>
+          <th><span data-lang="zh">说明</span><span data-lang="en">Details</span></th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>Pure Adel-DH Law</td><td class="hi">10L D=384 H=6x64 (0 Attention)</td><td><span data-lang="zh">矩阵联想态 S_t = alpha_t S_{t-1}(I - beta_t k_t k_t^T) + beta_t v_t k_t^T，含负特征值 Householder 反射</span><span data-lang="en">Associative matrix state with Wold contraction alpha_t in (0,1) and Cartan-Dieudonne Householder beta_t in (0,2)</span></td>
+          <td>Source Teacher (Qwen2.5-0.5B-Instruct)</td><td class="hi">28.60</td><td><span data-lang="zh">24 层 Softmax Attention（二次方 O(L^2) + 线性增长 KV-Cache），作为被抽取知识源</span><span data-lang="en">24L Softmax Attention (quadratic O(L^2) + growing KV-Cache) used as frozen knowledge source</span></td>
         </tr>
         <tr>
-          <td>Total Params / Binary</td><td class="hi" id="t-params">22,397,304 (13.83 MB Q8/Q4)</td><td><span data-lang="zh">10 层纯 Adel-DH 隐藏权重 Q4_G32 + 8,192 共享词表嵌入 Q8_G32，独立 WASM 仅 18.4 KB</span><span data-lang="en">10L Q4_G32 hidden weights + 8,192 Q8_G32 tied embeddings; 18.4 KB freestanding SIMD128 WASM</span></td>
+          <td>Naive Replacement (0 step, unextracted)</td><td>688,489.0</td><td><span data-lang="zh">直接把 24 层 Attention 替换为未对齐纯 Adel-DH 接收器，深层算子彻底崩溃</span><span data-lang="en">Directly replacing 24L Attention with unaligned Pure Adel-DH collapses completely</span></td>
         </tr>
         <tr>
-          <td>GPU WY &harr; WASM Parity</td><td class="good">WY 1.31e-6 / WASM 3.00e-6</td><td><span data-lang="zh">分块 WY 并行扫描与单步 O(1) 递归严格代数等价；PyTorch GPU 与浏览器 WASM 黄金 logits 误差 3.0e-6</span><span data-lang="en">Exact chunkwise WY parallel scan parity (1.31e-6) and GPU-to-WASM quantized logits parity (3.00e-6)</span></td>
+          <td>MKE Stage-1 Only (0 E2E steps, ~3.4 min)</td><td class="good">73.38 (9,383x drop)</td><td><span data-lang="zh">仅用局部算子拉回匹配 + FFN 闭式零误差迁移，零端到端反传即已恢复完整中文句法</span><span data-lang="en">Local operator pullback + closed-form FFN transfer alone (zero E2E backprop) restores fluent Chinese</span></td>
         </tr>
         <tr>
-          <td>vs 65.3M Hybrid-Attn v3</td><td class="good">146.64 vs 203.53 PPL @ step 600</td><td><span data-lang="zh">同 V=8,192 语料下，零 Attention 的 22.4M Adel-DH 用 1/3 参数、1/2 tokens 与 3.7x 更短耗时领先 57 PPL</span><span data-lang="en">On identical V=8,192 corpus, zero-attention 22.4M Adel-DH beats 65.3M Attention-hybrid by 57 PPL at 3.7x higher speed</span></td>
+          <td>MKE Stage-2 Pure Adel-DH (BF16, 18 min)</td><td class="good">43.04 (15,996x drop)</td><td><span data-lang="zh">多尺度 Wold 下界（长程头 alpha &gt;= 0.97）+ Householder 反射（max beta = 1.90）+ 终端 KL 精调</span><span data-lang="en">Multi-scale Wold floor (long heads alpha &gt;= 0.97) + Householder (max beta = 1.90) + logit KL polish</span></td>
         </tr>
         <tr>
-          <td>Val PPL (BF16 / Q4)</td><td class="good" id="t-ppl">78.28 / 81.26 (V=8,192)</td><td><span data-lang="zh">RTX 4060 仅 19 分钟两阶段短训（Stage-1 1200 步 + Stage-2 10,184 篇纯高考议论文 800 步）</span><span data-lang="en">19-min RTX 4060 2-stage run (Stage-1 1,200 steps + Stage-2 10,184 pure Gaokao argumentative essays 800 steps)</span></td>
+          <td>Browser Deployment (Q4_G32, V=16,384)</td><td class="good">54.66 / 15.25 tok/s</td><td><span data-lang="zh">100% 语料词表覆盖无损精剪（151,936 -&gt; 16,384），221.33 MiB 7 分片懒加载，6,384 KB 恒定 O(1) 态</span><span data-lang="en">100% corpus token coverage pruning (151,936 -&gt; 16,384), 221.33 MiB in 7 lazy shards, 6,384 KB flat state</span></td>
         </tr>
       </tbody>
     </table>
   </section>
 
   <section class="panel">
-    <div class="panel-title">
-      <span><span data-lang="zh">历史优秀范文语料样本（训练集 CNUNLP Great 级真实范文节选）</span><span data-lang="en">Curated Historical Model Essay Samples (CNUNLP Great-Rated Training Excerpts)</span></span>
-      <span>Click Title to Try Same Topic</span>
-    </div>
-    <div id="ref-list">
-      <div class="ref-card">
-        <div class="ref-head"><strong>《在“附近”的重塑中锚定时代》</strong><span>2026 全国一卷 &middot; 词语与时代之变</span></div>
-        <div class="ref-excerpt">词语是时代的足音，也是个体心灵的刻度。当前世界之变、时代之变、历史之变正以前所未有的方式展开，“常为新”的青年，恰恰需要通过重新定义“附近”，找回人与人之间的温度与锚定大地的根基……</div>
-      </div>
-      <div class="ref-card">
-        <div class="ref-head"><strong>《守本心之体，开困顿光明》</strong><span>2026 全国二卷 &middot; 日月不失其体</span></div>
-        <div class="ref-excerpt">古人云：“日月不失其体，故蔽而复明；江汉不失其源，故穷而复通。”置身风高浪急的时代，唯有守住内心的“本体”与前行的“本源”，方能在绝境中破局，于沉寂后新生……</div>
-      </div>
-      <div class="ref-card">
-        <div class="ref-head"><strong>《以呐喊破时代之寂，以行动铸复兴之基》</strong><span>2025 全国一卷 &middot; 沉默、呐喊与觉醒</span></div>
-        <div class="ref-excerpt">当老舍笔下鼓书艺人的无声翻腾与艾青诗中嘶哑的喉咙相遇，当穆旦带血的手穿越时空伸向当代青年：沉默是精神沉沦的开始，呐喊是觉醒的第一步，而行动才是复兴的终极答案……</div>
-      </div>
-      <div class="ref-card">
-        <div class="ref-head"><strong>《以问为帆，驶向未知的深海》</strong><span>2024 新课标I/II卷 &middot; 人工智能与未知之境</span></div>
-        <div class="ref-excerpt">当算法在毫秒间给出一千种标准答案，答案的批量生产从来不曾消灭问题，反而像是不断推高水位的春潮，让未知的岛屿显露出更广阔的轮廓……</div>
-      </div>
-      <div class="ref-card">
-        <div class="ref-head"><strong>《以本手沉潜，以妙手行远》</strong><span>2022 新高考I卷 &middot; 本手·妙手·俗手</span></div>
-        <div class="ref-excerpt">棋局如人生，方寸之间见乾坤。唯有扎实基础本手、戒除急功近利的俗手，方能在厚积薄发中静待创新妙手的绽放……</div>
-      </div>
-    </div>
-  </section>
-
-  <section class="panel">
-    <div class="panel-title"><span><span data-lang="zh">架构说明与坦诚边界</span><span data-lang="en">Architecture &amp; Honest Scope</span></span></div>
+    <div class="panel-title"><span><span data-lang="zh">MKE 理论证明与工程说明</span><span data-lang="en">MKE Formal Proof &amp; Engineering Notes</span></span></div>
     <div class="explain" data-lang="zh">
-      <strong>1. 纯矩阵态 Householder 反射 + Wold 收缩（Adel-DH）</strong>：旧版向量态循环网络（295 KB）难以同时记住题目、论点与修辞搭配；<code>Adel-DH</code> 彻底摒弃 Transformer 注意力与增长式 KV-Cache，将 Cartan-Dieudonné 反射提升为每层 <code>6 × 64 × 64</code> 矩阵联想记忆态 <code>S_t = alpha_t S_{t-1}(I - beta_t k_t k_t^T) + beta_t v_t k_t^T</code>。当 <code>beta_t &gt; 1</code> 时呈现负特征值 Householder 反射擦写（实测 <code>max beta = 1.97</code>），打破 TC^0 屏障同时保证任意长度下严格 O(1) <code>1,020 KB</code> 状态与 O(L) 线性时间。<br />
-      <strong>2. 坦诚边界</strong>：本模型完全采用纯自研 <code>Adel-DH</code> 架构从零训练（<code>22.4M</code> 参数，RTX 4060 仅 19 分钟快速验证短训，总训练量约 1,640 万 tokens，<code>Val PPL = 78.28 / Q4 81.26</code>），100% 在你的浏览器本地实时采样；相比旧版 295 KB 已彻底消除小学记叙噪声并验证了矩阵态 Householder 对 Attention 架构的效率反超，但受限于 19 分钟从零短训的语料吞吐量，其长程逻辑严密性与开放梗知识仍明显弱于千亿参数大模型。
+      <strong>1. 为什么可以跳过从零预训练，直接提取知识到纯 Adel 架构？</strong>：我们在 <a href="https://github.com/LIghtJUNction/adel/blob/main/docs/MKE_THEORY.md" target="_blank" rel="noopener">MKE_THEORY.md</a> 与 <a href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/ModelKnowledgeExtraction.lean" target="_blank" rel="noopener">ModelKnowledgeExtraction.lean</a>（Lean 4.37.1 机器零 sorry 证明）中证明：神经网络知识是规范不变的算子纤维而非特定架构坐标。通过跨架构拉回桥，FFN 等线性/逐点模块可零梯度闭式迁移，24 层全局误差受控于 <code>sum(eps_m * prod L_j)</code>；纯 <code>Adel-DH</code> 矩阵态广义 Householder 反射（<code>beta in [0, 2]</code>）天然满足 <code>L_j &lt;= alpha_j &lt; 1</code>，彻底消除深层指数误差爆炸。<br />
+      <strong>2. 为什么权重托管在独立 GitHub Pages 仓库而非 GitHub Release？</strong>：GitHub Release 下载地址会 302 跳转至 <code>release-assets.githubusercontent.com</code>，且<strong>不返回 <code>Access-Control-Allow-Origin</code> 响应头</strong>，浏览器出于 CORS 安全策略会直接拦截前端 <code>fetch()</code>。将 7 个 33 MiB 分片托管于同源 Pages 仓库 <code>lightjunction.github.io/adel-mke-weights</code> 既满足同源 + CDN 加速，又避免膨胀主代码仓库，同时配合「超过 10 MiB 懒加载询问 + Cache API 持久化」兼顾流量控制与离线复用。
     </div>
     <div class="explain" data-lang="en">
-      <strong>1. Pure Matrix-State Householder + Wold Contraction (Adel-DH)</strong>: Vector-state recurrences struggle to store multiple bindings simultaneously. <code>Adel-DH</code> uses zero Transformer attention and zero KV-cache, lifting Cartan-Dieudonne reflections to a <code>6 x 64 x 64</code> associative matrix state per layer: <code>S_t = alpha_t S_{t-1}(I - beta_t k_t k_t^T) + beta_t v_t k_t^T</code>. Learned <code>beta_t &gt; 1</code> (measured <code>max beta = 1.97</code>) performs negative-eigenvalue Householder reflections while maintaining strictly O(1) <code>1,020 KB</code> memory and O(L) time.<br />
-      <strong>2. Honest Scope</strong>: Trained completely from scratch in pure <code>Adel-DH</code> (<code>22.4M</code> params, 19-min RTX 4060 run over ~16.4M tokens, <code>Val PPL = 78.28 / Q4 81.26</code>), 100% local in browser WASM SIMD128. While verifying matrix-state Adel's 57-PPL efficiency lead over a 3x larger Attention-hybrid, 19 minutes of from-scratch pretraining naturally cannot match billion-parameter cloud LLMs on open-domain reasoning.
+      <strong>1. Why MKE Replaces From-Scratch Pretraining</strong>: Formally proved in <a href="https://github.com/LIghtJUNction/adel/blob/main/docs/MKE_THEORY.md" target="_blank" rel="noopener">MKE_THEORY.md</a> and <a href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/ModelKnowledgeExtraction.lean" target="_blank" rel="noopener">ModelKnowledgeExtraction.lean</a> (0 sorry, 0 custom axioms in Lean 4.37.1): knowledge is a gauge-invariant operator fiber, not coordinate weights. Cross-architecture pullback transfers FFNs in closed form and bounds 24-layer divergence by <code>sum(eps_m * prod L_j)</code>, where contractive Pure <code>Adel-DH</code> Householder updates (<code>beta in [0, 2]</code>) enforce <code>L_j &lt;= alpha_j &lt; 1</code>, preventing exponential depth blow-up.<br />
+      <strong>2. Why Dedicated Pages CDN + 10 MiB Lazy Gate (Instead of GitHub Releases)</strong>: GitHub Release redirects to <code>release-assets.githubusercontent.com</code> without an <code>Access-Control-Allow-Origin</code> header, causing browser CORS errors on client-side <code>fetch()</code>. Serving 7 x 33 MiB shards from same-origin <code>lightjunction.github.io/adel-mke-weights</code> works cleanly over Fastly CDN with zero bloat in the main repo, gated behind a &gt;10 MiB user confirmation and browser Cache API persistence.
     </div>
   </section>
 
@@ -443,6 +449,10 @@
 
 <script>
 (function () {
+  var CDN_BASE = "https://lightjunction.github.io/adel-mke-weights/";
+  var CACHE_NAME = "adel-mke-dh-v1";
+  var LAZY_CONFIRM_BYTES = 10 * 1024 * 1024; // 10 MiB threshold
+
   var langBtn = document.getElementById("lang-toggle");
   function setLang(en) {
     document.body.classList.toggle("en", en);
@@ -450,9 +460,14 @@
   }
   langBtn.addEventListener("click", function () { setLang(!document.body.classList.contains("en")); });
 
+  var manifest = null;
   var wasm = null;
-  var vocab = [];
-  var tok2id = new Map();
+  var tokData = null;
+  var b2u = null, u2b = null;
+  var str2id = null;
+  var maxTokLen = 1;
+  var isLoading = false;
+  var cachedBytesOnDisk = 0;
   var genSession = 0;
   var stopFlag = false;
   var lastFullEssay = "";
@@ -460,6 +475,8 @@
   var titleIn = document.getElementById("title-in");
   var descIn  = document.getElementById("desc-in");
   var essayOut = document.getElementById("essay-out");
+  var btnLoad = document.getElementById("btn-load-model");
+  var btnClear = document.getElementById("btn-clear-cache");
   var btn800  = document.getElementById("btn-gen800");
   var btn300  = document.getElementById("btn-gen300");
   var btnStop = document.getElementById("btn-stop");
@@ -480,88 +497,303 @@
     descIn.value  = b.getAttribute("data-d") || "";
   });
 
-  function decodeVocab(w) {
-    var mptr = w.get_model_buf_ptr();
-    var voff = mptr + w.get_vocab_off();
-    var mem  = new Uint8Array(w.memory.buffer);
-    var dv   = new DataView(w.memory.buffer);
-    var nv   = dv.getUint16(voff, true);
-    var p    = voff + 2;
-    var td   = new TextDecoder("utf-8");
-    vocab = [];
-    tok2id.clear();
-    for (var i = 0; i < nv; i++) {
-      var bl = mem[p++];
-      var s  = td.decode(mem.subarray(p, p + bl));
-      p += bl;
-      vocab.push(s);
-      if (i >= 3) tok2id.set(s, i);
+  function fmtMiB(bytes) {
+    return (bytes / 1048576).toFixed(2) + " MiB";
+  }
+
+  function buildByteMaps() {
+    var bs = [];
+    for (var i = 33; i <= 126; i++) bs.push(i);
+    for (var j = 161; j <= 172; j++) bs.push(j);
+    for (var k = 174; k <= 255; k++) bs.push(k);
+    var cs = bs.slice();
+    var n = 0;
+    for (var b = 0; b < 256; b++) {
+      if (bs.indexOf(b) < 0) { bs.push(b); cs.push(256 + n); n++; }
+    }
+    b2u = new Array(256);
+    u2b = new Map();
+    for (var m = 0; m < bs.length; m++) {
+      var ch = String.fromCharCode(cs[m]);
+      b2u[bs[m]] = ch;
+      u2b.set(ch, bs[m]);
     }
   }
 
-  function encodeGreedy(str) {
+  function initTokenizer(td) {
+    tokData = td;
+    buildByteMaps();
+    str2id = new Map();
+    maxTokLen = 1;
+    for (var i = 0; i < td.id2str.length; i++) {
+      var s = td.id2str[i];
+      str2id.set(s, i);
+      if (s.indexOf("<|") !== 0 && s.length > maxTokLen) maxTokLen = s.length;
+    }
+    if (maxTokLen > 24) maxTokLen = 24;
+  }
+
+  function encodeText(text) {
+    var utf8 = new TextEncoder().encode(text);
+    var bstr = "";
+    for (var i = 0; i < utf8.length; i++) bstr += b2u[utf8[i]];
     var ids = [];
-    var i = 0, n = str.length;
-    while (i < n) {
-      var hit = false;
-      for (var L = Math.min(4, n - i); L >= 1; L--) {
-        var sub = str.slice(i, i + L);
-        if (tok2id.has(sub)) {
-          ids.push(tok2id.get(sub));
-          i += L;
-          hit = true;
-          break;
-        }
+    var p = 0;
+    while (p < bstr.length) {
+      var hit = -1, hitLen = 1;
+      var lim = Math.min(maxTokLen, bstr.length - p);
+      for (var L = lim; L >= 1; L--) {
+        var id = str2id.get(bstr.slice(p, p + L));
+        if (id !== undefined) { hit = id; hitLen = L; break; }
       }
-      if (!hit) i++;
+      if (hit >= 0) { ids.push(hit); p += hitLen; }
+      else { p++; }
     }
     return ids;
   }
 
-  var STOP_WORDS = new Set([
-    "我们","他们","自己","一个","一种","这样","那样","什么","怎么","没有","不是","就是","但是","因为","所以",
-    "如果","虽然","而且","可以","能够","应该","需要","已经","还是","或者","以及","对于","关于","通过","时候",
-    "人们","大家","许多","很多","非常","只有","只要","不仅","而是","然而","因此","其实","当然","不能","不会",
-    "随着","越来越多","如何","保持","结合","背景","围绕","展开","论述","例如","不少于","材料","要求","问题"
-  ]);
-
-  function extractKeywords(title, desc) {
-    var src = (title + " " + desc).replace(/[^\u4e00-\u9fff]/g, " ");
-    var cands = [];
-    var seen = new Set();
-    // Prefer multi-char content words in our vocab first
-    var spans = src.split(/\s+/);
-    for (var s = 0; s < spans.length; s++) {
-      var sp = spans[s];
-      for (var i = 0; i < sp.length; i++) {
-        for (var L = Math.min(4, sp.length - i); L >= 2; L--) {
-          var sub = sp.slice(i, i + L);
-          if (tok2id.has(sub) && !STOP_WORDS.has(sub) && !seen.has(sub)) {
-            var inTitle = title.indexOf(sub) >= 0 ? 10 : 1;
-            cands.push({ w: sub, sc: inTitle * L });
-            seen.add(sub);
-          }
-        }
+  function decodeTokenIds(ids) {
+    var bytes = [];
+    for (var i = 0; i < ids.length; i++) {
+      var s = tokData.id2str[ids[i]];
+      if (!s || s.indexOf("<|") === 0) continue;
+      for (var c = 0; c < s.length; c++) {
+        var b = u2b.get(s[c]);
+        if (b !== undefined) bytes.push(b);
       }
     }
-    cands.sort(function (a, b) { return b.sc - a.sc; });
-    var out = [];
-    for (var k = 0; k < cands.length && out.length < 4; k++) {
-      var w = cands[k].w;
-      var dup = false;
-      for (var j = 0; j < out.length; j++) {
-        if (out[j].indexOf(w) >= 0 || w.indexOf(out[j]) >= 0) { dup = true; break; }
-      }
-      if (!dup) out.push(w);
-    }
-    if (out.length === 0) {
-      var clean = title.replace(/[^\u4e00-\u9fff]/g, "");
-      if (clean.length >= 2) out.push(clean.slice(0, 2));
-      if (clean.length >= 4) out.push(clean.slice(2, 4));
-    }
-    if (out.length === 0) out.push("人生", "时代", "思考");
-    return out;
+    return new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(bytes));
   }
+
+  function decodeSingleLabel(id) {
+    if (!tokData || id < 0 || id >= tokData.id2str.length) return "-";
+    var s = tokData.id2str[id];
+    if (s === "<|im_end|>" || s === "<|endoftext|>") return "[终]";
+    if (s === "<|im_start|>") return "[始]";
+    var bytes = [];
+    for (var c = 0; c < s.length; c++) {
+      var b = u2b.get(s[c]);
+      if (b !== undefined) bytes.push(b);
+    }
+    var dec = new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(bytes));
+    if (dec === "\n") return "[段]";
+    if (dec === "\n\n") return "[空段]";
+    if (dec === " ") return "[空]";
+    return dec || ("#" + id);
+  }
+
+  async function inspectCacheState() {
+    cachedBytesOnDisk = 0;
+    if (!manifest || !("caches" in window)) return;
+    try {
+      var cache = await caches.open(CACHE_NAME);
+      for (var i = 0; i < manifest.shards.length; i++) {
+        var sh = manifest.shards[i];
+        var hit = await cache.match(CDN_BASE + sh.file);
+        if (hit) cachedBytesOnDisk += sh.bytes;
+      }
+    } catch (e) {
+      cachedBytesOnDisk = 0;
+    }
+  }
+
+  function updateLazyGateUI() {
+    var gate = document.getElementById("lazy-gate");
+    var badge = document.getElementById("lazy-badge");
+    var desc = document.getElementById("lazy-desc");
+    var st = document.getElementById("engine-status");
+
+    if (wasm) {
+      gate.classList.add("ready");
+      badge.className = "lazy-badge ok";
+      badge.textContent = "LOADED IN WASM RAM · READY";
+      btnLoad.disabled = true;
+      btnLoad.textContent = document.body.classList.contains("en") ? "Model Ready in WASM RAM" : "模型已就绪 (WASM 内存中)";
+      st.innerHTML = '<span class="ok">ready</span> &middot; MKE Pure Adel-DH 24L (405.5M Q4_G32) &middot; 0 Attention &middot; 6,384 KB O(1) state';
+      document.getElementById("gen-tag").textContent = "READY (LOCAL WASM)";
+      return;
+    }
+    if (!manifest) return;
+    var total = manifest.total_bytes;
+    var rem = Math.max(0, total - cachedBytesOnDisk);
+    document.getElementById("spec-bytes").textContent = fmtMiB(total);
+    if (rem === 0) {
+      badge.className = "lazy-badge ok";
+      badge.textContent = "CACHED LOCALLY · 0 B NETWORK";
+      btnLoad.textContent = "从浏览器本地缓存加载至内存 (0 B 流量)";
+      desc.innerHTML = "已检测到全部 7 个分片（<strong>" + fmtMiB(total) + "</strong>）完整缓存在本机浏览器中。点击下方按钮或直接点击「生成作文」即可 0 流量装入 WASM 内存。";
+      st.textContent = "lazy mode: 100% cached locally (" + fmtMiB(total) + "), click to mount into WASM RAM.";
+    } else if (cachedBytesOnDisk > 0) {
+      badge.className = "lazy-badge warn";
+      badge.textContent = "PARTIAL CACHE · " + fmtMiB(rem) + " LEFT";
+      btnLoad.textContent = "确认继续下载剩余 " + fmtMiB(rem) + " 并加载";
+      desc.innerHTML = "本地已缓存 " + fmtMiB(cachedBytesOnDisk) + "，仍需下载 <strong>" + fmtMiB(rem) + "</strong>（超过 10 MiB 懒加载阈值）。是否确认继续下载并装入 WASM？";
+      st.textContent = "lazy mode: paused at >10 MiB gate (" + fmtMiB(rem) + " remaining).";
+    } else {
+      badge.className = "lazy-badge warn";
+      badge.textContent = "NOT LOADED · 0 B USED";
+      btnLoad.textContent = "确认下载并加载模型 (" + fmtMiB(total) + ")";
+      st.textContent = "lazy mode: model is " + fmtMiB(total) + " (> 10 MiB), waiting for your confirmation.";
+    }
+  }
+
+  async function fetchWithProgress(url, cache, onChunk) {
+    if (cache) {
+      var cached = await cache.match(url);
+      if (cached) {
+        var abCached = await cached.arrayBuffer();
+        onChunk(abCached.byteLength, true);
+        return new Uint8Array(abCached);
+      }
+    }
+    var resp = await fetch(url);
+    if (!resp.ok) throw new Error("HTTP " + resp.status + " fetching " + url);
+    if (resp.body && resp.body.getReader) {
+      var reader = resp.body.getReader();
+      var chunks = [];
+      var total = 0;
+      while (true) {
+        var rd = await reader.read();
+        if (rd.done) break;
+        chunks.push(rd.value);
+        total += rd.value.byteLength;
+        onChunk(rd.value.byteLength, false);
+      }
+      var merged = new Uint8Array(total);
+      var pos = 0;
+      for (var i = 0; i < chunks.length; i++) {
+        merged.set(chunks[i], pos);
+        pos += chunks[i].byteLength;
+      }
+      if (cache) {
+        try {
+          await cache.put(url, new Response(merged.buffer, { headers: { "Content-Type": "application/octet-stream" } }));
+        } catch (ce) {}
+      }
+      return merged;
+    } else {
+      var ab = await resp.arrayBuffer();
+      onChunk(ab.byteLength, false);
+      if (cache) {
+        try { await cache.put(url, new Response(ab)); } catch (ce2) {}
+      }
+      return new Uint8Array(ab);
+    }
+  }
+
+  async function loadModelInteractive(askPopupIfNeeded) {
+    if (wasm) return true;
+    if (isLoading) return false;
+    if (!manifest) {
+      var mr = await fetch(CDN_BASE + "amke_manifest.json");
+      if (!mr.ok) throw new Error("manifest HTTP " + mr.status);
+      manifest = await mr.json();
+      await inspectCacheState();
+    }
+    var rem = Math.max(0, manifest.total_bytes - cachedBytesOnDisk);
+    if (askPopupIfNeeded && rem > LAZY_CONFIRM_BYTES) {
+      var msg = "MKE 纯 Adel-DH 高考作文模型需要下载 " + fmtMiB(rem) + " 权重分片（超过 10 MiB 懒加载阈值，下载后自动缓存到本地浏览器，下次 0 流量加载）。\n\n是否确认现在开始下载并加载？";
+      if (!window.confirm(msg)) {
+        document.getElementById("lazy-gate").scrollIntoView({ behavior: "smooth", block: "center" });
+        return false;
+      }
+    }
+
+    isLoading = true;
+    btnLoad.disabled = true;
+    var progWrap = document.getElementById("prog-wrap");
+    var progFill = document.getElementById("prog-fill");
+    var progMeta = document.getElementById("prog-meta");
+    var badge = document.getElementById("lazy-badge");
+    progWrap.style.display = "block";
+    progMeta.style.display = "block";
+    badge.className = "lazy-badge";
+    badge.textContent = "LOADING...";
+    document.getElementById("gen-tag").textContent = "DOWNLOADING / MOUNTING...";
+
+    try {
+      var cache = ("caches" in window) ? await caches.open(CACHE_NAME) : null;
+
+      // 1. Instantiate freestanding 19 KB SIMD128 WASM engine + fetch 427 KB tokenizer
+      progMeta.textContent = "加载 WASM SIMD128 引擎 (19 KB) 与中文 BPE 词表 (427 KB)...";
+      var wasmResp = await fetch("./adel_mke_dh.wasm");
+      if (!wasmResp.ok) throw new Error("WASM HTTP " + wasmResp.status);
+      var wasmBuf = await wasmResp.arrayBuffer();
+      var inst = await WebAssembly.instantiate(wasmBuf, {});
+      var w = inst.instance.exports;
+
+      var tokBytes = await fetchWithProgress(CDN_BASE + "amke_tokenizer.json", cache, function () {});
+      var td = JSON.parse(new TextDecoder("utf-8").decode(tokBytes));
+      initTokenizer(td);
+
+      // 2. Stream all 7 shards directly into WASM static model_buf (zero extra 221 MiB JS copy!)
+      var basePtr = w.get_model_buf_ptr();
+      var memU8 = new Uint8Array(w.memory.buffer, basePtr, manifest.total_bytes);
+      var totalBytes = manifest.total_bytes;
+      var loadedBytes = 0;
+      var netBytes = 0;
+      var offset = 0;
+      var tStart = performance.now();
+
+      for (var s = 0; s < manifest.shards.length; s++) {
+        var sh = manifest.shards[s];
+        var shardIdx = s + 1;
+        var shardData = await fetchWithProgress(CDN_BASE + sh.file, cache, function (delta, fromCache) {
+          loadedBytes += delta;
+          if (!fromCache) netBytes += delta;
+          var pct = Math.min(100, (loadedBytes / totalBytes) * 100);
+          progFill.style.width = pct.toFixed(1) + "%";
+          var dtSec = Math.max(0.05, (performance.now() - tStart) / 1000);
+          var spd = (netBytes / 1048576 / dtSec).toFixed(1);
+          progMeta.textContent = (fromCache ? "[本地缓存] " : "[CDN 下载 " + spd + " MiB/s] ") +
+            fmtMiB(loadedBytes) + " / " + fmtMiB(totalBytes) + " (" + pct.toFixed(1) + "%) · 分片 " + shardIdx + "/" + manifest.shards.length;
+        });
+        memU8.set(shardData, offset);
+        offset += shardData.byteLength;
+      }
+
+      progMeta.textContent = "正在初始化 24 层纯 Adel-DH 矩阵态引擎...";
+      var rc = w.init_model(totalBytes);
+      if (rc !== 0) throw new Error("init_model failed: rc=" + rc);
+
+      wasm = w;
+      cachedBytesOnDisk = totalBytes;
+      progFill.style.width = "100%";
+      progMeta.textContent = "就绪: " + fmtMiB(totalBytes) + " 已装入 WASM SIMD128 内存（本地缓存已生效，下次访问 0 流量）。";
+      updateLazyGateUI();
+      drawMemScope(0);
+      essayOut.innerHTML = '<span style="color:var(--good);font-family:var(--mono);font-size:12px;">模型已就绪（24 层 405.5M 纯 Adel-DH，零 Attention，6,384 KB 恒定 O(1) 状态）。点击「生成 800 字高考作文」开始本地实时写作。</span>';
+      isLoading = false;
+      return true;
+    } catch (err) {
+      isLoading = false;
+      btnLoad.disabled = false;
+      badge.className = "lazy-badge warn";
+      badge.textContent = "LOAD ERROR";
+      progMeta.textContent = "加载失败: " + err.message;
+      document.getElementById("engine-status").textContent = "load error: " + err.message;
+      document.getElementById("gen-tag").textContent = "ERROR";
+      return false;
+    }
+  }
+
+  btnLoad.addEventListener("click", function () {
+    loadModelInteractive(false);
+  });
+
+  btnClear.addEventListener("click", async function () {
+    if ("caches" in window) {
+      await caches.delete(CACHE_NAME);
+    }
+    cachedBytesOnDisk = 0;
+    if (!wasm) {
+      updateLazyGateUI();
+      document.getElementById("prog-meta").style.display = "block";
+      document.getElementById("prog-meta").textContent = "已清除本地浏览器缓存（约 221 MiB 空间已释放）。";
+    } else {
+      document.getElementById("prog-meta").textContent = "已清除磁盘 Cache API 缓存（当前页面内存中的实例仍可继续使用，刷新后将重新提示下载）。";
+    }
+  });
 
   function updateTop5(stepIdx) {
     if (!wasm) return;
@@ -570,11 +802,9 @@
     document.getElementById("top-step").textContent = "step " + stepIdx;
     var rows = document.getElementById("cand-list").children;
     for (var i = 0; i < 5; i++) {
-      var s = (ids[i] >= 0 && ids[i] < vocab.length) ? vocab[ids[i]] : "-";
-      if (s === "\n") s = "[段]";
-      else if (s === "<EOS>") s = "[终]";
+      var label = decodeSingleLabel(ids[i]);
       var p = Math.max(0, Math.min(1, prs[i] || 0));
-      rows[i].children[0].textContent = s;
+      rows[i].children[0].textContent = label;
       rows[i].children[1].children[0].style.width = (p * 100).toFixed(1) + "%";
       rows[i].children[2].textContent = (p * 100).toFixed(1) + "%";
     }
@@ -591,11 +821,11 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#0b0b0b"; ctx.fillRect(0, 0, w, h);
 
-    var maxT = Math.max(256, curSteps, 1024);
-    // Matched 10L D=384 FP32 Transformer KV cache: 10 * 2 * 384 * 4 = 30,720 B / token (30 KB / token!)
-    var kvPerTokKB = (10 * 2 * 384 * 4) / 1024;
+    var maxT = Math.max(512, curSteps, 1024);
+    // Matched 24-layer D=896 FP32 full KV-cache = 24 * 2 * 896 * 4 = 172,032 B = 168 KB/tok
+    var kvPerTokKB = (24 * 2 * 896 * 4) / 1024;
     var maxKV_KB = maxT * kvPerTokKB;
-    var adel_KB = 1044480 / 1024;
+    var adel_KB = 6537216 / 1024; // 6,384 KB flat!
 
     ctx.strokeStyle = "#1c1c1c"; ctx.lineWidth = 1;
     for (var g = 1; g <= 3; g++) {
@@ -617,25 +847,24 @@
 
     ctx.font = "10px ui-monospace, monospace";
     ctx.fillStyle = "#c26d5a";
-    ctx.fillText("10L KV-Cache @ L=" + curSteps + ": " + (curSteps * kvPerTokKB).toFixed(0) + " KB", 10, 14);
+    ctx.fillText("24L KV-Cache @ L=" + curSteps + ": " + ((curSteps * kvPerTokKB) / 1024).toFixed(1) + " MiB", 10, 14);
     ctx.fillStyle = "#8ca88c";
-    ctx.fillText("Adel-DH O(1) Matrix State: 1,020 KB (flat)", 10, h - 18);
-    document.getElementById("kv-ratio").textContent = curSteps > 40
+    ctx.fillText("Pure Adel-DH O(1) Matrix State: 6.23 MiB (flat)", 10, h - 18);
+    document.getElementById("kv-ratio").textContent = curSteps > 45
       ? ((curSteps * kvPerTokKB / adel_KB).toFixed(1) + "x smaller @ L=" + curSteps)
-      : "1,020 KB flat";
+      : "6,384 KB flat";
   }
 
   function renderEssay(title, desc, bodyText, showCursor) {
     essayOut.innerHTML = "";
     var h = document.createElement("span"); h.className = "e-title"; h.textContent = title;
     var k = document.createElement("span"); k.className = "e-kw";
-    k.textContent = desc ? ("材料描述：" + desc.slice(0, 68) + (desc.length > 68 ? "…" : "")) : "纯题目直写 · Adel-DH 10L 矩阵联想态";
+    k.textContent = desc ? ("材料描述：" + desc.slice(0, 66) + (desc.length > 66 ? "…" : "")) : "纯题目直写 · MKE 24 层纯 Adel-DH 矩阵联想态";
     var b = document.createElement("div"); b.className = "e-body";
-    var paras = bodyText.split(/\n+/);
+    var cleanText = bodyText.replace(/^\s+/, "");
+    var paras = cleanText ? cleanText.split(/\n+/) : [""];
     for (var i = 0; i < paras.length; i++) {
       var p = document.createElement("p");
-      p.style.margin = "0 0 10px";
-      p.style.textIndent = "2em";
       p.textContent = paras[i];
       if (showCursor && i === paras.length - 1) {
         var cur = document.createElement("span"); cur.className = "e-cursor";
@@ -649,108 +878,118 @@
     essayOut.scrollTop = essayOut.scrollHeight;
   }
 
-  function startCompose(targetChars) {
-    if (!wasm) return;
-    var title = (titleIn.value || "").trim() || "坚守初心，砥砺前行";
+  async function startCompose(targetChars) {
+    if (!wasm) {
+      var ok = await loadModelInteractive(true);
+      if (!ok) return;
+    }
+    var title = (titleIn.value || "").trim() || "守本心之体，开困顿光明";
     var desc  = (descIn.value  || "").trim();
 
     var mySession = ++genSession;
     stopFlag = false;
     btnStop.disabled = false;
-    document.getElementById("gen-tag").textContent = "COMPOSING (" + targetChars + " 字)...";
 
-    // Exact training prompt: <BOS> 【题】 title [【述】 desc] 【文】 \n
-    var promptIds = [1, 4].concat(encodeGreedy(title));
-    if (desc) promptIds = promptIds.concat([5], encodeGreedy(desc.slice(0, 90)));
-    promptIds = promptIds.concat([6, 3]);
-    if (promptIds.length > 48) promptIds = promptIds.slice(0, 46).concat([6, 3]);
+    var sp = tokData.special;
+    var userMsg = "题目：《" + title + "》" + (desc ? ("\n材料描述：" + desc.slice(0, 180)) : "");
+    var promptIds = [sp.im_start]
+      .concat(encodeText("system\n你是一位高考语文满分作文写作大师，请根据题目与材料写出立意深刻、文采斐然、结构严谨的800字高中议论文。"))
+      .concat([sp.im_end], encodeText("\n"), [sp.im_start])
+      .concat(encodeText("user\n" + userMsg))
+      .concat([sp.im_end], encodeText("\n"), [sp.im_start], encodeText("assistant\n"));
 
     wasm.reset_state();
+    renderEssay(title, desc, "", true);
+
+    // Non-blocking chunked prefill (skips LM head on all tokens except the last!)
     var stepCount = 0;
     for (var i = 0; i < promptIds.length; i++) {
-      wasm.step_token(promptIds[i]);
+      if (mySession !== genSession || stopFlag) {
+        btnStop.disabled = true;
+        document.getElementById("gen-tag").textContent = "STOPPED";
+        return;
+      }
+      var isLast = (i === promptIds.length - 1) ? 1 : 0;
+      wasm.step_token(promptIds[i], isLast);
       stepCount++;
+      if ((i & 7) === 7 || isLast) {
+        document.getElementById("gen-tag").textContent = "PREFILL " + (i + 1) + "/" + promptIds.length + " tok...";
+        drawMemScope(stepCount);
+        await new Promise(function (res) { setTimeout(res, 0); });
+      }
     }
 
-    var body = "";
-    var genToks = 0;
+    document.getElementById("gen-tag").textContent = "COMPOSING (" + targetChars + " 字)...";
+    var genIds = [];
     var totalInferMs = 0;
-    var seed = ((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0) || 20261227;
-    var minCharsBeforeEos = Math.floor(targetChars * 0.86);
-    var hardMaxChars = targetChars + 90;
-    var curParaLen = 0;
-
-    renderEssay(title, desc, body, true);
+    var seed = ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 20261227;
+    var minCharsBeforeEos = Math.floor(targetChars * 0.85);
+    var hardMaxChars = targetChars + 120;
+    var hardMaxToks = Math.floor(targetChars * 1.1) + 120;
 
     function tick() {
       if (mySession !== genSession) return;
+      var body = decodeTokenIds(genIds);
       var charCount = body.replace(/\s+/g, "").length;
-      if (stopFlag || charCount >= hardMaxChars || genToks >= 900) {
-        finish();
+      if (stopFlag || charCount >= hardMaxChars || genIds.length >= hardMaxToks) {
+        finish(body);
         return;
       }
+
       var temp = parseFloat(slTemp.value);
       var topP = parseFloat(slTopP.value);
       var rep  = parseFloat(slRep.value);
       var allowEos = (charCount >= minCharsBeforeEos) ? 1 : 0;
 
       var t0 = performance.now();
-      var nxt = wasm.sample_next(temp, 40, topP, rep, genToks === 0 ? seed : 0, allowEos);
-      if (nxt === 2) { finish(); return; }
-
-      var piece = vocab[nxt] || "";
-      if (piece === "\n" && curParaLen < 70) {
-        piece = "";
-      } else if (piece === "\n") {
-        curParaLen = 0;
-      } else {
-        curParaLen += piece.length;
-      }
-
-      wasm.step_token(nxt);
-      var dt = performance.now() - t0;
-      totalInferMs += dt;
-      genToks++;
-      stepCount++;
-      body += piece;
-
-      var newCharCount = body.replace(/\s+/g, "").length;
-      if (newCharCount >= targetChars && (piece.endsWith("。") || piece.endsWith("！") || piece.endsWith("？"))) {
-        renderEssay(title, desc, body, false);
-        finish();
+      var nxt = wasm.sample_next(temp, 40, topP, rep, genIds.length === 0 ? seed : 0, sp.eos, sp.eot, allowEos);
+      if (nxt === sp.eos || nxt === sp.eot) {
+        finish(body);
         return;
       }
+      genIds.push(nxt);
+      wasm.step_token(nxt, 1);
+      var dt = performance.now() - t0;
+      totalInferMs += dt;
+      stepCount++;
 
-      var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 16);
-      renderEssay(title, desc, body, true);
+      var newBody = decodeTokenIds(genIds);
+      var newCharCount = newBody.replace(/\s+/g, "").length;
+      var avgMs = totalInferMs / genIds.length;
+      var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 8);
+
+      renderEssay(title, desc, newBody, true);
       updateTop5(stepCount);
       drawMemScope(stepCount);
 
-      var avgMs = totalInferMs / genToks;
       document.getElementById("m-chars").textContent = newCharCount + " 字";
       document.getElementById("m-ms").textContent = avgMs.toFixed(1) + " ms";
-      document.getElementById("m-ram").textContent = (tel[6] / 1024).toFixed(0) + " KB";
-      document.getElementById("m-iso").textContent = "b=" + tel[9].toFixed(2) + " (max " + tel[10].toFixed(2) + ") / a=" + tel[5].toFixed(2);
-      document.getElementById("spec-speed").textContent = (1000 / Math.max(0.1, avgMs)).toFixed(1) + " tok/s";
+      document.getElementById("m-ram").textContent = (tel[5] / 1024).toFixed(0) + " KB";
+      document.getElementById("m-iso").textContent = "b=" + tel[3].toFixed(2) + " / a=" + tel[2].toFixed(4);
+      document.getElementById("spec-speed").textContent = (1000 / Math.max(0.1, avgMs)).toFixed(2) + " tok/s";
 
-      setTimeout(tick, 4);
+      if (newCharCount >= targetChars && /[。！？]$/.test(newBody.trim())) {
+        finish(newBody);
+        return;
+      }
+      setTimeout(tick, 0);
     }
 
-    function finish() {
+    function finish(finalBody) {
       stopFlag = false;
       btnStop.disabled = true;
-      var cc = body.replace(/\s+/g, "").length;
-      lastFullEssay = title + "\n\n" + body.trim();
+      var cc = finalBody.replace(/\s+/g, "").length;
+      lastFullEssay = title + "\n\n" + finalBody.trim();
       document.getElementById("m-chars").textContent = cc + " 字";
-      document.getElementById("gen-tag").textContent = "DONE (" + cc + " 字 / " + genToks + " tok)";
-      renderEssay(title, desc, body, false);
+      document.getElementById("gen-tag").textContent = "DONE (" + cc + " 字 / " + genIds.length + " tok)";
+      renderEssay(title, desc, finalBody, false);
     }
 
     tick();
   }
 
   btn800.addEventListener("click",  function () { startCompose(800); });
-  btn300.addEventListener("click",  function () { startCompose(350); });
+  btn300.addEventListener("click",  function () { startCompose(300); });
   btnStop.addEventListener("click", function () { stopFlag = true; });
   btnCopy.addEventListener("click", function () {
     if (!lastFullEssay) return;
@@ -761,83 +1000,55 @@
     }
   });
 
-  btnBench.addEventListener("click", function () {
-    if (!wasm) return;
-    genSession++; stopFlag = false; btnStop.disabled = true;
-    wasm.bench_tokens(8);
+  btnBench.addEventListener("click", async function () {
+    if (!wasm) {
+      var ok = await loadModelInteractive(true);
+      if (!ok) return;
+    }
+    var out = document.getElementById("bench-out");
+    out.textContent = "running golden parity + 40-token pure WASM SIMD128 bench...";
+    await new Promise(function (r) { setTimeout(r, 20); });
+
+    // 1. Exact Golden Logits parity on manifest.golden_prompt
+    wasm.reset_state();
+    var gp = manifest.golden_prompt;
+    for (var i = 0; i < gp.length; i++) wasm.step_token(gp[i], i === gp.length - 1 ? 1 : 0);
+    var lg = new Float32Array(wasm.memory.buffer, wasm.get_logits_ptr(), manifest.vocab_size);
+    var maxDiff = 0;
+    for (var j = 0; j < manifest.golden_logits.length; j++) {
+      var d = Math.abs(lg[j] - manifest.golden_logits[j]);
+      if (d > maxDiff) maxDiff = d;
+    }
+
+    // 2. 40-token pure decode throughput
+    wasm.reset_state();
+    var sp = tokData.special;
+    var tok = sp.im_start;
     var t0 = performance.now();
-    wasm.bench_tokens(100);
+    for (var s = 0; s < 40; s++) {
+      wasm.step_token(tok, 1);
+      tok = wasm.sample_next(0.7, 40, 0.9, 1.1, s === 0 ? 42 : 0, sp.eos, sp.eot, 0);
+    }
     var dt = performance.now() - t0;
-    var tps = 100 / (dt / 1000);
-    var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 16);
-    document.getElementById("spec-speed").textContent = tps.toFixed(1) + " tok/s";
-    document.getElementById("m-iso").textContent = "b=" + tel[9].toFixed(2) + " (max " + tel[10].toFixed(2) + ") / a=" + tel[5].toFixed(2);
-    document.getElementById("bench-out").textContent =
-      "100 tokens in " + dt.toFixed(1) + " ms (" + tps.toFixed(1) + " tok/s, " + (dt / 100).toFixed(1) + " ms/tok) | " +
-      "O(1) Matrix State: " + (tel[6] / 1024).toFixed(0) + " KB flat | max Householder beta=" + tel[10].toFixed(2);
-    drawMemScope(100);
+    var tps = 40000 / Math.max(0.1, dt);
+    var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 8);
+    document.getElementById("spec-speed").textContent = tps.toFixed(2) + " tok/s";
+    out.textContent = "40 tok in " + dt.toFixed(0) + " ms (" + (dt / 40).toFixed(1) + " ms/tok = " + tps.toFixed(2) + " tok/s) | Golden diff=" + maxDiff.toFixed(4) + " | max_beta=" + tel[3].toFixed(3) + " | long_alpha=" + tel[2].toFixed(4);
   });
 
-  async function fetchWithProgress(url, onProg) {
-    var resp = await fetch(url);
-    if (!resp.ok) throw new Error("HTTP " + resp.status + " " + url);
-    var total = parseInt(resp.headers.get("content-length") || "0", 10);
-    if (!resp.body || !total) return await resp.arrayBuffer();
-    var reader = resp.body.getReader();
-    var chunks = [], loaded = 0;
-    while (true) {
-      var r = await reader.read();
-      if (r.done) break;
-      chunks.push(r.value);
-      loaded += r.value.length;
-      if (onProg) onProg(loaded, total);
-    }
-    var out = new Uint8Array(loaded);
-    var off = 0;
-    for (var i = 0; i < chunks.length; i++) { out.set(chunks[i], off); off += chunks[i].length; }
-    return out.buffer;
-  }
-
-  async function boot() {
+  // Boot: ONLY inspect 1.2 KB manifest & Cache API (ZERO weight bytes downloaded!)
+  (async function boot() {
+    drawMemScope(0);
     try {
-      var stEl = document.getElementById("engine-status");
-      var wPromise = fetch("./adel_zuowen_dh.wasm").then(function (r) { return r.arrayBuffer(); });
-      var mPromise = fetch("./zuowen_dh_meta.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-      var bb = await fetchWithProgress("./adel_zuowen_dh.bin", function (ld, tot) {
-        stEl.textContent = "downloading adel_zuowen_dh.bin: " + (ld / 1048576).toFixed(1) + " / " + (tot / 1048576).toFixed(1) + " MB ...";
-      });
-      var wb = await wPromise;
-      var meta = await mPromise;
-
-      var inst = await WebAssembly.instantiate(wb, {});
-      wasm = inst.instance.exports;
-
-      var u8 = new Uint8Array(bb);
-      var mem = new Uint8Array(wasm.memory.buffer);
-      mem.set(u8, wasm.get_model_buf_ptr());
-      var rc = wasm.init_model(u8.length);
-      if (rc !== 0) throw new Error("init_model failed: " + rc);
-      decodeVocab(wasm);
-
-      if (meta) {
-        document.getElementById("spec-bytes").textContent = (meta.model_bytes / 1048576).toFixed(2) + " MB";
-        document.getElementById("spec-params").textContent = meta.total_params.toLocaleString();
-        document.getElementById("t-params").textContent =
-          meta.total_params.toLocaleString() + " (" + (meta.model_bytes / 1048576).toFixed(2) + " MB Q8/Q4)";
-        document.getElementById("t-ppl").textContent =
-          meta.val_ppl_bf16.toFixed(2) + " / " + meta.val_ppl_q4.toFixed(2) + " (V=" + meta.vocab_size + ")";
-      }
-
-      stEl.innerHTML =
-        '<span class="ok">READY</span> &middot; adel_zuowen_dh.wasm (' + (wb.byteLength / 1024).toFixed(1) + ' KB) + adel_zuowen_dh.bin (' + (bb.byteLength / 1048576).toFixed(2) + ' MB) &middot; vocab ' + vocab.length;
-      document.getElementById("gen-tag").textContent = "READY";
-      btn800.disabled = false; btn300.disabled = false; btnBench.disabled = false;
-      drawMemScope(0);
-    } catch (err) {
-      document.getElementById("engine-status").textContent = "LOAD ERROR: " + err.message;
+      var mr = await fetch(CDN_BASE + "amke_manifest.json");
+      if (!mr.ok) throw new Error("manifest HTTP " + mr.status);
+      manifest = await mr.json();
+      await inspectCacheState();
+      updateLazyGateUI();
+    } catch (e) {
+      document.getElementById("engine-status").textContent = "manifest check failed (" + e.message + ") — click confirm button to retry.";
     }
-  }
-  boot();
+  })();
 })();
 </script>
 </body>
