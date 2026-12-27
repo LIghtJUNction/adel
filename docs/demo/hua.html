@@ -1,487 +1,566 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Adel-Hua (画) · 470 KiB 1.58-bit 极速生图与图像编辑 Studio</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Adel — 470 KB 1.58-bit Wavelet-Isometric Image Generator &amp; Editor (WASM)</title>
+  <meta name="description" content="100% browser WebAssembly 1.58-bit Adel-Hua v1 Wavelet-Isometric Rectified Flow: 470.49 KiB weights, 22.74 KiB freestanding WASM (0 JS imports), 2-4 step CIFAR-10 generation, mask inpainting & exact ODE flow inversion." />
   <style>
     :root {
-      --bg: #f6f3ec; --surface: #fffdf9; --surface-alt: #efeae0;
-      --ink: #1d1b18; --muted: #6c655a; --border: #ddd4c3;
-      --accent: #b83b2c; --accent-hover: #942c20; --ok: #2c6e49;
-      --shadow: 0 8px 28px rgba(29, 27, 24, 0.06);
-      --serif: "Noto Serif SC", "Songti SC", Georgia, serif;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-    [data-theme="dark"] {
-      --bg: #131210; --surface: #1c1a17; --surface-alt: #26231f;
-      --ink: #efe9dc; --muted: #a1998b; --border: #342f29;
-      --accent: #df5b4b; --accent-hover: #ec7263; --ok: #5ab183;
-      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --bg: #141414;
+      --bg-panel: #191919;
+      --bg-well: #0f0f0f;
+      --fg: #d4d4d4;
+      --fg-strong: #ededed;
+      --fg-muted: #7a7a7a;
+      --border: #262626;
+      --border-hi: #3a3a3a;
+      --good: #8ca88c;
+      --warn: #c26d5a;
+      --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", "Fira Code", Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.55; }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 24px 18px 60px; }
-    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 22px; }
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .seal { width: 44px; height: 44px; border-radius: 8px; background: var(--accent); color: #fffdf8; font-family: var(--serif); font-size: 21px; font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
-    .brand h1 { margin: 0; font-family: var(--serif); font-size: 23px; line-height: 1.25; }
-    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-    .nav-actions { display: flex; gap: 8px; align-items: center; }
-    .chip-btn { background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
-    .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 5px 11px; border-radius: 999px; background: var(--surface-alt); color: var(--muted); font-family: var(--mono); }
-    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #c88d2c; }
-    .status-dot.ready { background: var(--ok); }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 22px; }
-    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 11px 14px; }
-    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
-    .kpi .value { font-size: 17px; font-weight: 600; font-family: var(--mono); margin-top: 2px; }
-    .studio-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; align-items: start; }
-    @media (max-width: 880px) { .studio-grid { grid-template-columns: 1fr; } }
-    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); }
-    .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-    .tab { border: 1px solid var(--border); background: var(--bg); color: var(--muted); border-radius: 9px; padding: 6px 12px; font-size: 12px; font-weight: 500; cursor: pointer; }
-    .tab.active { background: var(--accent); color: #fffdf8; border-color: var(--accent); font-weight: 600; }
-    .canvas-stage { display: flex; flex-direction: column; align-items: center; gap: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
-    .canvas-wrap { position: relative; width: 288px; height: 288px; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,0.12); background: #181818; touch-action: none; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--fg);
+      font-family: var(--sans); font-size: 14px; line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--fg-strong); text-decoration: none; border-bottom: 1px solid var(--border-hi); }
+    a:hover { border-bottom-color: var(--fg-strong); }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 34px 20px 80px; }
+
+    header.topbar {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding-bottom: 16px; border-bottom: 1px solid var(--border);
+      margin-bottom: 18px; font-family: var(--mono); font-size: 13px;
+    }
+    header.topbar .brand { color: var(--fg-strong); font-weight: 600; border: 0; letter-spacing: 0.04em; }
+    header.topbar nav.links { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+    header.topbar nav.links a { color: var(--fg-muted); border: 0; }
+    header.topbar nav.links a:hover, header.topbar nav.links a.active { color: var(--fg-strong); }
+    .lang-btn {
+      background: transparent; border: 0; padding: 0; color: var(--fg-muted);
+      font-family: var(--mono); font-size: 13px; cursor: pointer;
+    }
+    .lang-btn:hover { color: var(--fg-strong); }
+    [data-lang="en"] { display: none; }
+    body.en [data-lang="zh"] { display: none; }
+    body.en [data-lang="en"] { display: initial; }
+    body.en div[data-lang="en"], body.en p[data-lang="en"] { display: block; }
+
+    .demo-tabs {
+      display: flex; gap: 0; border: 1px solid var(--border); background: var(--bg-panel);
+      margin-bottom: 24px; font-family: var(--mono); font-size: 11px; flex-wrap: wrap;
+    }
+    .demo-tab {
+      padding: 8px 12px; color: var(--fg-muted); border: 0; border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border); text-decoration: none; transition: background 0.12s, color 0.12s;
+    }
+    .demo-tab:hover { color: var(--fg-strong); background: #1e1e1e; border-bottom-color: var(--border); }
+    .demo-tab.active { color: var(--fg-strong); background: #222222; font-weight: 600; }
+
+    .intro h1 { font-size: 20px; font-weight: 600; color: var(--fg-strong); margin: 0 0 8px; letter-spacing: -0.01em; }
+    .intro p.subtitle { color: var(--fg-muted); margin: 0 0 18px; font-size: 13.5px; }
+
+    .spec-strip {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+      border: 1px solid var(--border); background: var(--bg-panel);
+      font-family: var(--mono); font-size: 12px; margin-bottom: 12px;
+    }
+    .spec-cell { padding: 10px 12px; border-right: 1px solid var(--border); }
+    .spec-cell:last-child { border-right: 0; }
+    .spec-label { display: block; color: var(--fg-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+    .spec-val { color: var(--fg-strong); font-weight: 600; font-size: 13px; }
+
+    .status-line {
+      font-family: var(--mono); font-size: 11.5px; color: var(--fg-muted);
+      margin-bottom: 18px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .status-line .ok { color: var(--good); }
+
+    .panel { border: 1px solid var(--border); background: var(--bg-panel); padding: 16px; margin-bottom: 18px; }
+    .panel-title {
+      font-family: var(--mono); font-size: 11.5px; color: var(--fg-muted);
+      text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    .studio-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+
+    .seg { display: inline-flex; border: 1px solid var(--border-hi); background: var(--bg-well); margin-bottom: 12px; flex-wrap: wrap; }
+    .seg button {
+      background: transparent; border: 0; border-right: 1px solid var(--border);
+      color: var(--fg-muted); padding: 6px 11px; font-family: var(--mono); font-size: 11.5px; cursor: pointer;
+    }
+    .seg button:last-child { border-right: 0; }
+    .seg button.active { background: #292929; color: var(--fg-strong); font-weight: 600; }
+    .seg button:hover { color: var(--fg-strong); }
+
+    .canvas-stage {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      background: var(--bg-well); border: 1px solid var(--border); padding: 16px;
+    }
+    .canvas-wrap {
+      position: relative; width: 256px; height: 256px; border: 1px solid var(--border-hi);
+      background: #080808; touch-action: none;
+    }
     .canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
     #mainCanvas.pixelated { image-rendering: pixelated; }
     #overlayCanvas { cursor: crosshair; }
-    .canvas-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; }
-    .btn { border: 1px solid var(--border); background: var(--surface); color: var(--ink); padding: 8px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 500; cursor: pointer; }
-    .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #fffdf8; border-color: var(--accent); }
-    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); color: #fffdf8; }
-    .cls-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
-    .cls-btn { border: 1px solid var(--border); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 6px 4px; font-size: 12px; cursor: pointer; text-align: center; }
-    .cls-btn.active { background: var(--accent); color: #fffdf8; border-color: var(--accent); font-weight: 600; }
-    .control { margin-bottom: 12px; }
-    .control label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .control label strong { color: var(--ink); font-family: var(--mono); }
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
-    input[type="number"], select { width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; }
-    .palette { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
-    .swatch.active { border-color: var(--ink); transform: scale(1.12); }
-    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-    .gallery canvas { width: 100%; aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--border); cursor: pointer; background: #181818; }
-    .gallery canvas:hover { border-color: var(--accent); }
-    .tel-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; width: 100%; }
-    .t-box { background: var(--surface-alt); border-radius: 8px; padding: 7px 8px; text-align: center; }
-    .t-box span { display: block; font-size: 10px; color: var(--muted); }
-    .t-box strong { font-family: var(--mono); font-size: 12.5px; }
-    .hint { font-size: 12px; color: var(--muted); background: var(--surface-alt); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
-    th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { font-size: 11px; color: var(--muted); text-transform: uppercase; }
-    td.num { font-family: var(--mono); }
-    tr.hl td { font-weight: 600; color: var(--accent); }
-    pre.code { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; font-family: var(--mono); font-size: 12px; overflow-x: auto; margin: 8px 0 0; }
-    footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 12px; }
+
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    button.btn, label.btn {
+      background: #222; color: var(--fg); border: 1px solid var(--border-hi);
+      padding: 6px 11px; font-family: var(--mono); font-size: 11.5px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    button.btn:hover:not(:disabled), label.btn:hover { border-color: var(--fg-strong); color: var(--fg-strong); }
+    button.btn.primary { background: #2c2c2c; border-color: #606060; color: var(--fg-strong); font-weight: 600; }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .live-bar {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--border); background: #121212;
+      font-family: var(--mono); font-size: 11px; width: 100%;
+    }
+    .lb-cell { padding: 7px 10px; border-right: 1px solid var(--border); }
+    .lb-cell:last-child { border-right: 0; }
+    .lb-cell .k { display: block; color: var(--fg-muted); font-size: 10px; }
+    .lb-cell .v { color: var(--fg-strong); font-weight: 600; }
+
+    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .gallery canvas {
+      width: 100%; aspect-ratio: 1; border: 1px solid var(--border);
+      cursor: pointer; background: #0b0b0b; image-rendering: pixelated;
+    }
+    .gallery canvas:hover { border-color: var(--fg-strong); }
+
+    .cls-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 12px; }
+    .cls-btn {
+      background: var(--bg-well); border: 1px solid var(--border); color: var(--fg);
+      font-family: var(--mono); font-size: 11.5px; padding: 6px 4px; cursor: pointer; text-align: center;
+    }
+    .cls-btn:hover { border-color: var(--fg-strong); color: var(--fg-strong); }
+    .cls-btn.active { background: #2b2b2b; border-color: #6a6a6a; color: var(--fg-strong); font-weight: 600; }
+
+    .side-box { background: var(--bg-well); border: 1px solid var(--border); padding: 12px; margin-bottom: 12px; }
+    .sl-item { margin-bottom: 10px; font-family: var(--mono); font-size: 11px; }
+    .sl-item:last-child { margin-bottom: 0; }
+    .sl-item label { display: flex; justify-content: space-between; color: var(--fg-muted); margin-bottom: 4px; }
+    .sl-item label span:last-child { color: var(--fg-strong); }
+    .sl-item input[type=range] { width: 100%; accent-color: #d4d4d4; margin: 0; }
+    select.ctrl-sel, input.ctrl-num {
+      width: 100%; background: #141414; color: var(--fg-strong); border: 1px solid var(--border-hi);
+      padding: 6px 8px; font-family: var(--mono); font-size: 11.5px; outline: none;
+    }
+
+    .palette { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .swatch { width: 20px; height: 20px; border: 1px solid var(--border-hi); cursor: pointer; }
+    .swatch.active { outline: 2px solid var(--fg-strong); outline-offset: 1px; }
+
+    .hint {
+      font-family: var(--mono); font-size: 11.5px; color: var(--fg-muted);
+      background: var(--bg-well); border: 1px solid var(--border); padding: 8px 10px; margin-bottom: 12px;
+    }
+
+    table.cmp { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+    table.cmp th, table.cmp td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    table.cmp th { color: var(--fg-muted); font-weight: 500; font-size: 11px; text-transform: uppercase; }
+    table.cmp td.hi { color: var(--fg-strong); font-weight: 600; }
+    table.cmp td.good { color: var(--good); font-weight: 600; }
+
+    .explain { font-size: 13px; color: var(--fg-muted); line-height: 1.75; }
+    .explain strong { color: var(--fg-strong); font-weight: 600; }
+
+    @media (max-width: 820px) {
+      .spec-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .studio-grid { grid-template-columns: 1fr; }
+      .live-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      header.topbar { flex-direction: column; gap: 8px; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <nav style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);font-size:11.5px;font-family:var(--mono)">
-      <a class="chip-btn" style="text-decoration:none" href="../">← Adel</a>
-      <a class="chip-btn" style="text-decoration:none" href="./">01 / mnist</a>
-      <a class="chip-btn" style="text-decoration:none" href="./lie-poisson.html">02 / 3d</a>
-      <a class="chip-btn" style="text-decoration:none" href="./padic.html">03 / p-adic</a>
-      <a class="chip-btn" style="text-decoration:none" href="./cartpole.html">04 / cart-pole</a>
-      <a class="chip-btn" style="text-decoration:none" href="./go.html">05 / 9x9 go</a>
-      <a class="chip-btn" style="text-decoration:none" href="./drone.html">06 / drone</a>
-      <a class="chip-btn" style="text-decoration:none" href="./humanoid.html">07 / humanoid</a>
-      <a class="chip-btn" style="text-decoration:none" href="./lm.html">08 / poetry lm</a>
-      <a class="chip-btn" style="text-decoration:none" href="./zip.html">09 / adel-zip</a>
-      <a class="chip-btn" style="text-decoration:none" href="./zuowen.html">10 / gaokao lm</a>
-      <a class="chip-btn" style="text-decoration:none;background:var(--accent);color:#fffdf8;border-color:var(--accent);font-weight:600" href="./hua.html">11 / 470 KB 生图与编辑</a>
-    </nav>
-    <header>
-      <div class="brand">
-        <div class="seal">画</div>
-        <div>
-          <h1 data-i18n="title">Adel-Hua (画) · 极小流匹配生图与编辑 Studio</h1>
-          <p data-i18n="subtitle">470.49 KiB 1.58-bit 小波等距流匹配模型 · 2～4 步毫秒出图 · 原生涂抹重绘 / 可逆流语义编辑 / 草图生图</p>
-        </div>
-      </div>
-      <div class="nav-actions">
-        <span class="status-pill"><span class="status-dot" id="statusDot"></span><span id="statusText">Loading…</span></span>
-        <button class="chip-btn" id="langBtn" type="button">EN</button>
-        <button class="chip-btn" id="themeBtn" type="button">◐</button>
-      </div>
-    </header>
+<div class="wrap">
 
-    <section class="kpi-grid">
-      <div class="kpi"><div class="label" data-i18n="k_params">总参数量</div><div class="value" id="kpiParams">1,634,316</div></div>
-      <div class="kpi"><div class="label" data-i18n="k_bin">1.58-bit 权重体积</div><div class="value">470.49 KiB</div></div>
-      <div class="kpi"><div class="label" data-i18n="k_wasm">独立 WASM 内核</div><div class="value" id="kpiWasm">22.74 KiB</div></div>
-      <div class="kpi"><div class="label" data-i18n="k_vae">VAE 体积 / 重建误差</div><div class="value">0 B / 0.00</div></div>
-      <div class="kpi"><div class="label" data-i18n="k_speed">2-Step 出图耗时</div><div class="value" id="kpiSpeed">-- ms</div></div>
-    </section>
+  <header class="topbar">
+    <a class="brand" href="../">adel</a>
+    <nav class="links">
+      <a href="../"><span data-lang="zh">主页</span><span data-lang="en">home</span></a>
+      <a href="./" class="active"><span data-lang="zh">在线演示</span><span data-lang="en">demo</span></a>
+      <a href="https://github.com/LIghtJUNction/adel/blob/main/PAPER.md" target="_blank" rel="noopener"><span data-lang="zh">论文</span><span data-lang="en">paper</span></a>
+      <a href="https://github.com/LIghtJUNction/adel" target="_blank" rel="noopener">github</a>
+      <button class="lang-btn" id="lang-toggle" type="button">[en]</button>
+    </nav>
+  </header>
+
+  <div class="demo-tabs" role="tablist" aria-label="Browser Demos">
+    <a class="demo-tab" href="./">01 / mnist</a>
+    <a class="demo-tab" href="./lie-poisson.html">02 / 3d lie-poisson</a>
+    <a class="demo-tab" href="./padic.html">03 / p-adic</a>
+    <a class="demo-tab" href="./cartpole.html">04 / cart-pole</a>
+    <a class="demo-tab" href="./go.html">05 / 9x9 go</a>
+    <a class="demo-tab" href="./drone.html"><span data-lang="zh">06 / 546 B 无人机飞控</span><span data-lang="en">06 / 546 B drone</span></a>
+    <a class="demo-tab" href="./humanoid.html"><span data-lang="zh">07 / 582 B 3D 奔跑人形</span><span data-lang="en">07 / 582 B 3d runner</span></a>
+    <a class="demo-tab" href="./lm.html"><span data-lang="zh">08 / 246 KB 格律诗词 LM</span><span data-lang="en">08 / 246 KB poetry lm</span></a>
+    <a class="demo-tab" href="./zip.html"><span data-lang="zh">09 / Adel-Zip 压缩</span><span data-lang="en">09 / adel-zip</span></a>
+    <a class="demo-tab" href="./zuowen.html"><span data-lang="zh">10 / 295 KB 高考作文 LM</span><span data-lang="en">10 / 295 KB gaokao lm</span></a>
+    <a class="demo-tab active" href="./hua.html"><span data-lang="zh">11 / 470 KB 生图与编辑</span><span data-lang="en">11 / 470 KB image gen/edit</span></a>
+  </div>
+
+  <section class="intro">
+    <h1>
+      <span data-lang="zh">470 KB 1.58-bit 小波等距流匹配生图与编辑 — Adel-Hua v1 (CIFAR-10 WASM)</span>
+      <span data-lang="en">470 KB 1.58-bit Wavelet-Isometric Rectified Flow Generator &amp; Editor — Adel-Hua v1 (CIFAR-10 WASM)</span>
+    </h1>
+    <p class="subtitle">
+      <span data-lang="zh">零 VAE（正交 2D Haar 小波无损潜空间，0 B 参数）、零 Attention、470.49 KiB 三值权重 + 22.74 KiB 零导入 WASM 内核。在 CIFAR-10 32×32 基准上，4 步单次前向正面击败 16.4× 更大的 FP32 Patch-DiT 与 20.8× 更大的 FP32 U-Net DDPM，并原生支持局部涂抹重绘（Inpainting）与 54.58 dB 精确可逆 ODE 流编辑。</span>
+      <span data-lang="en">Zero-VAE (exact orthogonal 2D Haar wavelet space, 0 B), zero-attention, 470.49 KiB 1.58-bit weights + 22.74 KiB freestanding WASM (0 JS imports). Beats 16.4x larger FP32 Patch-DiT and 20.8x larger FP32 U-Net DDPM at 4-step CIFAR-10 generation, with native mask inpainting and 54.58 dB exact ODE flow inversion.</span>
+    </p>
+  </section>
+
+  <div class="spec-strip">
+    <div class="spec-cell"><span class="spec-label">params</span><span class="spec-val" id="kpiParams">1,634,316</span></div>
+    <div class="spec-cell"><span class="spec-label">1.58b weights</span><span class="spec-val">470.49 KiB</span></div>
+    <div class="spec-cell"><span class="spec-label">wasm core</span><span class="spec-val" id="kpiWasm">22.74 KiB</span></div>
+    <div class="spec-cell"><span class="spec-label">vae / attn</span><span class="spec-val">0 B / 0</span></div>
+    <div class="spec-cell"><span class="spec-label">inv psnr</span><span class="spec-val">54.58 dB</span></div>
+    <div class="spec-cell"><span class="spec-label">2-step lat</span><span class="spec-val" id="kpiSpeed">-- ms</span></div>
+  </div>
+
+  <div class="status-line">
+    <span id="statusText">loading adel_hua.wasm + adel_hua.bin (493 KiB total)...</span>
+    <span><a href="https://github.com/LIghtJUNction/adel-hua" target="_blank" rel="noopener">pip install adel-hua</a> · <span class="ok">0 JS imports</span></span>
+  </div>
+
+  <section class="panel">
+    <div class="panel-title">
+      <span><span data-lang="zh">浏览器本地 WASM 生图与可逆流编辑工作台（32×32 CIFAR-10 原生像素）</span><span data-lang="en">Client-Side WASM Generation &amp; Invertible Flow Studio (32x32 CIFAR-10)</span></span>
+      <span>Haar 16×16↔8×8↔4×4 · SO(4) · 2-RF</span>
+    </div>
 
     <div class="studio-grid">
-      <section class="card">
-        <h2>
-          <span data-i18n="studio_head">实时交互画布（100% 本地 WebAssembly）</span>
-          <span style="font-size:11px;font-weight:400;color:var(--muted);font-family:var(--mono)">Haar Wavelet + SO(4) + 2-RF</span>
-        </h2>
-        <div class="tabs" id="modeTabs">
-          <button class="tab active" data-mode="gen" type="button" data-i18n="m_gen">极速生图</button>
-          <button class="tab" data-mode="inpaint" type="button" data-i18n="m_inp">涂抹重绘 (Inpaint)</button>
-          <button class="tab" data-mode="edit" type="button" data-i18n="m_edit">可逆流语义编辑</button>
-          <button class="tab" data-mode="sketch" type="button" data-i18n="m_sk">手绘草图生图</button>
+      <div>
+        <div class="seg" id="modeTabs">
+          <button type="button" class="active" data-mode="gen">generate</button>
+          <button type="button" data-mode="inpaint">inpaint</button>
+          <button type="button" data-mode="edit">flow-edit</button>
+          <button type="button" data-mode="sketch">sketch2img</button>
         </div>
 
         <div class="canvas-stage">
           <div class="canvas-wrap" id="canvasWrap">
-            <canvas id="mainCanvas" width="32" height="32"></canvas>
+            <canvas id="mainCanvas" class="pixelated" width="32" height="32"></canvas>
             <canvas id="overlayCanvas" width="32" height="32"></canvas>
           </div>
-          <div class="canvas-tools">
-            <button class="btn btn-primary" id="runBtn" type="button" disabled data-i18n="btn_run">立即生成</button>
-            <button class="btn" id="batchBtn" type="button" disabled data-i18n="btn_batch">批量出图 (8张)</button>
-            <button class="btn" id="clearMaskBtn" type="button" style="display:none">清除涂抹</button>
-            <label class="btn" style="display:inline-flex;align-items:center;gap:4px">
-              <span data-i18n="btn_upload">上传照片</span>
-              <input type="file" id="uploadInput" accept="image/*" style="display:none" />
-            </label>
-            <button class="btn" id="pixelToggle" type="button">平滑 / 像素</button>
-            <button class="btn" id="dlBtn" type="button">下载 PNG</button>
+          <div class="btn-row">
+            <button class="btn primary" id="runBtn" type="button" disabled>run (4-step)</button>
+            <button class="btn" id="batchBtn" type="button" disabled>batch ×8</button>
+            <button class="btn" id="clearMaskBtn" type="button" style="display:none">clear</button>
+            <label class="btn">upload<input type="file" id="uploadInput" accept="image/*" style="display:none" /></label>
+            <button class="btn" id="pixelToggle" type="button">pixel / smooth</button>
+            <button class="btn" id="dlBtn" type="button">png</button>
           </div>
-          <div class="tel-bar">
-            <div class="t-box"><span>Latency</span><strong id="tMs">-- ms</strong></div>
-            <div class="t-box"><span>NFE Steps</span><strong id="tNfe">--</strong></div>
-            <div class="t-box"><span>SO(4) Drift</span><strong id="tDrift">--</strong></div>
-            <div class="t-box"><span>Output</span><strong>32×32 RGB</strong></div>
+          <div class="live-bar">
+            <div class="lb-cell"><span class="k">latency</span><span class="v" id="tMs">-- ms</span></div>
+            <div class="lb-cell"><span class="k">nfe</span><span class="v" id="tNfe">--</span></div>
+            <div class="lb-cell"><span class="k">so(4) drift</span><span class="v" id="tDrift">--</span></div>
+            <div class="lb-cell"><span class="k">native res</span><span class="v">32×32 RGB</span></div>
           </div>
         </div>
 
         <div class="gallery" id="gallery"></div>
-      </section>
+      </div>
 
-      <aside class="card">
-        <h2 data-i18n="ctrl_head">类别条件 & 流匹配参数</h2>
-        <div class="hint" id="modeHint">选择类别与步数，点击「立即生成」体验 2～4 步 Rectified Flow 毫秒级出图。</div>
+      <div>
+        <div class="hint" id="modeHint">选择 CIFAR-10 类别与步数，点击 run 体验 2–4 步 Rectified Flow 本地出图（默认开启锐利像素视图）。</div>
 
-        <div style="font-size:12px;color:var(--muted);margin-bottom:6px" id="clsLabel">目标类别 (CIFAR-10)</div>
         <div class="cls-grid" id="clsGrid"></div>
 
-        <div id="srcClsWrap" style="display:none;margin-bottom:12px">
-          <label style="display:block;font-size:12px;color:var(--muted);margin-bottom:4px">原图类别（用于可逆 ODE 反演 t: 0 → t_edit）</label>
-          <select id="srcClsSel"></select>
+        <div class="side-box" id="srcClsWrap" style="display:none">
+          <div class="sl-item">
+            <label><span>source class (backward ode inversion)</span></label>
+            <select class="ctrl-sel" id="srcClsSel"></select>
+          </div>
         </div>
 
-        <div id="brushWrap" style="display:none">
-          <div class="control">
-            <label><span>画笔粗细 (Brush)</span><strong id="brushVal">3 px</strong></label>
+        <div class="side-box" id="brushWrap" style="display:none">
+          <div class="sl-item">
+            <label><span>brush radius</span><span id="brushVal">3 px</span></label>
             <input type="range" id="brushSlider" min="1" max="8" step="1" value="3" />
           </div>
           <div id="paletteWrap" style="display:none">
-            <div style="font-size:12px;color:var(--muted);margin-bottom:6px">涂鸦色盘（在左侧画布涂画色块后生成）</div>
             <div class="palette" id="palette"></div>
           </div>
         </div>
 
-        <div class="control">
-          <label><span>ODE 采样步数 (Steps)</span><strong id="stepsVal">4</strong></label>
-          <input type="range" id="stepsSlider" min="1" max="16" step="1" value="4" />
-        </div>
-        <div class="control">
-          <label><span>CFG 引导强度</span><strong id="cfgVal">1.00</strong></label>
-          <input type="range" id="cfgSlider" min="1.0" max="3.0" step="0.1" value="1.0" />
-        </div>
-        <div class="control" id="strengthWrap" style="display:none">
-          <label><span>编辑强度 (t_edit / Strength)</span><strong id="strVal">0.55</strong></label>
-          <input type="range" id="strSlider" min="0.20" max="0.90" step="0.05" value="0.55" />
-        </div>
-        <div class="control">
-          <label><span>ODE 求解器</span></label>
-          <select id="solverSel">
-            <option value="0">Euler（1 NFE/步，极速）</option>
-            <option value="1">Heun 二阶（2 NFE/步，更锐利）</option>
-          </select>
-        </div>
-        <div class="control">
-          <label><span>随机种子 (0 = 随机)</span></label>
-          <input type="number" id="seedInput" value="0" min="0" max="4294967295" />
+        <div class="side-box">
+          <div class="sl-item">
+            <label><span>ode steps</span><span id="stepsVal">4</span></label>
+            <input type="range" id="stepsSlider" min="1" max="16" step="1" value="4" />
+          </div>
+          <div class="sl-item">
+            <label><span>cfg scale</span><span id="cfgVal">1.00</span></label>
+            <input type="range" id="cfgSlider" min="1.0" max="3.0" step="0.1" value="1.0" />
+          </div>
+          <div class="sl-item" id="strengthWrap" style="display:none">
+            <label><span>edit strength (t_edit)</span><span id="strVal">0.55</span></label>
+            <input type="range" id="strSlider" min="0.20" max="0.90" step="0.05" value="0.55" />
+          </div>
+          <div class="sl-item">
+            <label><span>solver</span></label>
+            <select class="ctrl-sel" id="solverSel">
+              <option value="0">Euler (1 NFE/step)</option>
+              <option value="1">Heun 2nd-order (2 NFE/step)</option>
+            </select>
+          </div>
+          <div class="sl-item">
+            <label><span>seed (0 = random)</span></label>
+            <input class="ctrl-num" type="number" id="seedInput" value="0" min="0" max="4294967295" />
+          </div>
         </div>
 
-        <button class="btn" id="benchBtn" type="button" style="width:100%" disabled>运行浏览器 10 图压测 & Golden 校验</button>
-        <div class="hint" id="benchOut" style="margin-top:10px;font-family:var(--mono);font-size:11.5px">等待 WASM 就绪…</div>
-      </aside>
+        <button class="btn" id="benchBtn" type="button" style="width:100%" disabled>run 10-img benchmark &amp; golden audit</button>
+        <div class="hint" id="benchOut" style="margin-top:10px;margin-bottom:0">waiting for wasm...</div>
+      </div>
     </div>
+  </section>
 
-    <section class="card" style="margin-top:20px">
-      <h2>同数据集正面基准对决（CIFAR-10 10,000 张留出测试集，冻结 ResNet-18 特征评估）</h2>
-      <table>
-        <thead>
-          <tr><th>模型架构</th><th>磁盘体积</th><th>参数量</th><th>4-Step cFID ↓</th><th>4-Step 类别准确率 ↑</th><th>标准步数 cFID ↓</th></tr>
-        </thead>
-        <tbody id="benchBody">
-          <tr class="hl"><td>Adel-Hua v1 (1.58-bit Wavelet Flow + 2-RF)</td><td class="num">470.49 KiB</td><td class="num">1,634,316</td><td class="num" id="bAdel4">--</td><td class="num" id="bAdelAcc">--</td><td class="num" id="bAdel8">--</td></tr>
-        </tbody>
-      </table>
-      <div style="margin-top:14px;font-size:13px;font-weight:600">Python 库与 CLI 快速调用</div>
-      <pre class="code">pip install "adel-hua[fast]"
-adel-hua gen --class 汽车 --steps 4 --seed 2026 -o car.png
-adel-hua inpaint car.png --mask center --class 飞机 -o edited.png
-adel-hua edit car.png --from 汽车 --to 卡车 --strength 0.55 -o truck.png</pre>
-    </section>
+  <section class="panel">
+    <div class="panel-title">
+      <span><span data-lang="zh">同数据集正面基准对决（CIFAR-10 5,000 生成图 vs 10,000 留出测试集）</span><span data-lang="en">Same-Split CIFAR-10 Showdown (5,000 Generated vs 10,000 Held-Out Test)</span></span>
+      <span>frozen resnet-18 evaluator</span>
+    </div>
+    <table class="cmp">
+      <thead>
+        <tr><th>model</th><th>disk size</th><th>params</th><th>4-step cfid ↓</th><th>4-step acc ↑</th><th>std-step cfid ↓</th></tr>
+      </thead>
+      <tbody id="benchBody">
+        <tr><td class="hi">Adel-Hua v1 (1.58b Wavelet Flow + 2-RF)</td><td class="good">470.49 KiB</td><td class="hi">1,634,316</td><td class="good" id="bAdel4">2.710</td><td class="good" id="bAdelAcc">77.06%</td><td class="good" id="bAdel8">1.352 (S1) / 2.347 (S2)</td></tr>
+      </tbody>
+    </table>
+  </section>
 
-    <footer>Adel-Hua v0.1.0 · 481,780 B 1.58-bit ADH1 + 22.74 KiB freestanding WASM (0 JS imports) · MIT License</footer>
-  </div>
+  <section class="panel">
+    <div class="panel-title"><span>architecture notes</span><span>adh1 binary = 481,780 b</span></div>
+    <p class="explain" data-lang="zh">
+      <strong>1. 零参数 2D 正交 Haar 小波潜空间</strong>：将 32×32×3 无损正交映射至 16×16×12（0 B VAE、PSNR = ∞），在保留高斯噪声各向同性的同时将空间计算量降至 1/4。<br />
+      <strong>2. 连续-离散混合几何</strong>：95% 权重矩阵（1,548,288 个三值参数，Base-3 每字节存 5 trit）采用 1.58-bit 压缩；同时保留精确 <strong>SO(4) 6-Givens 连续正交旋转</strong>（谱范数恒为 1，实测漂移 2.38e-7）与 8×8 轴向 / 4×4 全局 $O(N)$ 空间混合。<br />
+      <strong>3. 2-RF Reflow 直线化与可逆编辑</strong>：不增 1 字节将 CFG 锐度蒸馏进 2–4 步单次前向流；真实测试集逆向 ODE 反演重建达 <strong>54.58 dB / SSIM 0.9999</strong>，局部涂抹重绘未遮罩区域误差严格为 <strong>0.00</strong>。
+    </p>
+    <p class="explain" data-lang="en">
+      <strong>1. Zero-Parameter Orthogonal 2D Haar Wavelet Space</strong>: Bijectively maps 32×32×3 to 16×16×12 (0 B VAE, PSNR = ∞), preserving isotropic Gaussian noise while cutting spatial tokens 4×.<br />
+      <strong>2. Continuous-Discrete Hybrid Geometry</strong>: Packs 1,548,288 ternary weights (Base-3, 5 trits/byte) alongside continuous <strong>SO(4) 6-Givens rotations</strong> (drift 2.38e-7) and O(N) Axial/Global spatial mixers.<br />
+      <strong>3. 2-RF Reflow + Exact Invertible Editing</strong>: Distills CFG sharpness into single-pass 2–4 step generation (+0 B), achieving <strong>54.58 dB / 0.9999 SSIM</strong> exact ODE flow inversion and zero unmasked error in mask inpainting.
+    </p>
+  </section>
+</div>
 
-  <script>
-    const CLS_ZH = ["飞机","汽车","飞鸟","猫咪","小鹿","小狗","青蛙","骏马","轮船","卡车"];
-    const CLS_EN = ["airplane","automobile","bird","cat","deer","dog","frog","horse","ship","truck"];
-    const COLORS = ["#3b82f6","#22c55e","#ef4444","#eab308","#f8fafc","#8b5cf6","#92400e","#1e293b"];
-    let lang="zh", mode="gen", curCls=1, wasm=null, meta=null, brushColor=COLORS[0], drawing=false;
-    const maskData = new Float32Array(1024);
-    const curRgb = new Float32Array(3072);
-    const $=id=>document.getElementById(id);
-    const mainC=$("mainCanvas"), mCtx=mainC.getContext("2d");
-    const overC=$("overlayCanvas"), oCtx=overC.getContext("2d");
+<script>
+const CLS_ZH = ["飞机","汽车","飞鸟","猫咪","小鹿","小狗","青蛙","骏马","轮船","卡车"];
+const CLS_EN = ["plane","auto","bird","cat","deer","dog","frog","horse","ship","truck"];
+const COLORS = ["#3b82f6","#22c55e","#ef4444","#eab308","#f8fafc","#8b5cf6","#92400e","#1e293b"];
+let mode="gen", curCls=1, wasm=null, meta=null, brushColor=COLORS[0], drawing=false;
+const maskData = new Float32Array(1024);
+const curRgb = new Float32Array(3072);
+const $=id=>document.getElementById(id);
+const mainC=$("mainCanvas"), mCtx=mainC.getContext("2d");
+const overC=$("overlayCanvas"), oCtx=overC.getContext("2d");
 
-    function initControls(){
-      const grid=$("clsGrid"), sel=$("srcClsSel");
-      grid.innerHTML=""; sel.innerHTML="";
-      for(let i=0;i<10;i++){
-        const b=document.createElement("button"); b.type="button"; b.className="cls-btn"+(i===curCls?" active":"");
-        b.textContent=lang==="zh"?CLS_ZH[i]:CLS_EN[i];
-        b.onclick=()=>{curCls=i; [...grid.children].forEach((el,k)=>el.classList.toggle("active",k===i)); if(wasm&&mode==="gen") runAction();};
-        grid.appendChild(b);
-        const opt=document.createElement("option"); opt.value=String(i); opt.textContent=`${CLS_ZH[i]} (${CLS_EN[i]})`;
-        sel.appendChild(opt);
-      }
-      sel.value=String(curCls);
-      const pal=$("palette"); pal.innerHTML="";
-      COLORS.forEach((col,i)=>{
-        const s=document.createElement("button"); s.type="button"; s.className="swatch"+(i===0?" active":"");
-        s.style.background=col;
-        s.onclick=()=>{brushColor=col; [...pal.children].forEach((el,k)=>el.classList.toggle("active",k===i));};
-        pal.appendChild(s);
-      });
+$("lang-toggle").onclick=()=>{
+  const en = document.body.classList.toggle("en");
+  $("lang-toggle").textContent = en ? "[zh]" : "[en]";
+  initControls();
+};
+
+function initControls(){
+  const en = document.body.classList.contains("en");
+  const grid=$("clsGrid"), sel=$("srcClsSel");
+  grid.innerHTML=""; sel.innerHTML="";
+  for(let i=0;i<10;i++){
+    const b=document.createElement("button"); b.type="button"; b.className="cls-btn"+(i===curCls?" active":"");
+    b.textContent = en ? CLS_EN[i] : CLS_ZH[i];
+    b.onclick=()=>{curCls=i; [...grid.children].forEach((el,k)=>el.classList.toggle("active",k===i)); if(wasm&&mode==="gen") runAction();};
+    grid.appendChild(b);
+    const opt=document.createElement("option"); opt.value=String(i); opt.textContent=`${CLS_ZH[i]} (${CLS_EN[i]})`;
+    sel.appendChild(opt);
+  }
+  sel.value=String(curCls);
+  const pal=$("palette"); pal.innerHTML="";
+  COLORS.forEach((col,i)=>{
+    const s=document.createElement("button"); s.type="button"; s.className="swatch"+(i===0?" active":"");
+    s.style.background=col;
+    s.onclick=()=>{brushColor=col; [...pal.children].forEach((el,k)=>el.classList.toggle("active",k===i));};
+    pal.appendChild(s);
+  });
+}
+
+function setMode(m){
+  mode=m;
+  [...$("modeTabs").children].forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
+  $("clearMaskBtn").style.display=(m==="inpaint"||m==="sketch")?"inline-flex":"none";
+  $("brushWrap").style.display=(m==="inpaint"||m==="sketch")?"block":"none";
+  $("paletteWrap").style.display=(m==="sketch")?"block":"none";
+  $("srcClsWrap").style.display=(m==="edit")?"block":"none";
+  $("strengthWrap").style.display=(m==="edit"||m==="sketch")?"block":"none";
+  if(m==="gen"){
+    $("modeHint").textContent="选择 CIFAR-10 类别与步数，点击 run 体验 2–4 步 Rectified Flow 本地出图（默认开启锐利像素视图）。";
+    $("runBtn").textContent="run (4-step)"; $("stepsSlider").value="4"; $("stepsVal").textContent="4"; $("cfgSlider").value="1.0"; $("cfgVal").textContent="1.00";
+    oCtx.clearRect(0,0,32,32);
+  }else if(m==="inpaint"){
+    $("modeHint").textContent="在画布涂抹红色蒙版，选择目标类别点击 inpaint；未涂抹像素误差严格为 0.00。";
+    $("runBtn").textContent="inpaint"; $("stepsSlider").value="8"; $("stepsVal").textContent="8"; $("cfgSlider").value="1.3"; $("cfgVal").textContent="1.30";
+    redrawMaskOverlay();
+  }else if(m==="edit"){
+    $("modeHint").textContent="先按原类别执行可逆 ODE 反演（t: 0→t_edit），再切换目标类别正向积分回来。";
+    $("runBtn").textContent="flow-edit"; $("stepsSlider").value="6"; $("stepsVal").textContent="6"; $("cfgSlider").value="1.6"; $("cfgVal").textContent="1.60";
+    oCtx.clearRect(0,0,32,32);
+  }else{
+    $("modeHint").textContent="选色在画布涂抹色块，选择目标类别后 6 步精修成图。";
+    $("runBtn").textContent="sketch2img"; $("stepsSlider").value="6"; $("stepsVal").textContent="6"; $("cfgSlider").value="1.3"; $("cfgVal").textContent="1.30"; $("strSlider").value="0.65"; $("strVal").textContent="0.65";
+    oCtx.clearRect(0,0,32,32);
+  }
+}
+
+function redrawMaskOverlay(){
+  oCtx.clearRect(0,0,32,32);
+  const id=oCtx.createImageData(32,32);
+  for(let p=0;p<1024;p++){
+    if(maskData[p]>0.5){ id.data[p*4]=194; id.data[p*4+1]=109; id.data[p*4+2]=90; id.data[p*4+3]=140; }
+  }
+  oCtx.putImageData(id,0,0);
+}
+function syncCanvasToCurRgb(){
+  const d=mCtx.getImageData(0,0,32,32).data;
+  for(let p=0;p<1024;p++){
+    curRgb[p]=d[p*4]/127.5-1.0; curRgb[1024+p]=d[p*4+1]/127.5-1.0; curRgb[2048+p]=d[p*4+2]/127.5-1.0;
+  }
+}
+function drawWasmOutput(){
+  const rgba=new Uint8ClampedArray(wasm.memory.buffer,wasm.get_out_rgba_ptr(),4096);
+  mCtx.putImageData(new ImageData(new Uint8ClampedArray(rgba),32,32),0,0);
+  curRgb.set(new Float32Array(wasm.memory.buffer,wasm.get_out_rgb_ptr(),3072));
+}
+function paintAt(ev){
+  const rect=overC.getBoundingClientRect();
+  const x=Math.floor(((ev.clientX-rect.left)/rect.width)*32);
+  const y=Math.floor(((ev.clientY-rect.top)/rect.height)*32);
+  const r=parseInt($("brushSlider").value,10);
+  if(mode==="inpaint"){
+    for(let dy=-r;dy<=r;dy++) for(let dx=-r;dx<=r;dx++){
+      if(dx*dx+dy*dy<=r*r){ const nx=x+dx, ny=y+dy; if(nx>=0&&nx<32&&ny>=0&&ny<32) maskData[ny*32+nx]=1.0; }
     }
+    redrawMaskOverlay();
+  }else if(mode==="sketch"){
+    mCtx.fillStyle=brushColor; mCtx.beginPath(); mCtx.arc(x+0.5,y+0.5,r,0,Math.PI*2); mCtx.fill(); syncCanvasToCurRgb();
+  }
+}
+overC.addEventListener("pointerdown",e=>{if(mode!=="inpaint"&&mode!=="sketch") return; drawing=true; overC.setPointerCapture(e.pointerId); paintAt(e);});
+overC.addEventListener("pointermove",e=>{if(drawing) paintAt(e);});
+overC.addEventListener("pointerup",()=>{drawing=false;});
+function getSeed(){ const s=parseInt($("seedInput").value,10)||0; return s>0?s:(((Date.now()^(Math.random()*0x7fffffff))>>>0)||2026); }
 
-    function setMode(m){
-      mode=m;
-      [...$("modeTabs").children].forEach(b=>b.classList.toggle("active",b.dataset.mode===m));
-      $("clearMaskBtn").style.display=(m==="inpaint"||m==="sketch")?"inline-block":"none";
-      $("brushWrap").style.display=(m==="inpaint"||m==="sketch")?"block":"none";
-      $("paletteWrap").style.display=(m==="sketch")?"block":"none";
-      $("srcClsWrap").style.display=(m==="edit")?"block":"none";
-      $("strengthWrap").style.display=(m==="edit"||m==="sketch")?"block":"none";
-      if(m==="gen"){
-        $("modeHint").textContent="选择类别与步数，点击「立即生成」体验 2～4 步 Rectified Flow 毫秒级出图。";
-        $("runBtn").textContent="立即生成"; $("stepsSlider").value="4"; $("stepsVal").textContent="4"; $("cfgSlider").value="1.0"; $("cfgVal").textContent="1.00";
-        oCtx.clearRect(0,0,32,32);
-      }else if(m==="inpaint"){
-        $("modeHint").textContent="用鼠标/手指在画布上涂抹红色蒙版区域，选择重绘目标类别，点击「局部重绘」。未涂抹区域像素 100% 严格保留。";
-        $("runBtn").textContent="局部重绘 (Inpaint)"; $("stepsSlider").value="8"; $("stepsVal").textContent="8"; $("cfgSlider").value="1.3"; $("cfgVal").textContent="1.30";
-        redrawMaskOverlay();
-      }else if(m==="edit"){
-        $("modeHint").textContent="先将当前画布按原图类别执行可逆 ODE 反演（t: 0 → t_edit），再切换目标类别正向积分回来（如 猫→狗、汽车→卡车）。";
-        $("runBtn").textContent="执行可逆流编辑"; $("stepsSlider").value="6"; $("stepsVal").textContent="6"; $("cfgSlider").value="1.6"; $("cfgVal").textContent="1.60";
-        oCtx.clearRect(0,0,32,32);
-      }else{
-        $("modeHint").textContent="选好色盘颜色在画布涂画粗糙色块（例如蓝天+绿草+红车身），选好目标类别，点击「草图精修成图」。";
-        $("runBtn").textContent="草图精修成图"; $("stepsSlider").value="6"; $("stepsVal").textContent="6"; $("cfgSlider").value="1.3"; $("cfgVal").textContent="1.30"; $("strSlider").value="0.65"; $("strVal").textContent="0.65";
-        oCtx.clearRect(0,0,32,32);
-      }
-    }
+function runAction(){
+  if(!wasm) return;
+  const steps=parseInt($("stepsSlider").value,10), cfg=parseFloat($("cfgSlider").value), solver=parseInt($("solverSel").value,10), str=parseFloat($("strSlider").value), seed=getSeed();
+  const t0=performance.now(); let nfe=0;
+  if(mode==="gen"){ nfe=wasm.generate_image(curCls,steps,solver,cfg,seed); $("srcClsSel").value=String(curCls); }
+  else if(mode==="inpaint"){
+    new Float32Array(wasm.memory.buffer,wasm.get_input_rgb_ptr(),3072).set(curRgb);
+    new Float32Array(wasm.memory.buffer,wasm.get_mask_ptr(),1024).set(maskData);
+    nfe=wasm.inpaint_image(curCls,steps,cfg,seed);
+  }else if(mode==="edit"){
+    new Float32Array(wasm.memory.buffer,wasm.get_input_rgb_ptr(),3072).set(curRgb);
+    nfe=wasm.edit_invert_and_steer(parseInt($("srcClsSel").value,10),curCls,str,steps,cfg);
+    $("srcClsSel").value=String(curCls);
+  }else{
+    syncCanvasToCurRgb();
+    new Float32Array(wasm.memory.buffer,wasm.get_input_rgb_ptr(),3072).set(curRgb);
+    nfe=wasm.sketch_to_image(curCls,str,steps,cfg,seed);
+    $("srcClsSel").value=String(curCls);
+  }
+  const ms=performance.now()-t0;
+  drawWasmOutput();
+  const tel=new Float32Array(wasm.memory.buffer,wasm.get_telemetry_ptr(),16);
+  $("tMs").textContent=ms.toFixed(1)+" ms"; $("tNfe").textContent=String(nfe); $("tDrift").textContent=tel[4].toExponential(2);
+}
 
-    function redrawMaskOverlay(){
-      oCtx.clearRect(0,0,32,32);
-      const id=oCtx.createImageData(32,32);
-      for(let p=0;p<1024;p++){
-        if(maskData[p]>0.5){ id.data[p*4]=230; id.data[p*4+1]=55; id.data[p*4+2]=45; id.data[p*4+3]=135; }
-      }
-      oCtx.putImageData(id,0,0);
-    }
+function runBatch(){
+  if(!wasm) return;
+  const gal=$("gallery"); gal.innerHTML="";
+  const steps=parseInt($("stepsSlider").value,10), cfg=parseFloat($("cfgSlider").value), solver=parseInt($("solverSel").value,10), baseSeed=getSeed();
+  const t0=performance.now();
+  for(let k=0;k<8;k++){
+    const c=document.createElement("canvas"); c.width=32; c.height=32;
+    wasm.generate_image(curCls,steps,solver,cfg,(baseSeed+k*997)>>>0);
+    const rgba=new Uint8ClampedArray(wasm.memory.buffer,wasm.get_out_rgba_ptr(),4096);
+    const snapRgb=new Float32Array(new Float32Array(wasm.memory.buffer,wasm.get_out_rgb_ptr(),3072));
+    const imgData=new ImageData(new Uint8ClampedArray(rgba),32,32);
+    c.getContext("2d").putImageData(imgData,0,0);
+    c.onclick=()=>{mCtx.putImageData(imgData,0,0); curRgb.set(snapRgb); $("srcClsSel").value=String(curCls);};
+    gal.appendChild(c);
+  }
+  $("tMs").textContent=((performance.now()-t0)/8).toFixed(1)+" ms/img";
+}
 
-    function syncCanvasToCurRgb(){
-      const d=mCtx.getImageData(0,0,32,32).data;
-      for(let p=0;p<1024;p++){
-        curRgb[p]=d[p*4]/127.5-1.0;
-        curRgb[1024+p]=d[p*4+1]/127.5-1.0;
-        curRgb[2048+p]=d[p*4+2]/127.5-1.0;
-      }
-    }
+$("modeTabs").onclick=e=>{const b=e.target.closest("button"); if(b) setMode(b.dataset.mode);};
+$("runBtn").onclick=runAction; $("batchBtn").onclick=runBatch;
+$("clearMaskBtn").onclick=()=>{if(mode==="inpaint"){maskData.fill(0); redrawMaskOverlay();} else {mCtx.fillStyle="#3b82f6"; mCtx.fillRect(0,0,32,32); syncCanvasToCurRgb();}};
+$("pixelToggle").onclick=()=>{mainC.classList.toggle("pixelated");};
+$("dlBtn").onclick=()=>{const a=document.createElement("a"); a.download=`adel_hua_${CLS_EN[curCls]}.png`; a.href=mainC.toDataURL("image/png"); a.click();};
+$("uploadInput").onchange=e=>{const f=e.target.files[0]; if(!f) return; const img=new Image(); img.onload=()=>{const s=Math.min(img.width,img.height); mCtx.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,32,32); syncCanvasToCurRgb(); URL.revokeObjectURL(img.src);}; img.src=URL.createObjectURL(f);};
+$("stepsSlider").oninput=()=>{$("stepsVal").textContent=$("stepsSlider").value;};
+$("cfgSlider").oninput=()=>{$("cfgVal").textContent=Number($("cfgSlider").value).toFixed(2);};
+$("strSlider").oninput=()=>{$("strVal").textContent=Number($("strSlider").value).toFixed(2);};
+$("brushSlider").oninput=()=>{$("brushVal").textContent=$("brushSlider").value+" px";};
+$("benchBtn").onclick=()=>{
+  if(!wasm) return;
+  wasm.run_golden_test();
+  const vel=new Float32Array(wasm.memory.buffer,wasm.get_vel_ptr(),3072);
+  let diff=0; if(meta&&meta.golden_vel_first8) for(let i=0;i<8;i++) diff=Math.max(diff,Math.abs(vel[i]-meta.golden_vel_first8[i]));
+  const t0=performance.now(); for(let k=0;k<10;k++) wasm.generate_image(k,2,0,1.0,2026+k); const ms2=(performance.now()-t0)/10;
+  const t1=performance.now(); for(let k=0;k<10;k++) wasm.generate_image(k,4,0,1.0,3026+k); const ms4=(performance.now()-t1)/10;
+  const tel=new Float32Array(wasm.memory.buffer,wasm.get_telemetry_ptr(),16);
+  $("kpiSpeed").textContent=ms2.toFixed(1)+" ms";
+  $("benchOut").textContent=`golden_diff=${diff.toExponential(2)} | so4_drift=${tel[4].toExponential(2)} | 2-step=${ms2.toFixed(1)} ms | 4-step=${ms4.toFixed(1)} ms`;
+};
 
-    function drawWasmOutput(){
-      const rgba=new Uint8ClampedArray(wasm.memory.buffer,wasm.get_out_rgba_ptr(),4096);
-      mCtx.putImageData(new ImageData(new Uint8ClampedArray(rgba),32,32),0,0);
-      curRgb.set(new Float32Array(wasm.memory.buffer,wasm.get_out_rgb_ptr(),3072));
-    }
-
-    function paintAt(ev){
-      const rect=overC.getBoundingClientRect();
-      const x=Math.floor(((ev.clientX-rect.left)/rect.width)*32);
-      const y=Math.floor(((ev.clientY-rect.top)/rect.height)*32);
-      const r=parseInt($("brushSlider").value,10);
-      if(mode==="inpaint"){
-        for(let dy=-r;dy<=r;dy++) for(let dx=-r;dx<=r;dx++){
-          if(dx*dx+dy*dy<=r*r){
-            const nx=x+dx, ny=y+dy;
-            if(nx>=0&&nx<32&&ny>=0&&ny<32) maskData[ny*32+nx]=1.0;
-          }
-        }
-        redrawMaskOverlay();
-      }else if(mode==="sketch"){
-        mCtx.fillStyle=brushColor;
-        mCtx.beginPath(); mCtx.arc(x+0.5,y+0.5,r,0,Math.PI*2); mCtx.fill();
-        syncCanvasToCurRgb();
-      }
-    }
-
-    overC.addEventListener("pointerdown",e=>{if(mode!=="inpaint"&&mode!=="sketch") return; drawing=true; overC.setPointerCapture(e.pointerId); paintAt(e);});
-    overC.addEventListener("pointermove",e=>{if(drawing) paintAt(e);});
-    overC.addEventListener("pointerup",()=>{drawing=false;});
-
-    function getSeed(){ const s=parseInt($("seedInput").value,10)||0; return s>0?s:(((Date.now()^(Math.random()*0x7fffffff))>>>0)||2026); }
-
-    function runAction(){
-      if(!wasm) return;
-      const steps=parseInt($("stepsSlider").value,10);
-      const cfg=parseFloat($("cfgSlider").value);
-      const solver=parseInt($("solverSel").value,10);
-      const str=parseFloat($("strSlider").value);
-      const seed=getSeed();
-      const t0=performance.now();
-      let nfe=0;
-      if(mode==="gen"){
-        nfe=wasm.generate_image(curCls,steps,solver,cfg,seed);
-        $("srcClsSel").value=String(curCls);
-      }else if(mode==="inpaint"){
-        new Float32Array(wasm.memory.buffer,wasm.get_input_rgb_ptr(),3072).set(curRgb);
-        new Float32Array(wasm.memory.buffer,wasm.get_mask_ptr(),1024).set(maskData);
-        nfe=wasm.inpaint_image(curCls,steps,cfg,seed);
-      }else if(mode==="edit"){
-        new Float32Array(wasm.memory.buffer,wasm.get_input_rgb_ptr(),3072).set(curRgb);
-        const srcCls=parseInt($("srcClsSel").value,10);
-        nfe=wasm.edit_invert_and_steer(srcCls,curCls,str,steps,cfg);
-        $("srcClsSel").value=String(curCls);
-      }else{
-        syncCanvasToCurRgb();
-        new Float32Array(wasm.memory.buffer,wasm.get_input_rgb_ptr(),3072).set(curRgb);
-        nfe=wasm.sketch_to_image(curCls,str,steps,cfg,seed);
-        $("srcClsSel").value=String(curCls);
-      }
-      const ms=performance.now()-t0;
-      drawWasmOutput();
-      const tel=new Float32Array(wasm.memory.buffer,wasm.get_telemetry_ptr(),16);
-      $("tMs").textContent=ms.toFixed(1)+" ms";
-      $("tNfe").textContent=String(nfe);
-      $("tDrift").textContent=tel[4].toExponential(2);
-    }
-
-    function runBatch(){
-      if(!wasm) return;
-      const gal=$("gallery"); gal.innerHTML="";
-      const steps=parseInt($("stepsSlider").value,10), cfg=parseFloat($("cfgSlider").value), solver=parseInt($("solverSel").value,10);
-      const baseSeed=getSeed();
-      const t0=performance.now();
-      for(let k=0;k<8;k++){
-        const c=document.createElement("canvas"); c.width=32; c.height=32;
-        wasm.generate_image(curCls,steps,solver,cfg,(baseSeed+k*997)>>>0);
-        const rgba=new Uint8ClampedArray(wasm.memory.buffer,wasm.get_out_rgba_ptr(),4096);
-        const snapRgb=new Float32Array(new Float32Array(wasm.memory.buffer,wasm.get_out_rgb_ptr(),3072));
-        const imgData=new ImageData(new Uint8ClampedArray(rgba),32,32);
-        c.getContext("2d").putImageData(imgData,0,0);
-        c.onclick=()=>{mCtx.putImageData(imgData,0,0); curRgb.set(snapRgb); $("srcClsSel").value=String(curCls);};
-        gal.appendChild(c);
-      }
-      const ms=performance.now()-t0;
-      $("tMs").textContent=(ms/8).toFixed(1)+" ms/图";
-    }
-
-    $("modeTabs").onclick=e=>{const b=e.target.closest("button"); if(b) setMode(b.dataset.mode);};
-    $("runBtn").onclick=runAction;
-    $("batchBtn").onclick=runBatch;
-    $("clearMaskBtn").onclick=()=>{if(mode==="inpaint"){maskData.fill(0); redrawMaskOverlay();} else {mCtx.fillStyle="#87ceeb"; mCtx.fillRect(0,0,32,32); syncCanvasToCurRgb();}};
-    $("pixelToggle").onclick=()=>{mainC.classList.toggle("pixelated");};
-    $("dlBtn").onclick=()=>{const a=document.createElement("a"); a.download=`adel_hua_${CLS_EN[curCls]}.png`; a.href=mainC.toDataURL("image/png"); a.click();};
-    $("uploadInput").onchange=e=>{
-      const f=e.target.files[0]; if(!f) return;
-      const img=new Image();
-      img.onload=()=>{
-        const s=Math.min(img.width,img.height);
-        mCtx.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,32,32);
-        syncCanvasToCurRgb();
-        URL.revokeObjectURL(img.src);
-      };
-      img.src=URL.createObjectURL(f);
-    };
-    $("stepsSlider").oninput=()=>{$("stepsVal").textContent=$("stepsSlider").value;};
-    $("cfgSlider").oninput=()=>{$("cfgVal").textContent=Number($("cfgSlider").value).toFixed(2);};
-    $("strSlider").oninput=()=>{$("strVal").textContent=Number($("strSlider").value).toFixed(2);};
-    $("brushSlider").oninput=()=>{$("brushVal").textContent=$("brushSlider").value+" px";};
-    $("themeBtn").onclick=()=>{const r=document.documentElement; r.setAttribute("data-theme",r.getAttribute("data-theme")==="dark"?"light":"dark");};
-    $("langBtn").onclick=()=>{lang=lang==="zh"?"en":"zh"; $("langBtn").textContent=lang==="zh"?"EN":"中"; initControls();};
-    $("benchBtn").onclick=()=>{
-      if(!wasm) return;
-      wasm.run_golden_test();
-      const vel=new Float32Array(wasm.memory.buffer,wasm.get_vel_ptr(),3072);
-      let diff=0;
-      if(meta&&meta.golden_vel_first8) for(let i=0;i<8;i++) diff=Math.max(diff,Math.abs(vel[i]-meta.golden_vel_first8[i]));
-      const t0=performance.now();
-      for(let k=0;k<10;k++) wasm.generate_image(k,2,0,1.0,2026+k);
-      const ms2=(performance.now()-t0)/10;
-      const t1=performance.now();
-      for(let k=0;k<10;k++) wasm.generate_image(k,4,0,1.0,3026+k);
-      const ms4=(performance.now()-t1)/10;
-      const tel=new Float32Array(wasm.memory.buffer,wasm.get_telemetry_ptr(),16);
-      $("kpiSpeed").textContent=ms2.toFixed(1)+" ms";
-      $("benchOut").textContent=`Golden Diff=${diff.toExponential(2)} | SO(4) Drift=${tel[4].toExponential(2)} | 2-step: ${ms2.toFixed(1)} ms/img | 4-step: ${ms4.toFixed(1)} ms/img`;
-    };
-
-    async function boot(){
-      initControls();
-      try{
-        const [wb,mb,mjson,bjson]=await Promise.all([
-          fetch("./adel_hua.wasm").then(r=>r.arrayBuffer()),
-          fetch("./adel_hua.bin").then(r=>r.arrayBuffer()),
-          fetch("./adel_hua_meta.json").then(r=>r.json()).catch(()=>null),
-          fetch("./baselines_meta.json").then(r=>r.json()).catch(()=>null),
-        ]);
-        meta=mjson;
-        const mod=await WebAssembly.compile(wb);
-        const inst=await WebAssembly.instantiate(mod,{});
-        wasm=inst.exports;
-        const mbytes=new Uint8Array(mb);
-        new Uint8Array(wasm.memory.buffer,wasm.get_model_buf_ptr(),mbytes.length).set(mbytes);
-        if(wasm.init_model(mbytes.length)!==0) throw new Error("init_model failed");
-        $("kpiWasm").textContent=(wb.byteLength/1024).toFixed(2)+" KiB";
-        if(meta&&meta.metrics_5k){
-          $("kpiParams").textContent=meta.total_params.toLocaleString();
-          $("bAdel4").textContent=meta.metrics_5k.euler_4nfe.cFID;
-          $("bAdelAcc").textContent=meta.metrics_5k.euler_4nfe.cls_acc+"%";
-          $("bAdel8").textContent=meta.metrics_5k.euler_8nfe.cFID;
-        }
-        if(Array.isArray(bjson)){
-          const tbody=$("benchBody");
-          for(const b of bjson){
-            const tr=document.createElement("tr");
-            tr.innerHTML=`<td>${b.name} (${b.mode.toUpperCase()})</td><td class="num">${b.fp32_kib.toLocaleString()} KiB</td><td class="num">${b.params.toLocaleString()}</td><td class="num">${b.metrics_4step_cfg2.cFID}</td><td class="num">${b.metrics_4step_cfg2.cls_acc}%</td><td class="num">${b.metrics_std_cfg2.cFID}</td>`;
-            tbody.appendChild(tr);
-          }
-        }
-        const t0=performance.now(); wasm.generate_image(1,2,0,1.0,2026);
-        $("kpiSpeed").textContent=(performance.now()-t0).toFixed(1)+" ms";
-        $("statusDot").classList.add("ready"); $("statusText").textContent="READY";
-        $("runBtn").disabled=false; $("batchBtn").disabled=false; $("benchBtn").disabled=false;
-        runAction();
-        runBatch();
-      }catch(e){
-        $("statusText").textContent="ERROR";
-        $("benchOut").textContent="Load error: "+e.message;
+async function boot(){
+  initControls();
+  try{
+    const [wb,mb,mjson,bjson]=await Promise.all([
+      fetch("./adel_hua.wasm").then(r=>r.arrayBuffer()),
+      fetch("./adel_hua.bin").then(r=>r.arrayBuffer()),
+      fetch("./adel_hua_meta.json").then(r=>r.json()).catch(()=>null),
+      fetch("./baselines_meta.json").then(r=>r.json()).catch(()=>null),
+    ]);
+    meta=mjson;
+    const mod=await WebAssembly.compile(wb); const inst=await WebAssembly.instantiate(mod,{}); wasm=inst.exports;
+    const mbytes=new Uint8Array(mb); new Uint8Array(wasm.memory.buffer,wasm.get_model_buf_ptr(),mbytes.length).set(mbytes);
+    if(wasm.init_model(mbytes.length)!==0) throw new Error("init_model failed");
+    $("kpiWasm").textContent=(wb.byteLength/1024).toFixed(2)+" KiB";
+    if(Array.isArray(bjson)){
+      const tbody=$("benchBody");
+      for(const b of bjson){
+        const tr=document.createElement("tr");
+        tr.innerHTML=`<td>${b.name} (${b.mode.toUpperCase()})</td><td>${b.fp32_kib.toLocaleString()} KiB</td><td>${b.params.toLocaleString()}</td><td>${b.metrics_4step_cfg2.cFID}</td><td>${b.metrics_4step_cfg2.cls_acc}%</td><td>${b.metrics_std_cfg2.cFID}</td>`;
+        tbody.appendChild(tr);
       }
     }
-    boot();
-  </script>
+    const t0=performance.now(); wasm.generate_image(1,2,0,1.0,2026);
+    $("kpiSpeed").textContent=(performance.now()-t0).toFixed(1)+" ms";
+    $("statusText").innerHTML='<span class="ok">ready</span> · 481,780 B adh1 + 23,290 B wasm loaded locally';
+    $("runBtn").disabled=false; $("batchBtn").disabled=false; $("benchBtn").disabled=false;
+    runAction(); runBatch();
+  }catch(e){
+    $("statusText").textContent="load error: "+e.message;
+  }
+}
+boot();
+</script>
 </body>
 </html>
