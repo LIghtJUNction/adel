@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Adel — 246 KB 1.58-bit Prosody-Aware Linear-Time Chinese Poetry LM (WASM)</title>
-  <meta name="description" content="100% browser WebAssembly 1.58-bit Adel-Shi v2 classical Chinese poetry LM: 246 KB weights + 3,072 vocab + Pingshui phonology, 7.11 KB constant O(1) state, strict Ping-Ze & Pingshui rhyme." />
+  <title>Adel — 98 KB 1.58-bit Linear-Time Chinese Poetry LM (WASM)</title>
+  <meta name="description" content="100% browser WebAssembly 1.58-bit Adel-Shi Chinese classical poetry language model: 98.5 KB weights + vocab, 5.6 KB WASM, 1.17 KB constant O(1) state, zero KV-cache." />
   <style>
     :root {
       --bg: #141414;
@@ -87,31 +87,7 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
     }
 
-    .studio-grid { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.82fr); gap: 16px; align-items: start; }
-
-    .ctrl-bar {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-      margin-bottom: 10px; font-family: var(--mono); font-size: 11.5px;
-    }
-    .seg { display: inline-flex; border: 1px solid var(--border-hi); background: var(--bg-well); }
-    .seg button {
-      background: transparent; border: 0; border-right: 1px solid var(--border);
-      color: var(--fg-muted); padding: 5px 10px; font-family: var(--mono); font-size: 11.5px; cursor: pointer;
-    }
-    .seg button:last-child { border-right: 0; }
-    .seg button.active { background: #292929; color: var(--fg-strong); font-weight: 600; }
-    .seg button:hover { color: var(--fg-strong); }
-
-    select.ctrl-sel {
-      background: var(--bg-well); color: var(--fg-strong); border: 1px solid var(--border-hi);
-      padding: 5px 8px; font-family: var(--mono); font-size: 11.5px; outline: none;
-    }
-    label.chk-pill {
-      display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px;
-      background: var(--bg-well); border: 1px solid var(--border); color: var(--fg);
-      cursor: pointer; user-select: none;
-    }
-    label.chk-pill input { accent-color: #8ca88c; margin: 0; }
+    .studio-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr); gap: 16px; align-items: start; }
 
     .prompt-row { display: flex; gap: 8px; margin-bottom: 10px; }
     .prompt-input {
@@ -139,7 +115,7 @@
     button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .sliders-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
       padding: 10px 12px; background: var(--bg-well); border: 1px solid var(--border);
       font-family: var(--mono); font-size: 11px; margin-bottom: 12px;
     }
@@ -148,10 +124,10 @@
     .sl-item input[type=range] { width: 100%; accent-color: #d4d4d4; margin: 0; }
 
     .poem-box {
-      min-height: 196px; max-height: 360px; overflow-y: auto;
+      min-height: 230px; max-height: 360px; overflow-y: auto;
       background: var(--bg-well); border: 1px solid var(--border);
-      padding: 20px 24px; font-family: var(--serif); font-size: 22px;
-      line-height: 2.0; letter-spacing: 0.16em; color: var(--fg-strong);
+      padding: 20px 22px; font-family: var(--serif); font-size: 21px;
+      line-height: 1.95; letter-spacing: 0.14em; color: var(--fg-strong);
       white-space: pre-wrap; word-break: break-all;
     }
     .poem-box .p-prefix { color: var(--good); }
@@ -161,24 +137,6 @@
       vertical-align: -0.12em; margin-left: 2px; animation: blink 0.9s steps(2) infinite;
     }
     @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-
-    .audit-card {
-      border: 1px solid var(--border); border-top: 0; background: #131613;
-      padding: 10px 14px; font-family: var(--mono); font-size: 11px; color: var(--fg);
-      line-height: 1.65;
-    }
-    .audit-card .audit-head {
-      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
-      color: var(--good); font-weight: 600; margin-bottom: 4px;
-    }
-    .audit-card .audit-pz {
-      color: var(--fg-muted); letter-spacing: 0.08em; word-break: break-all;
-    }
-    .audit-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .badge {
-      padding: 2px 7px; border: 1px solid #2f422f; background: #172017;
-      color: var(--good); font-size: 10.5px;
-    }
 
     .live-bar {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -190,6 +148,7 @@
     .lb-cell .k { display: block; color: var(--fg-muted); font-size: 10px; }
     .lb-cell .v { color: var(--fg-strong); font-weight: 600; }
 
+    /* Right Telemetry Panel */
     .side-box { background: var(--bg-well); border: 1px solid var(--border); padding: 12px; margin-bottom: 12px; }
     .side-title {
       font-family: var(--mono); font-size: 10.5px; color: var(--fg-muted);
@@ -264,8 +223,8 @@
       <span data-lang="en">07 / 582 B 3d runner</span>
     </a>
     <a class="demo-tab active" href="./lm.html">
-      <span data-lang="zh">08 / 246 KB 格律诗词 LM</span>
-      <span data-lang="en">08 / 246 KB poetry lm</span>
+      <span data-lang="zh">08 / 98 KB 中文诗词 LM</span>
+      <span data-lang="en">08 / 98 KB poetry lm</span>
     </a>
     <a class="demo-tab" href="./zip.html">
       <span data-lang="zh">09 / Adel-Zip 压缩</span>
@@ -276,115 +235,80 @@
 
   <section class="intro">
     <h1>
-      <span data-lang="zh">246 KB 1.58-bit 格律感知线性时间中文古诗 LM — Adel-Shi v2 (WASM)</span>
-      <span data-lang="en">246 KB 1.58-bit Prosody-Aware Linear-Time Chinese Poetry LM — Adel-Shi v2 (WASM)</span>
+      <span data-lang="zh">98.5 KB 1.58-bit 线性时间中文古诗语言模型 — Adel-Shi (WASM)</span>
+      <span data-lang="en">98.5 KB 1.58-bit Linear-Time Chinese Classical Poetry LM — Adel-Shi (WASM)</span>
     </h1>
     <p class="subtitle">
-      <span data-lang="zh">完全运行在浏览器 WebAssembly 中的无注意力（Zero-Attention）格律诗词模型：仅 245.7 KB 1.58-bit 权重（内嵌 3,072 简体汉字词表 + 完整平水韵/平仄/中华新韵音韵表）与 15 KB 零依赖 WASM 内核，在 20,118 首严格平水韵唐诗上训练。采用 4 层 Wold 收缩 + SO(5)^28 等距反射 + 因果局部 Conv1D + 持久主题/韵部锚点，配合内建格律束搜索，实现严守平仄粘对、一韵到底、无孤平/三平/三仄尾与全诗零重字。</span>
-      <span data-lang="en">A zero-attention, pure O(L) prosody-aware Chinese classical poetry LM running 100% client-side in freestanding WebAssembly: 245.7 KB of 1.58-bit ternary weights (including 3,072 UTF-8 vocab + full Pingshui/Ping-Ze/Xinyun phonology table) + 15 KB WASM core, trained on 20,118 Pingshui-rhymed Tang poems. Powered by 4L Wold + SO(5)^28 Householder isometries + causal Conv1D + persistent theme/rhyme anchor + built-in prosody-guided beam search.</span>
+      <span data-lang="zh">完全运行在浏览器 WebAssembly 中的无注意力（Zero-Attention）语言模型：仅用 98.54 KB 三值权重（含完整 2,048 汉字 UTF-8 词表）与 5.64 KB WASM 内核，在 10,416 首全唐诗上训练。采用 Wold 收缩 + SO(5)^20 Householder 反射等距状态机，无论生成 20 字还是 10,000 字，推理状态内存永远恒定为 1.17 KB（零 KV-Cache 膨胀）。</span>
+      <span data-lang="en">A zero-attention, pure O(L) linear-time Chinese classical poetry language model running 100% client-side in freestanding WebAssembly: 98.54 KB of 1.58-bit base-3 weights (including the full 2,048-character UTF-8 vocabulary) + 5.64 KB WASM core, trained on 10,416 Tang Dynasty poems. Powered by Wold Contraction + SO(5)^20 Householder reflections with a strictly constant 1.17 KB recurrent state (zero KV-cache growth at any length).</span>
     </p>
 
     <div class="spec-strip">
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">总参数量</span><span data-lang="en">Params</span></span><span class="spec-val" id="spec-params">1,004,580</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">权重+词表+音韵</span><span data-lang="en">Weights+Phono</span></span><span class="spec-val" id="spec-weights">245.69 KB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">总参数量</span><span data-lang="en">Params</span></span><span class="spec-val" id="spec-params">390,268</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">1.58b 权重+词表</span><span data-lang="en">Weights+Vocab</span></span><span class="spec-val" id="spec-weights">98.54 KB</span></div>
       <div class="spec-cell"><span class="spec-label"><span data-lang="zh">WASM 引擎</span><span data-lang="en">WASM Core</span></span><span class="spec-val" id="spec-wasm">--</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">常数状态内存</span><span data-lang="en">O(1) State</span></span><span class="spec-val">7.11 KB</span></div>
-      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">本机流式速度</span><span data-lang="en">Browser Speed</span></span><span class="spec-val" id="spec-speed">-- tok/s</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">常数状态内存</span><span data-lang="en">O(1) State</span></span><span class="spec-val">1.17 KB</span></div>
+      <div class="spec-cell"><span class="spec-label"><span data-lang="zh">本机实时速度</span><span data-lang="en">Browser Speed</span></span><span class="spec-val" id="spec-speed">-- tok/s</span></div>
       <div class="spec-cell"><span class="spec-label"><span data-lang="zh">8x 长文本 PPL</span><span data-lang="en">8x OOD PPL</span></span><span class="spec-val" id="spec-ppl">--</span></div>
     </div>
 
     <div class="status-line">
-      <span id="engine-status">loading adel_lm.wasm &amp; adel_lm.bin (245.69 KB) ...</span>
-      <span>wasm32 freestanding &middot; 0 js imports &middot; 4L Wold + SO(5)^28 + Conv1D + 格律束搜索</span>
+      <span id="engine-status">loading adel_lm.wasm &amp; adel_lm.bin (98.54 KB) ...</span>
+      <span>wasm32 freestanding &middot; 0 js imports &middot; 3L Wold + SO(5)^20 + 1.58b Bilinear FFN</span>
     </div>
   </section>
 
   <section class="panel">
     <div class="panel-title">
-      <span><span data-lang="zh">格律唐诗实时创作（严格平仄粘对 · 平水韵一韵到底 · 全诗零重字）</span><span data-lang="en">Regulated Tang Poetry Studio (Strict Ping-Ze · Pingshui Rhyme · Zero Repetition)</span></span>
+      <span><span data-lang="zh">中文古诗实时续写（输入任意意象或起句 · 逐字流式推理）</span><span data-lang="en">Interactive Classical Poetry Generation (Type Chinese Prompt · Live Streaming)</span></span>
       <span id="gen-tag">READY</span>
     </div>
 
     <div class="studio-grid">
       <div>
-        <div class="ctrl-bar">
-          <div class="seg" id="seg-form">
-            <button type="button" class="active" data-form="0">五绝</button>
-            <button type="button" data-form="1">七绝</button>
-            <button type="button" data-form="2">五律</button>
-            <button type="button" data-form="3">七律</button>
-          </div>
-          <div class="seg" id="seg-mode">
-            <button type="button" class="active" data-mode="0"><span data-lang="zh">起句续写</span><span data-lang="en">Prompt</span></button>
-            <button type="button" data-mode="1"><span data-lang="zh">命题作诗</span><span data-lang="en">Theme</span></button>
-          </div>
-          <select class="ctrl-sel" id="sel-rhyme" title="Pingshui Rhyme">
-            <option value="-1">韵部：自动</option>
-            <option value="0">一东 (风/空/红)</option>
-            <option value="3">四支 (时/诗/知)</option>
-            <option value="6">七虞 (无/湖/孤)</option>
-            <option value="10">十一真 (春/人/新)</option>
-            <option value="11">十二文 (云/君/闻)</option>
-            <option value="12">十三元 (园/门/村)</option>
-            <option value="13">十四寒 (寒/安/残)</option>
-            <option value="14">十五删 (山/间/还)</option>
-            <option value="15">一先 (天/年/烟)</option>
-            <option value="21">七阳 (光/香/乡)</option>
-            <option value="22">八庚 (明/清/情)</option>
-            <option value="25">十一尤 (秋/愁/舟)</option>
-          </select>
-          <label class="chk-pill"><input type="checkbox" id="chk-dual" checked /><span><span data-lang="zh">兼合中华新韵</span><span data-lang="en">Dual Rhyme</span></span></label>
-        </div>
-
         <div class="prompt-row">
-          <input class="prompt-input" id="prompt-in" type="text" value="春风" maxlength="24" placeholder="输入起句（如：春风、年初、床前明月光）或切换命题作诗输入主题（如：春日送别）" />
+          <input class="prompt-input" id="prompt-in" type="text" value="春风" maxlength="40" placeholder="输入中文起句，如：春风、明月、床前明月光，" />
         </div>
 
         <div class="chips" id="preset-chips">
-          <button class="chip" type="button" data-m="0" data-f="0" data-p="春风">春风 (五绝)</button>
-          <button class="chip" type="button" data-m="0" data-f="0" data-p="年初">年初 (五绝)</button>
-          <button class="chip" type="button" data-m="0" data-f="1" data-p="明月">明月 (七绝)</button>
-          <button class="chip" type="button" data-m="0" data-f="2" data-p="青山">青山 (五律)</button>
-          <button class="chip" type="button" data-m="0" data-f="0" data-p="床前明月光，">床前明月光，</button>
-          <button class="chip" type="button" data-m="0" data-f="1" data-p="青山隐隐水迢迢，">青山隐隐水迢迢，</button>
-          <button class="chip" type="button" data-m="1" data-f="0" data-p="春日送别">命题·春日送别</button>
-          <button class="chip" type="button" data-m="1" data-f="1" data-p="秋夜思乡">命题·秋夜思乡</button>
+          <button class="chip" type="button" data-p="春风">春风</button>
+          <button class="chip" type="button" data-p="明月">明月</button>
+          <button class="chip" type="button" data-p="青山">青山</button>
+          <button class="chip" type="button" data-p="孤舟">孤舟</button>
+          <button class="chip" type="button" data-p="秋风">秋风</button>
+          <button class="chip" type="button" data-p="长河">长河</button>
+          <button class="chip" type="button" data-p="床前明月光，">床前明月光，</button>
+          <button class="chip" type="button" data-p="青山隐隐水迢迢，">青山隐隐水迢迢，</button>
         </div>
 
         <div class="btn-row">
-          <button class="btn primary" id="btn-gen" type="button"><span data-lang="zh">精雕格律诗 (束搜索)</span><span data-lang="en">Compose Regulated Poem</span></button>
-          <button class="btn" id="btn-long" type="button"><span data-lang="zh">长卷连写 (256 字 O(1))</span><span data-lang="en">Long Stream (256 chars)</span></button>
+          <button class="btn primary" id="btn-gen" type="button"><span data-lang="zh">生成一首诗</span><span data-lang="en">Generate Poem</span></button>
+          <button class="btn" id="btn-long" type="button"><span data-lang="zh">长卷连写 (256 字)</span><span data-lang="en">Long Stream (256 chars)</span></button>
           <button class="btn warn" id="btn-stop" type="button" disabled><span data-lang="zh">停止</span><span data-lang="en">Stop</span></button>
           <button class="btn" id="btn-clear" type="button"><span data-lang="zh">清空</span><span data-lang="en">Clear</span></button>
         </div>
 
         <div class="sliders-grid">
           <div class="sl-item">
-            <label><span><span data-lang="zh">诗意随机度 (Temp)</span><span data-lang="en">Temperature</span></span><span id="val-temp">0.65</span></label>
-            <input type="range" id="sl-temp" min="0.20" max="1.20" step="0.05" value="0.65" />
+            <label><span>Temperature</span><span id="val-temp">0.65</span></label>
+            <input type="range" id="sl-temp" min="0.20" max="1.25" step="0.05" value="0.65" />
           </div>
           <div class="sl-item">
-            <label><span>Top-K (<span data-lang="zh">长卷流式</span><span data-lang="en">Long Stream</span>)</span><span id="val-topk">8</span></label>
+            <label><span>Top-K</span><span id="val-topk">8</span></label>
             <input type="range" id="sl-topk" min="1" max="24" step="1" value="8" />
           </div>
-        </div>
-
-        <div class="poem-box" id="poem-out"><span class="p-prefix">春风</span><span class="p-gen">（正在加载 246 KB Adel-Shi v2 格律引擎...）</span></div>
-
-        <div class="audit-card" id="audit-card" style="display:none;">
-          <div class="audit-head">
-            <span id="audit-title">--</span>
-            <span id="audit-rhyme">--</span>
+          <div class="sl-item">
+            <label><span><span data-lang="zh">重复惩罚</span><span data-lang="en">Rep Penalty</span></span><span id="val-rep">1.15</span></label>
+            <input type="range" id="sl-rep" min="1.00" max="1.40" step="0.05" value="1.15" />
           </div>
-          <div class="audit-pz" id="audit-pz">--</div>
-          <div class="audit-badges" id="audit-badges"></div>
         </div>
 
+        <div class="poem-box" id="poem-out"><span class="p-prefix">春风</span><span class="p-gen">（点击「生成一首诗」开始实时推理）</span></div>
         <div class="live-bar">
-          <div class="lb-cell"><span class="k"><span data-lang="zh">成诗耗时</span><span data-lang="en">Compose</span></span><span class="v" id="m-ms">-- ms</span></div>
           <div class="lb-cell"><span class="k"><span data-lang="zh">已生成字数</span><span data-lang="en">Tokens</span></span><span class="v" id="m-toks">0</span></div>
-          <div class="lb-cell"><span class="k"><span data-lang="zh">常数状态 RAM</span><span data-lang="en">O(1) State</span></span><span class="v" id="m-ram">7,280 B</span></div>
-          <div class="lb-cell"><span class="k">SO(5)^28 Drift</span><span class="v" id="m-iso">--</span></div>
+          <div class="lb-cell"><span class="k"><span data-lang="zh">单字耗时</span><span data-lang="en">Latency</span></span><span class="v" id="m-ms">-- ms</span></div>
+          <div class="lb-cell"><span class="k"><span data-lang="zh">状态内存</span><span data-lang="en">State RAM</span></span><span class="v" id="m-ram">1,200 B</span></div>
+          <div class="lb-cell"><span class="k">SO(5)^20 Drift</span><span class="v" id="m-iso">--</span></div>
         </div>
       </div>
 
@@ -406,7 +330,7 @@
         <div class="side-box">
           <div class="side-title">
             <span><span data-lang="zh">常数内存 O(1) vs Transformer KV-Cache</span><span data-lang="en">O(1) State vs Transformer KV-Cache</span></span>
-            <span id="kv-ratio">7.11 KB flat</span>
+            <span id="kv-ratio">1.17 KB flat</span>
           </div>
           <canvas class="scope" id="mem-scope"></canvas>
         </div>
@@ -417,8 +341,8 @@
             <button class="btn" id="btn-bench" type="button" style="padding:3px 8px;font-size:10.5px;">Run 512 tok</button>
           </div>
           <div class="bench-out" id="bench-out">
-            <span data-lang="zh">点击 Run 512 tok，在浏览器 WASM 中连续推进 512 步，实测 O(L) 恒定速度与 SO(5)^28 反射等距零漂移。</span>
-            <span data-lang="en">Run 512 continuous steps inside browser WASM to verify O(1) memory, constant speed, and SO(5)^28 isometric precision.</span>
+            <span data-lang="zh">点击 Run 512 tok，在你的浏览器 WASM 中直接连续推进 512 步，检验 O(L) 恒定速度与 SO(5)^20 等距零漂移。</span>
+            <span data-lang="en">Run 512 continuous steps directly inside your browser WASM to verify O(1) memory, constant tok/s, and SO(5)^20 isometric precision.</span>
           </div>
         </div>
       </div>
@@ -427,7 +351,7 @@
 
   <section class="panel">
     <div class="panel-title">
-      <span><span data-lang="zh">同数据集公平对比：Adel-Shi v2 1.58-bit vs 同规模 FP32 RoPE Transformer（1,514 首留出全唐诗验证集）</span><span data-lang="en">Same-Split Benchmark: Adel-Shi v2 1.58-bit vs Matched FP32 RoPE Transformer (1,514 Held-Out Tang Poems)</span></span>
+      <span><span data-lang="zh">同数据集公平对比：Adel-Shi 1.58-bit vs 同规模 FP32 RoPE Transformer（全唐诗 905 首留出验证集）</span><span data-lang="en">Same-Split Benchmark: Adel-Shi 1.58-bit vs Matched FP32 RoPE Transformer (905 Held-Out Tang Poems)</span></span>
       <span>L_train = 64</span>
     </div>
     <table class="cmp">
@@ -443,17 +367,17 @@
       </thead>
       <tbody>
         <tr>
-          <td class="hi">Adel-Shi v2 1.58-bit (WASM)</td>
-          <td class="good" id="cmp-adel-sz">1.00M / 245.69 KB</td>
-          <td class="good">7.11 KB (constant)</td>
+          <td class="hi">Adel-Shi 1.58-bit (WASM)</td>
+          <td class="good" id="cmp-adel-sz">390K / 98.54 KB</td>
+          <td class="good">1.17 KB (constant)</td>
           <td class="hi" id="cmp-adel-64">--</td>
           <td class="good" id="cmp-adel-256">--</td>
           <td class="good" id="cmp-adel-512">--</td>
         </tr>
         <tr>
           <td>Matched RoPE-GPT (FP32)</td>
-          <td id="cmp-rope-sz">1.07M / 4,187 KB</td>
-          <td class="warn" id="cmp-rope-kv">2,304 KB (grows O(L))</td>
+          <td id="cmp-rope-sz">~380K / 1.52 MB</td>
+          <td class="warn" id="cmp-rope-kv">1.13 MB (grows O(L))</td>
           <td id="cmp-rope-64">--</td>
           <td class="warn" id="cmp-rope-256">--</td>
           <td class="warn" id="cmp-rope-512">--</td>
@@ -463,16 +387,16 @@
   </section>
 
   <section class="panel">
-    <div class="panel-title"><span><span data-lang="zh">v2 核心升级（根据真实读者评审迭代）</span><span data-lang="en">v2 Architecture &amp; Prosody Upgrades</span></span></div>
+    <div class="panel-title"><span><span data-lang="zh">架构说明（算术张量几何如何压缩语言模型到 98 KB）</span><span data-lang="en">Architecture Notes (How Arithmetic Tensor Geometry Fits an LM into 98 KB)</span></span></div>
     <div class="explain" data-lang="zh">
-      <strong>1. 2x 严格格律全唐诗训练 + 显式诗体/格律/平水韵条件</strong>：扩充词表至 <code>V=3,072</code>（含 45 个诗体、格律起式与 30 平水韵控制符 + 3,027 简体高频字），在 <strong>20,118 首</strong> 100% 覆盖的严格平水韵唐诗（其中 11,010 首通过完整近体诗平仄检验）上训练，并对严格格律诗与《唐诗三百首》/盛唐名家诗加权，模型从第 0 个字就知道目标韵部与格律结构。<br />
-      <strong>2. 4 层 Wold + SO(5)^28 等距反射 + 因果局部 Conv1D + 持久主题/韵部锚点（W_top）</strong>：局部 <code>K=3</code> 深度因果卷积捕捉二三字古典词组流畅度，<code>W_top</code> 将诗体、韵部、题目与开篇意象永久注入全部 4 层，根治写到后半首“年初变秋风”的意象漂移；全模型 978,880 个三值权重压缩进 <strong>245.69 KB</strong>，推理状态严格恒定 <strong>7.11 KB</strong>。<br />
-      <strong>3. 内嵌音韵表 + 浏览器端格律束搜索（Beam Search）</strong>：在 15 KB 零依赖 WASM 中内建平水韵 30 韵部 + 实证校准平仄表 + 中华新韵 14 韵部，束搜索实时保证<strong>二四六分明、严格粘对、避孤平、避三平调与三仄尾、一韵到底（兼顾现代新韵听感）与全诗零重字</strong>。
+      <strong>1. 1.58-bit 低 Weil 高度（H=1）三值权重 + 共享词表嵌入</strong>：全模型 384,800 个线性与嵌入权重严格约束在 {-1, 0, +1}，按三进制每 5 个权重压缩进 1 字节（75.16 KB），其中约 32% 为严格零值；连同全部 2,048 个简体汉字 UTF-8 词表（6.00 KB）与辅助参数，整个 <code>adel_lm.bin</code> 仅 98.54 KB。<br />
+      <strong>2. Wold 收缩 + SO(5)^20 Householder 反射等距状态机（Law 5 / 6 / 17）</strong>：每层隐状态 <code>h_t = alpha * R_SO5(h_{t-1}) + sigmoid(W_g x_t) * (W_in x_t)</code>。其中 <code>R_SO5</code> 由 20 组 5 维双 Householder 反射构成（严格 det=+1、严格保范 <code>||R z|| == ||z||</code>），配合多尺度 Wold 衰减谱 <code>alpha</code>，同时维持长程韵脚/体裁记忆与局部五言/七言节拍计数；训练时仅见过 <code>L=64</code>，外推到 <code>L=256 / 512</code> 乃至无限长卷时零退化、零 KV-Cache。<br />
+      <strong>3. 双线性张量 FFN（Law 1 / 13）</strong>：采用乘性门控 <code>silu(W_u x) * tanh(W_v x)</code>，在严格 1.58-bit 三值量化下保留比纯加法 MLP 更强的特征组合能力。
     </div>
     <div class="explain" data-lang="en">
-      <strong>1. 2x Curated Tang Corpus + Explicit Prosodic Conditioning</strong>: Expanded to <code>V=3,072</code> (45 form/meter/Pingshui-rhyme control tokens + 3,027 Simplified CJK chars, 0 <code>&lt;UNK&gt;</code>) trained on <strong>20,118</strong> strictly Pingshui-rhymed Tang poems (11,010 strictly verified regulated poems), so the neural LM natively plans syntax and imagery toward the target meter and rhyme.<br />
-      <strong>2. 4L Wold + SO(5)^28 + Causal Conv1D + Persistent Theme/Rhyme Anchor</strong>: A <code>K=3</code> depthwise causal conv sharpens 2-3 char poetic idioms, while <code>W_top</code> anchors every layer to the poem's opening theme, season, form, and rhyme across arbitrary length in strictly constant <strong>7.11 KB</strong> state.<br />
-      <strong>3. Embedded Phonology + Client-Side Prosody-Guided Beam Search</strong>: All 30 Pingshui Ping rhyme groups, empirically calibrated Tang Ping-Ze tones, and 14 modern Zhonghua Xinyun groups fit in 6 KB inside <code>adel_lm.bin</code>, guaranteeing textbook tonal meter, zero metrical taboos, crisp dual-ear rhyming, and zero repeated characters inside 15 KB freestanding WASM.
+      <strong>1. 1.58-bit Weil-Height H=1 Ternary Weights + Tied Vocabulary</strong>: All 384,800 linear and tied embedding weights live strictly in {-1, 0, +1}, base-3 packed at 5 trits/byte (75.16 KB, ~32% exact zeros). Together with all 2,048 Simplified Chinese UTF-8 characters (6.00 KB) and auxiliary scales, the entire <code>adel_lm.bin</code> is 98.54 KB.<br />
+      <strong>2. Wold Contraction + SO(5)^20 Householder Isometry (Laws 5, 6, 17)</strong>: Each recurrent layer updates <code>h_t = alpha * R_SO5(h_{t-1}) + sigmoid(W_g x_t) * (W_in x_t)</code> using 20 exact 5D double-Householder reflections (strict det=+1, machine-precision norm preservation). Trained only at <code>L=64</code>, it extrapolates cleanly to <code>L=256 / 512</code> and beyond with strictly constant 1.17 KB RAM.<br />
+      <strong>3. Multiplicative Bilinear FFN (Laws 1, 13)</strong>: Uses <code>silu(W_u x) * tanh(W_v x)</code> to preserve expressive feature interaction under 1.58-bit ternary quantization.
     </div>
   </section>
 
@@ -480,15 +404,6 @@
 
 <script>
 (function () {
-  var PING_NAMES = [
-    "一东","二冬","三江","四支","五微","六鱼","七虞","八齐","九佳","十灰",
-    "十一真","十二文","十三元","十四寒","十五删","一先","二萧","三肴","四豪","五歌",
-    "六麻","七阳","八庚","九青","十蒸","十一尤","十二侵","十三覃","十四盐","十五咸"
-  ];
-  var FORM_NAMES = ["五言绝句", "七言绝句", "五言律诗", "七言律诗"];
-  var PAT_NAMES_5 = ["仄起首句不入韵", "仄起首句入韵", "平起首句不入韵", "平起首句入韵"];
-  var PAT_NAMES_7 = ["平起首句不入韵", "平起首句入韵", "仄起首句不入韵", "仄起首句入韵"];
-
   var langBtn = document.getElementById("lang-toggle");
   function setLang(en) {
     document.body.classList.toggle("en", en);
@@ -498,82 +413,48 @@
 
   var wasm = null;
   var vocab = [];
-  var phonoArr = null;
   var char2id = new Map();
-  var genSession = 0;
+  var running = false;
   var stopFlag = false;
-  var curForm = 0; // 0=五绝, 1=七绝, 2=五律, 3=七律
-  var curMode = 0; // 0=起句续写, 1=命题作诗
+  var kvHistory = []; // track step count for memory plot
 
-  var promptIn  = document.getElementById("prompt-in");
-  var poemOut   = document.getElementById("poem-out");
-  var auditCard = document.getElementById("audit-card");
-  var btnGen    = document.getElementById("btn-gen");
-  var btnLong   = document.getElementById("btn-long");
-  var btnStop   = document.getElementById("btn-stop");
-  var btnClear  = document.getElementById("btn-clear");
-  var btnBench  = document.getElementById("btn-bench");
-  var slTemp    = document.getElementById("sl-temp");
-  var slTopK    = document.getElementById("sl-topk");
-  var selRhyme  = document.getElementById("sel-rhyme");
-  var chkDual   = document.getElementById("chk-dual");
+  var promptIn = document.getElementById("prompt-in");
+  var poemOut  = document.getElementById("poem-out");
+  var btnGen   = document.getElementById("btn-gen");
+  var btnLong  = document.getElementById("btn-long");
+  var btnStop  = document.getElementById("btn-stop");
+  var btnClear = document.getElementById("btn-clear");
+  var btnBench = document.getElementById("btn-bench");
+  var slTemp   = document.getElementById("sl-temp");
+  var slTopK   = document.getElementById("sl-topk");
+  var slRep    = document.getElementById("sl-rep");
 
   slTemp.addEventListener("input", function () { document.getElementById("val-temp").textContent = parseFloat(slTemp.value).toFixed(2); });
   slTopK.addEventListener("input", function () { document.getElementById("val-topk").textContent = slTopK.value; });
+  slRep.addEventListener("input",  function () { document.getElementById("val-rep").textContent  = parseFloat(slRep.value).toFixed(2); });
 
-  function setForm(f) {
-    curForm = f;
-    Array.from(document.getElementById("seg-form").children).forEach(function (b) {
-      b.classList.toggle("active", parseInt(b.getAttribute("data-form"), 10) === f);
-    });
-  }
-  function setMode(m) {
-    curMode = m;
-    Array.from(document.getElementById("seg-mode").children).forEach(function (b) {
-      b.classList.toggle("active", parseInt(b.getAttribute("data-mode"), 10) === m);
-    });
-  }
+  var genSession = 0;
 
-  document.getElementById("seg-form").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    setForm(parseInt(b.getAttribute("data-form"), 10));
-    if (wasm) startComposeRegulated();
-  });
-  document.getElementById("seg-mode").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    setMode(parseInt(b.getAttribute("data-mode"), 10));
-  });
   document.getElementById("preset-chips").addEventListener("click", function (e) {
-    var btn = e.target.closest(".chip"); if (!btn) return;
-    setMode(parseInt(btn.getAttribute("data-m"), 10));
-    setForm(parseInt(btn.getAttribute("data-f"), 10));
+    var btn = e.target.closest(".chip");
+    if (!btn) return;
     promptIn.value = btn.getAttribute("data-p");
-    if (wasm) startComposeRegulated();
+    if (wasm) startGenerate(false);
   });
 
   function decodeVocabFromWasm(w) {
     var ptr = w.get_vocab_ptr();
-    var raw = new Uint8Array(w.memory.buffer, ptr, 3072 * 3);
-    phonoArr = new Uint8Array(w.memory.buffer, w.get_phono_ptr(), 3072 * 2);
+    var raw = new Uint8Array(w.memory.buffer, ptr, 2048 * 3);
     var td = new TextDecoder("utf-8");
     vocab = [];
     char2id.clear();
-    for (var i = 0; i < 3072; i++) {
+    for (var i = 0; i < 2048; i++) {
       var end = 3;
       while (end > 0 && raw[i * 3 + end - 1] === 0) end--;
-      var s = (i === 0) ? "<BOS>" : ((i === 1) ? "<EOS>" : ((i >= 5 && i <= 44) ? "" : td.decode(raw.subarray(i * 3, i * 3 + end))));
+      var s = (i === 0) ? "<BOS>" : ((i === 1) ? "<EOS>" : td.decode(raw.subarray(i * 3, i * 3 + end)));
       vocab.push(s);
-      if (i >= 45 || i === 2 || i === 3 || i === 4) char2id.set(s, i);
+      if (i >= 2) char2id.set(s, i);
     }
-  }
-
-  function toneChar(tid) {
-    if (!phonoArr || tid < 45) return vocab[tid] || "";
-    var f = phonoArr[tid * 2];
-    var p = (f & 1) !== 0, z = (f & 2) !== 0;
-    if (p && !z) return "平";
-    if (!p && z) return "仄";
-    return "中";
   }
 
   function updateTop5HUD(stepIdx) {
@@ -605,39 +486,43 @@
     ctx.fillStyle = "#0b0b0b"; ctx.fillRect(0, 0, w, h);
 
     var maxT = Math.max(64, curSteps, 256);
-    // Matched 4L D=144 FP32 RoPE-GPT KV-cache: 4 * 2 * 144 * 4 = 4,608 B / token
-    var maxKV_KB = (maxT * 4608) / 1024;
-    var adel_KB = 7280 / 1024;
+    // Transformer KV cache for matched 3L D=96 FP32: 3 * 2 * 96 * 4 = 2,304 B / token
+    var maxKV_KB = (maxT * 2304) / 1024;
+    var adel_KB = 1.171875;
 
     ctx.strokeStyle = "#1c1c1c"; ctx.lineWidth = 1;
     for (var g = 1; g <= 3; g++) {
       var gy = h - (g / 4) * (h - 24) - 10;
       ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
     }
+
     function px(t) { return 8 + (t / maxT) * (w - 16); }
     function py(kb) { return (h - 14) - (kb / (maxKV_KB * 1.12)) * (h - 26); }
 
+    // Transformer growing KV-cache ramp
     ctx.strokeStyle = "#c26d5a"; ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(px(0), py(0));
-    ctx.lineTo(px(curSteps), py((curSteps * 4608) / 1024));
+    ctx.lineTo(px(curSteps), py((curSteps * 2304) / 1024));
     ctx.stroke();
 
+    // Dashed projection to maxT
     ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(194,109,90,0.35)";
-    ctx.beginPath(); ctx.moveTo(px(curSteps), py((curSteps * 4608) / 1024)); ctx.lineTo(px(maxT), py(maxKV_KB)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(curSteps), py((curSteps * 2304) / 1024)); ctx.lineTo(px(maxT), py(maxKV_KB)); ctx.stroke();
     ctx.setLineDash([]);
 
+    // Adel constant 1.17 KB line
     ctx.strokeStyle = "#8ca88c"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(px(0), py(adel_KB)); ctx.lineTo(px(Math.max(1, curSteps)), py(adel_KB)); ctx.stroke();
 
     ctx.font = "10px ui-monospace, monospace";
     ctx.fillStyle = "#c26d5a";
-    ctx.fillText("RoPE KV-Cache @ L=" + curSteps + ": " + ((curSteps * 4608) / 1024).toFixed(1) + " KB", 10, 14);
+    ctx.fillText("RoPE KV-Cache @ L=" + curSteps + ": " + ((curSteps * 2304) / 1024).toFixed(1) + " KB", 10, 14);
     ctx.fillStyle = "#8ca88c";
-    ctx.fillText("Adel v2 O(1) State: 7.11 KB (flat)", 10, h - 18);
-    document.getElementById("kv-ratio").textContent = curSteps > 1
-      ? ((curSteps * 4608 / 7280).toFixed(0) + "x smaller")
-      : "7.11 KB flat";
+    ctx.fillText("Adel O(1) State: 1.17 KB (flat)", 10, h - 18);
+    document.getElementById("kv-ratio").textContent = curSteps > 0
+      ? ((curSteps * 2304 / 1200).toFixed(0) + "x smaller")
+      : "1.17 KB flat";
   }
 
   function renderPoem(prefix, generated, showCursor) {
@@ -653,209 +538,115 @@
     poemOut.scrollTop = poemOut.scrollHeight;
   }
 
-  function startComposeRegulated() {
+  function startGenerate(longMode) {
     if (!wasm) return;
     var mySession = ++genSession;
-    stopFlag = false;
-    btnStop.disabled = false;
-    document.getElementById("gen-tag").textContent = "BEAM COMPOSING...";
+    running = true; stopFlag = false;
+    btnGen.disabled = false; btnLong.disabled = false; btnStop.disabled = false;
+    document.getElementById("gen-tag").textContent = longMode ? "STREAMING 256 CHARS..." : "COMPOSING...";
 
-    var rawPrompt = (promptIn.value || "").trim().replace(/,/g, "，").replace(/\./g, "。");
-    var pbuf = new Uint16Array(wasm.memory.buffer, wasm.get_prompt_buf_ptr(), 32);
-    var plen = 0;
-    var promptCjkStr = "";
-    for (var i = 0; i < rawPrompt.length; i++) {
-      var tid = char2id.get(rawPrompt[i]);
-      if (tid >= 45 && plen < 32) {
-        pbuf[plen++] = tid;
-        promptCjkStr += rawPrompt[i];
-      }
-    }
+    var rawPrompt = (promptIn.value || "").trim();
+    // Normalize common ASCII punctuation to Chinese poetry punctuation
+    rawPrompt = rawPrompt.replace(/,/g, "，").replace(/\./g, "。");
 
-    var rhymePref = parseInt(selRhyme.value, 10);
-    var dualRhyme = chkDual.checked ? 1 : 0;
-    var temp = parseFloat(slTemp.value);
-    var seed = ((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0) || 2026;
-
-    var t0 = performance.now();
-    var outLen = wasm.compose_regulated_poem(curForm, rhymePref, curMode, plen, dualRhyme, temp, seed);
-    var composeMs = performance.now() - t0;
-
-    if (outLen <= 0) {
-      document.getElementById("gen-tag").textContent = "ERR (" + outLen + ")";
-      btnStop.disabled = true;
-      return;
-    }
-
-    var composed = Array.from(new Uint16Array(wasm.memory.buffer, wasm.get_composed_ptr(), outLen));
-    var audit = Array.from(new Int32Array(wasm.memory.buffer, wasm.get_audit_ptr(), 16));
-    var patId = audit[2], rhymeId = audit[3], dualOk = audit[5], zeroRep = audit[6];
-    var rToks = [audit[9], audit[10], audit[13], audit[14], audit[15]].slice(0, audit[11]);
-    var rChars = rToks.map(function (t) { return vocab[t] || ""; }).join(" / ");
-    var patName = (curForm === 0 || curForm === 2) ? PAT_NAMES_5[patId] : PAT_NAMES_7[patId];
-
-    // Show live prosody audit card
-    auditCard.style.display = "block";
-    document.getElementById("audit-title").textContent = FORM_NAMES[curForm] + " · " + patName;
-    document.getElementById("audit-rhyme").textContent =
-      "平水韵·" + PING_NAMES[rhymeId] + "（" + rChars + "）" + (dualOk ? " · 兼合中华新韵" : "");
-    var pzStr = composed.map(function (t) { return (t === 2) ? " / " : toneChar(t); }).join("");
-    document.getElementById("audit-pz").textContent = "平仄：" + pzStr;
-    document.getElementById("audit-badges").innerHTML =
-      '<span class="badge">✓ 严守平仄粘对</span>' +
-      '<span class="badge">✓ 无孤平/三平/三仄尾</span>' +
-      '<span class="badge">✓ 一韵到底 (' + PING_NAMES[rhymeId] + ')</span>' +
-      (dualOk ? '<span class="badge">✓ 现代新韵双押</span>' : '') +
-      (zeroRep ? '<span class="badge">✓ 全诗零重字</span>' : '');
-
-    document.getElementById("m-ms").textContent = composeMs.toFixed(0) + " ms";
-
-    // Replay winning poem char-by-char through main_st for live ink animation & live Top-5 HUD!
     wasm.reset_state();
-    wasm.step_token(0);
-    wasm.step_token(5 + curForm);
-    wasm.step_token(9 + patId);
-    wasm.step_token(14 + rhymeId);
-    var stepIdx = 4;
-    if (curMode === 1 && plen > 0) {
-      for (var j = 0; j < Math.min(6, plen); j++) { wasm.step_token(pbuf[j]); stepIdx++; }
-    }
-    wasm.step_token(44); stepIdx++;
-
-    var prefLen = (curMode === 0) ? Math.min(plen, outLen) : 0;
-    var shownPref = "", shownGen = "", idx = 0;
-    // Fast-forward prompt prefix highlight if mode==0
-    var cjkSeen = 0;
-    while (idx < outLen && cjkSeen < prefLen) {
-      var tk = composed[idx++];
-      shownPref += vocab[tk];
-      if (tk >= 45) cjkSeen++;
-      wasm.step_token(tk);
-      stepIdx++;
-    }
-    renderPoem(shownPref, shownGen, true);
-
-    function tick() {
-      if (mySession !== genSession) return;
-      if (stopFlag || idx >= outLen) {
-        btnStop.disabled = true;
-        document.getElementById("gen-tag").textContent = "VERIFIED (" + composeMs.toFixed(0) + " ms)";
-        renderPoem(shownPref, shownGen, false);
-        return;
-      }
-      wasm.compute_top5_hud(temp);
-      updateTop5HUD(stepIdx);
-      var tk = composed[idx++];
-      shownGen += vocab[tk];
-      wasm.step_token(tk);
-      stepIdx++;
-      var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 16);
-      renderPoem(shownPref, shownGen, true);
-      drawMemScope(stepIdx);
-      document.getElementById("m-toks").textContent = String(idx);
-      document.getElementById("m-ram").textContent = tel[5].toFixed(0) + " B";
-      document.getElementById("m-iso").textContent = tel[4].toExponential(1);
-      setTimeout(tick, 32);
-    }
-    tick();
-  }
-
-  function startLongStream() {
-    if (!wasm) return;
-    var mySession = ++genSession;
-    stopFlag = false;
-    btnStop.disabled = false;
-    auditCard.style.display = "none";
-    document.getElementById("gen-tag").textContent = "O(1) LONG STREAM (256)...";
-
-    var rawPrompt = (promptIn.value || "").trim().replace(/,/g, "，").replace(/\./g, "。");
-    var rhymePref = parseInt(selRhyme.value, 10);
-    var rId = (rhymePref >= 0) ? rhymePref : (Math.floor(Math.random() * 16));
-    wasm.reset_state();
-    wasm.step_token(0);
-    wasm.step_token(5 + curForm);
-    wasm.step_token(9 + 0);
-    wasm.step_token(14 + rId);
-    wasm.step_token(44);
+    wasm.step_token(0); // <BOS>
 
     var matchedPrefix = "";
-    var stepIdx = 5;
+    var stepCount = 1;
     for (var i = 0; i < rawPrompt.length; i++) {
-      var tid = char2id.get(rawPrompt[i]);
-      if (tid >= 45 || tid === 3 || tid === 4) {
-        wasm.step_token(tid);
-        matchedPrefix += rawPrompt[i];
-        stepIdx++;
+      var ch = rawPrompt[i];
+      if (char2id.has(ch)) {
+        wasm.step_token(char2id.get(ch));
+        matchedPrefix += ch;
+        stepCount++;
       }
     }
-    var generated = "", genCount = 0, maxNew = 256, totalMs = 0;
+    var generated = "";
+    var maxNew = longMode ? 256 : 56;
+    var genCount = 0;
+    var totalInferMs = 0;
     var seed = ((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0) || 2026;
     renderPoem(matchedPrefix, generated, true);
 
     function tick() {
       if (mySession !== genSession) return;
       if (stopFlag || genCount >= maxNew) {
-        btnStop.disabled = true;
-        document.getElementById("gen-tag").textContent = "DONE (" + genCount + " tok)";
-        renderPoem(matchedPrefix, generated, false);
+        finish();
         return;
       }
       var temp = parseFloat(slTemp.value);
       var topK = parseInt(slTopK.value, 10);
+      var rep  = parseFloat(slRep.value);
+
       var t0 = performance.now();
-      var nxt = wasm.sample_next(temp, topK, 1.35, genCount === 0 ? seed : 0);
+      var nxt = wasm.sample_next(temp, topK, rep, genCount === 0 ? seed : 0);
       if (nxt === 1) {
-        if (genCount < maxNew - 20) {
+        if (longMode && genCount < maxNew - 20) {
+          // Seamless next poem in long anthology stream (KEEPING the same O(1) recurrent state!)
           generated += "\n\n";
           wasm.step_token(0);
-          wasm.step_token(5 + curForm);
-          wasm.step_token(9 + (genCount & 3));
-          wasm.step_token(14 + ((rId + genCount) % 26));
-          wasm.step_token(44);
-          stepIdx += 5; genCount++;
+          stepCount++;
+          genCount++;
           renderPoem(matchedPrefix, generated, true);
-          setTimeout(tick, 14);
+          setTimeout(tick, 18);
           return;
         } else {
-          btnStop.disabled = true;
-          document.getElementById("gen-tag").textContent = "DONE (" + genCount + " tok)";
-          renderPoem(matchedPrefix, generated, false);
+          finish();
           return;
         }
       }
+      var ch = vocab[nxt] || "";
       wasm.step_token(nxt);
-      totalMs += (performance.now() - t0);
-      genCount++; stepIdx++;
-      generated += vocab[nxt] || "";
+      var dt = performance.now() - t0;
+      totalInferMs += dt;
+      genCount++;
+      stepCount++;
+      generated += ch;
+
       var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 16);
       renderPoem(matchedPrefix, generated, true);
-      updateTop5HUD(stepIdx);
-      drawMemScope(stepIdx);
-      var avgMs = totalMs / genCount;
+      updateTop5HUD(stepCount);
+      drawMemScope(stepCount);
+
+      var avgMs = totalInferMs / genCount;
       document.getElementById("m-toks").textContent = String(genCount);
-      document.getElementById("m-ms").textContent = avgMs.toFixed(2) + " ms/tok";
+      document.getElementById("m-ms").textContent = avgMs.toFixed(2) + " ms";
       document.getElementById("m-ram").textContent = tel[5].toFixed(0) + " B";
       document.getElementById("m-iso").textContent = tel[4].toExponential(1);
       document.getElementById("spec-speed").textContent = Math.round(1000 / Math.max(0.05, avgMs)) + " tok/s";
-      setTimeout(tick, 12);
+
+      setTimeout(tick, longMode ? 12 : 34);
     }
+
+    function finish() {
+      running = false; stopFlag = false;
+      btnGen.disabled = false; btnLong.disabled = false; btnStop.disabled = true;
+      document.getElementById("gen-tag").textContent = "DONE (" + genCount + " tok)";
+      renderPoem(matchedPrefix, generated, false);
+    }
+
     tick();
   }
 
-  btnGen.addEventListener("click",  startComposeRegulated);
-  btnLong.addEventListener("click", startLongStream);
+  btnGen.addEventListener("click",  function () { startGenerate(false); });
+  btnLong.addEventListener("click", function () { startGenerate(true); });
   btnStop.addEventListener("click", function () { stopFlag = true; });
   btnClear.addEventListener("click", function () {
-    genSession++; stopFlag = false; btnStop.disabled = true;
-    auditCard.style.display = "none";
+    genSession++;
+    running = false; stopFlag = false; btnStop.disabled = true;
     document.getElementById("gen-tag").textContent = "READY";
-    promptIn.value = ""; poemOut.textContent = ""; drawMemScope(0);
+    promptIn.value = "";
+    poemOut.textContent = "";
+    drawMemScope(0);
   });
-  promptIn.addEventListener("keydown", function (e) { if (e.key === "Enter" && wasm) startComposeRegulated(); });
+  promptIn.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && wasm) startGenerate(false);
+  });
 
   btnBench.addEventListener("click", function () {
     if (!wasm) return;
-    genSession++; stopFlag = false; btnStop.disabled = true;
+    genSession++; running = false; stopFlag = false; btnStop.disabled = true;
     wasm.bench_tokens(16);
     var t0 = performance.now();
     wasm.bench_tokens(512);
@@ -866,8 +657,8 @@
     drawMemScope(512);
     document.getElementById("bench-out").innerHTML =
       "<strong>512 tokens in " + ms.toFixed(1) + " ms</strong> (" + (ms / 512).toFixed(3) + " ms/tok &middot; " + tokS + " tok/s)<br />" +
-      "State RAM: <strong>" + tel[5].toFixed(0) + " B</strong> (vs RoPE KV-Cache 2,304 KB = <strong>324x smaller</strong>) &middot; " +
-      "Max SO(5)^28 Drift: <strong>" + tel[4].toExponential(2) + "</strong>";
+      "State RAM: <strong>" + tel[5].toFixed(0) + " B</strong> (vs RoPE KV-Cache 1,152 KB = <strong>983x smaller</strong>) &middot; " +
+      "Max SO(5)^20 Drift: <strong>" + tel[4].toExponential(2) + "</strong>";
   });
 
   async function boot() {
@@ -892,13 +683,13 @@
       if (meta) {
         document.getElementById("spec-params").textContent = meta.total_params.toLocaleString();
         document.getElementById("spec-ppl").textContent = meta.val_ppl_512.toFixed(1);
-        document.getElementById("cmp-adel-sz").textContent = (meta.total_params / 1e6).toFixed(2) + "M / " + (mb.length / 1024).toFixed(2) + " KB";
+        document.getElementById("cmp-adel-sz").textContent = (meta.total_params / 1000).toFixed(0) + "K / " + (mb.length / 1024).toFixed(2) + " KB";
         document.getElementById("cmp-adel-64").textContent  = meta.val_ppl_64.toFixed(2);
         document.getElementById("cmp-adel-256").textContent = meta.val_ppl_256.toFixed(2);
         document.getElementById("cmp-adel-512").textContent = meta.val_ppl_512.toFixed(2);
         if (meta.rope_baseline) {
           var rb = meta.rope_baseline;
-          document.getElementById("cmp-rope-sz").textContent  = (rb.total_params / 1e6).toFixed(2) + "M / " + rb.fp32_kb.toFixed(0) + " KB";
+          document.getElementById("cmp-rope-sz").textContent  = (rb.total_params / 1000).toFixed(0) + "K / " + rb.fp32_kb.toFixed(0) + " KB";
           document.getElementById("cmp-rope-kv").textContent  = rb.kv_cache_512_kb.toFixed(0) + " KB (grows O(L))";
           document.getElementById("cmp-rope-64").textContent  = rb.val_ppl_64.toFixed(2);
           document.getElementById("cmp-rope-256").textContent = rb.val_ppl_256.toFixed(2);
@@ -906,6 +697,7 @@
         }
       }
 
+      // Quick warm benchmark (64 tokens)
       var t0 = performance.now();
       wasm.bench_tokens(64);
       var dt = performance.now() - t0;
@@ -913,9 +705,10 @@
 
       var st = document.getElementById("engine-status");
       st.className = "ok";
-      st.textContent = "ready · adel_lm.wasm (" + wb.byteLength + " B) + adel_lm.bin (" + mb.length + " B) · 3,072 CJK + Pingshui phonology loaded";
+      st.textContent = "ready · adel_lm.wasm (" + wb.byteLength + " B) + adel_lm.bin (" + mb.length + " B) · 2,048 CJK vocab loaded";
       drawMemScope(0);
-      startComposeRegulated();
+      // Auto-compose one opening poem right on page load!
+      startGenerate(false);
     } catch (err) {
       document.getElementById("engine-status").textContent = "error: " + err.message;
     }
