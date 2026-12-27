@@ -233,6 +233,38 @@
       .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       header.topbar { flex-direction: column; gap: 8px; }
     }
+  
+    .model-switch { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+    .model-opt { flex:1 1 220px; text-align:left; font-family:var(--mono); font-size:12px; padding:9px 12px; border:1px solid var(--border); background:rgba(255,255,255,0.02); color:var(--fg-muted); border-radius:2px; cursor:pointer; transition:all 0.15s; }
+    .model-opt:hover { border-color:var(--accent); color:var(--fg); }
+    .model-opt.active { border-color:var(--accent); background:rgba(226,192,141,0.12); color:var(--accent); }
+    .model-opt .mo-sub { display:block; font-size:11px; color:var(--fg-muted); margin-top:2px; }
+    .model-opt.active .mo-sub { color:var(--fg); opacity:0.85; }
+  
+    /* Responsive & Zoom-Adaptive Layout */
+    html, body { max-width: 100%; overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    img, svg, canvas, video { max-width: 100%; height: auto; }
+    pre, code { max-width: 100%; overflow-x: auto; }
+    .status-line, .panel-title, .intro p, .lazy-desc { overflow-wrap: anywhere; }
+    header.topbar { flex-wrap: wrap; gap: 10px; }
+    @media (max-width: 920px) {
+      .wrap, .container { padding-left: 16px; padding-right: 16px; }
+      .spec-strip { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+      .spec-cell { border-bottom: 1px solid var(--border); }
+      .studio-grid, .main-grid, .two-col, .grid-2, .split, .demo-grid { grid-template-columns: 1fr !important; }
+    }
+    @media (max-width: 640px) {
+      .wrap, .container { padding: 18px 12px 56px; }
+      header.topbar { font-size: 12px; gap: 8px; }
+      header.topbar nav.links { gap: 10px; }
+      .demo-tabs { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+      .demo-tab { flex: 0 0 auto; white-space: nowrap; }
+      .spec-strip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .panel { padding: 12px; }
+      .btn-row, .lazy-actions, .controls-row { gap: 6px; }
+      .btn { min-height: 36px; }
+      table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    }
   </style>
 </head>
 <body>
@@ -293,6 +325,16 @@
       <div class="lazy-head">
         <strong id="lazy-title"><span data-lang="zh">大模型懒加载确认（超过 10 MiB 阈值，默认不自动下载）</span><span data-lang="en">Large Model Lazy-Load Confirmation (&gt; 10 MiB Threshold)</span></strong>
         <span class="lazy-badge warn" id="lazy-badge">NOT LOADED · 0 B USED</span>
+      </div>
+      <div class="model-switch" id="model-switch">
+        <button class="model-opt active" type="button" data-model="amk3" id="opt-amk3">
+          <strong><span data-lang="zh">⚡ 轻量高速版（手机推荐 · AMK3 12L）</span><span data-lang="en">⚡ Compact Fast (Mobile · AMK3 12L)</span></strong>
+          <span class="mo-sub" id="sub-opt-amk3">loading manifest...</span>
+        </button>
+        <button class="model-opt" type="button" data-model="amq3" id="opt-amq3">
+          <strong><span data-lang="zh">✦ 满血质量版（桌面/Wi-Fi · AMQ3 24L）</span><span data-lang="en">✦ Full Quality (Desktop/Wi-Fi · AMQ3 24L)</span></strong>
+          <span class="mo-sub" id="sub-opt-amq3">loading manifest...</span>
+        </button>
       </div>
       <p class="lazy-desc" id="lazy-desc">
         <span data-lang="zh">正在读取远程权重清单（manifest）与本地浏览器 Cache API 状态… 页面打开不会自动下载权重。</span>
@@ -452,8 +494,32 @@
 <script>
 (function () {
   var CDN_BASE = "https://lightjunction.github.io/adel-mke-weights/";
-  var CACHE_NAME = "adel-amq3-v1";
   var LAZY_CONFIRM_BYTES = 10 * 1024 * 1024; // 10 MiB threshold
+  var MODELS = {
+    amk3: {
+      id: "amk3",
+      manifestFile: "amk3_manifest.json",
+      tokenizerFile: "amk3_tokenizer.json",
+      wasmFile: "./adel_amk3.wasm?v=1",
+      cacheName: "adel-amk3-v1",
+      useWebGPU: false,
+      baseName: "MKE-Compact v3",
+      teacherName: "Qwen2.5-0.5B-Instruct"
+    },
+    amq3: {
+      id: "amq3",
+      manifestFile: "amq3_manifest.json",
+      tokenizerFile: "amq3_tokenizer.json",
+      wasmFile: "./adel_amq3.wasm?v=1",
+      cacheName: "adel-amq3-v1",
+      useWebGPU: true,
+      baseName: "MKE-Qwen3.5",
+      teacherName: "Qwen3.5-0.8B"
+    }
+  };
+  var activeModelId = "amk3";
+  var manifests = {};
+  var CACHE_NAME = MODELS[activeModelId].cacheName;
 
   var langBtn = document.getElementById("lang-toggle");
   function setLang(en) {
@@ -523,8 +589,11 @@
     document.title = "MKE Pure Adel-DH — " + pStr + " Zero-Attention Gaokao Essay LM (WebGPU + WASM SIMD128)";
     document.getElementById("h1-zh").textContent = "MKE 纯 Adel-DH — " + pStr + " 零 Attention 高考作文语言模型（WebGPU 自动加速 · 纯浏览器 WASM）";
     document.getElementById("h1-en").textContent = "MKE Pure Adel-DH — " + pStr + " Zero-Attention Gaokao Essay LM (WebGPU + Lazy WASM)";
-    document.getElementById("sub-zh").innerHTML = "基于 Lean 4 形式化证明的「模型知识提取（MKE）」理论，直接从 Qwen3.5-0.8B 精确迁移并提取全部 Softmax Attention 至 <strong>100% 纯 Adel-DH（" + m.n_layers + " 层统一矩阵态 Householder-Delta、零 Attention、零 KV-Cache）</strong>。Clean 验证集 PPL 从 " + m.naive_swap_ppl + " 降至 " + m.val_ppl_bf16 + "（Q8 词表 + Q4 主体 " + m.val_ppl_quant + "），在 " + sStr + " 恒定 O(1) 态中支持 <strong>WebGPU 自动加速</strong> 与 4 行展开 WASM SIMD128 实时流式写作。";
-    document.getElementById("sub-en").innerHTML = "Extracted via Lean-4-verified Model Knowledge Extraction (MKE) from Qwen3.5-0.8B into <strong>100% Pure Adel-DH (" + m.n_layers + "L uniform matrix-state Householder-Delta, 0 Attention, 0 KV-Cache)</strong>. Clean Val PPL drops from " + m.naive_swap_ppl + " to " + m.val_ppl_bf16 + " BF16 (" + m.val_ppl_quant + " Q8/Q4), streaming in flat " + sStr + " O(1) state via automatic <strong>WebGPU</strong> or 4-row WASM SIMD128.";
+    var cfg = MODELS[activeModelId];
+    var accelZh = cfg.useWebGPU ? "<strong>WebGPU 自动加速</strong> 与 4 行展开 WASM SIMD128" : "<strong>4 行展开 WASM SIMD128</strong>（手机轻量极速）";
+    var accelEn = cfg.useWebGPU ? "automatic <strong>WebGPU</strong> or 4-row WASM SIMD128" : "<strong>4-row WASM SIMD128</strong> (mobile-first speed)";
+    document.getElementById("sub-zh").innerHTML = "基于 Lean 4 形式化证明的「模型知识提取（MKE）」理论，从 " + cfg.teacherName + " 提取至 <strong>100% 纯 Adel-DH（" + m.n_layers + " 层统一矩阵态 Householder-Delta、零 Attention、零 KV-Cache）</strong>。总重仅 <strong>" + bStr + "</strong>（" + nSh + " 分片），Clean 验证集 PPL " + m.val_ppl_bf16 + " BF16 / " + m.val_ppl_quant + " Q8/Q4，在 " + sStr + " 恒定 O(1) 态中通过 " + accelZh + " 实时流式写作。";
+    document.getElementById("sub-en").innerHTML = "Extracted via Lean-4-verified Model Knowledge Extraction (MKE) from " + cfg.teacherName + " into <strong>100% Pure Adel-DH (" + m.n_layers + "L uniform matrix-state Householder-Delta, 0 Attention, 0 KV-Cache)</strong>. Weighs <strong>" + bStr + "</strong> (" + nSh + " shards), Clean Val PPL " + m.val_ppl_bf16 + " BF16 / " + m.val_ppl_quant + " Q8/Q4, streaming in flat " + sStr + " O(1) state via " + accelEn + ".";
 
     document.getElementById("spec-bytes").textContent = bStr;
     document.getElementById("spec-params").textContent = pStr + " (" + m.n_layers + "L)";
@@ -537,8 +606,8 @@
 
     // Table cells populated strictly from manifest
     document.getElementById("tbl-ppl-teacher").textContent = String(m.teacher_val_ppl);
-    document.getElementById("tbl-ppl-naive").textContent   = String(m.naive_swap_ppl);
-    document.getElementById("tbl-ppl-s1").textContent      = String(m.stage1_0e2e_ppl);
+    document.getElementById("tbl-ppl-naive").textContent   = m.naive_swap_ppl != null ? String(m.naive_swap_ppl) : "—";
+    document.getElementById("tbl-ppl-s1").textContent      = m.stage1_0e2e_ppl != null ? String(m.stage1_0e2e_ppl) : "—";
     document.getElementById("tbl-ppl-bf16").textContent    = String(m.val_ppl_bf16);
     document.getElementById("tbl-ppl-quant").textContent   = m.val_ppl_quant + " (Q8/Q4)";
     document.getElementById("tbl-deploy-stage").textContent = "Browser Deployment (Q8 Embed + Q4 Body, V=" + vStr + ")";
@@ -747,10 +816,13 @@
   async function loadModelInteractive(askPopupIfNeeded) {
     if (wasm) return true;
     if (isLoading) return false;
+    var cfg = MODELS[activeModelId];
+    CACHE_NAME = cfg.cacheName;
     if (!manifest) {
-      var mr = await fetch(CDN_BASE + "amq3_manifest.json");
+      var mr = await fetch(CDN_BASE + cfg.manifestFile);
       if (!mr.ok) throw new Error("manifest HTTP " + mr.status);
       manifest = await mr.json();
+      manifests[activeModelId] = manifest;
       applyManifestToUI(manifest);
       await inspectCacheState();
     }
@@ -780,13 +852,13 @@
 
       // 1. Instantiate freestanding SIMD128 WASM engine + fetch tokenizer
       progMeta.textContent = "加载 4 行展开 WASM SIMD128 引擎与中文 BPE 词表...";
-      var wasmResp = await fetch("./adel_amq3.wasm?v=1");
+      var wasmResp = await fetch(cfg.wasmFile);
       if (!wasmResp.ok) throw new Error("WASM HTTP " + wasmResp.status);
       var wasmBuf = await wasmResp.arrayBuffer();
       var inst = await WebAssembly.instantiate(wasmBuf, {});
       var w = inst.instance.exports;
 
-      var tokBytes = await fetchWithProgress(CDN_BASE + "amq3_tokenizer.json", cache, function () {});
+      var tokBytes = await fetchWithProgress(CDN_BASE + cfg.tokenizerFile, cache, function () {});
       var td = JSON.parse(new TextDecoder("utf-8").decode(tokBytes));
       initTokenizer(td);
 
@@ -823,7 +895,7 @@
       wasm = w;
       cachedBytesOnDisk = totalBytes;
       gpuEngine = null;
-      if (typeof window.createWebGPUAMQ3 === "function" && navigator.gpu) {
+      if (cfg.useWebGPU && typeof window.createWebGPUAMQ3 === "function" && navigator.gpu) {
         progMeta.textContent = "检测到 WebGPU，正在上传权重至 GPU 并校验 Golden Logits...";
         try {
           gpuEngine = await window.createWebGPUAMQ3(new Uint8Array(w.memory.buffer, basePtr, totalBytes), manifest);
@@ -1136,13 +1208,69 @@
     out.textContent = "[" + backendName + "] 40 tok in " + dt.toFixed(0) + " ms (" + (dt / 40).toFixed(1) + " ms/tok = " + tps.toFixed(2) + " tok/s) | Golden diff=" + maxDiff.toExponential(2);
   });
 
-  // Boot: ONLY inspect 1.2 KB manifest & Cache API (ZERO weight bytes downloaded!)
+  async function selectModel(mid) {
+    if (isLoading) return;
+    if (mid === activeModelId && manifest) return;
+    stopFlag = true;
+    activeModelId = mid;
+    CACHE_NAME = MODELS[mid].cacheName;
+    wasm = null;
+    gpuEngine = null;
+    cachedBytesOnDisk = 0;
+    document.querySelectorAll(".model-opt").forEach(function (el) {
+      el.classList.toggle("active", el.getAttribute("data-model") === mid);
+    });
+    document.getElementById("prog-wrap").style.display = "none";
+    document.getElementById("prog-meta").style.display = "none";
+    btnLoad.disabled = false;
+    manifest = manifests[mid] || null;
+    if (!manifest) {
+      try {
+        var mr = await fetch(CDN_BASE + MODELS[mid].manifestFile);
+        if (mr.ok) {
+          manifest = await mr.json();
+          manifests[mid] = manifest;
+        }
+      } catch (e) {}
+    }
+    if (manifest) {
+      applyManifestToUI(manifest);
+      await inspectCacheState();
+      updateLazyGateUI();
+      drawMemScope(0);
+    }
+  }
+
+  document.getElementById("model-switch").addEventListener("click", function (e) {
+    var b = e.target.closest(".model-opt");
+    if (!b) return;
+    selectModel(b.getAttribute("data-model"));
+  });
+
+  // Boot: ONLY inspect tiny manifests & Cache API (ZERO weight bytes downloaded!)
   (async function boot() {
     drawMemScope(0);
     try {
-      var mr = await fetch(CDN_BASE + "amq3_manifest.json");
-      if (!mr.ok) throw new Error("manifest HTTP " + mr.status);
-      manifest = await mr.json();
+      var results = await Promise.all(["amk3", "amq3"].map(function (id) {
+        return fetch(CDN_BASE + MODELS[id].manifestFile).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+      }));
+      if (results[0]) {
+        manifests.amk3 = results[0];
+        document.getElementById("sub-opt-amk3").textContent = fmtMiB(results[0].total_bytes) + " (" + results[0].shards.length + " shards) · " + fmtParams(results[0].total_params) + " · " + fmtState(results[0].state_bytes) + " state";
+      } else {
+        document.getElementById("sub-opt-amk3").textContent = "unavailable";
+      }
+      if (results[1]) {
+        manifests.amq3 = results[1];
+        document.getElementById("sub-opt-amq3").textContent = fmtMiB(results[1].total_bytes) + " (" + results[1].shards.length + " shards) · " + fmtParams(results[1].total_params) + " · " + fmtState(results[1].state_bytes) + " state";
+      }
+      activeModelId = manifests.amk3 ? "amk3" : "amq3";
+      CACHE_NAME = MODELS[activeModelId].cacheName;
+      document.querySelectorAll(".model-opt").forEach(function (el) {
+        el.classList.toggle("active", el.getAttribute("data-model") === activeModelId);
+      });
+      manifest = manifests[activeModelId];
+      if (!manifest) throw new Error("No manifest available");
       applyManifestToUI(manifest);
       await inspectCacheState();
       updateLazyGateUI();
