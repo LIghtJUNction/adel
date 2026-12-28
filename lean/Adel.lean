@@ -9,4 +9,5 @@ import Adel.CrouzeixRamanujan
 import Adel.CavityMahler
 import Adel.PavingMubDixmier
 import Adel.HaldaneAreaLaw
+import Adel.ThorpTingley
 import Adel.CoboundaryBrenier

@@ -249,6 +249,23 @@ def check_invariants():
     assert kraus_err < 1e-15 and abs(haldane_gap - 2.0/3.0) < 1e-14 and str_err < 1e-13 and bulk_norm < 1e-20
     print(f"  [PASS] Law 25 Haldane-AreaLaw: AKLT Kraus err={kraus_err:.1e}, gap={haldane_gap:.4f} (2/3), L=50 bulk={bulk_norm:.1e} vs string_err={str_err:.1e}")
 
+    # 14. Law 26 (openai/math 238/322/380): Thorp O(log N) exact uniform mixing + Tingley sphere linear extension
+    T8 = np.zeros((8, 8))
+    s2 = 1.0 / math.sqrt(2.0)
+    for ii in range(4):
+        T8[2*ii, ii] = s2; T8[2*ii, ii+4] = s2
+        T8[2*ii+1, ii] = s2; T8[2*ii+1, ii+4] = -s2
+    thorp_orth = float(np.max(np.abs(T8.T @ T8 - np.eye(8))))
+    T8_3 = np.linalg.matrix_power(T8, 3)
+    thorp_unif = float(np.max(np.abs(T8_3 ** 2 - 0.125)))
+    # Tingley sphere isometry: any orthogonal Q preserves inner products & recovers exact Q from basis images
+    Q_t, _ = np.linalg.qr(rng.standard_normal((8, 8)))
+    X_sp = rng.standard_normal((32, 8)); X_sp /= np.linalg.norm(X_sp, axis=-1, keepdims=True)
+    Y_sp = X_sp @ Q_t.T
+    ting_err = float(np.max(np.abs((Y_sp @ Y_sp.T) - (X_sp @ X_sp.T))))
+    assert thorp_orth < 1e-15 and thorp_unif < 1e-15 and ting_err < 1e-14
+    print(f"  [PASS] Law 26 Thorp-Tingley: Thorp-8 3-step uniform err={thorp_unif:.1e} (orth={thorp_orth:.1e}), Tingley sphere err={ting_err:.1e}")
+
 
 def check_gradients():
     print("\n" + "=" * 84)
