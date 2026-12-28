@@ -19,3 +19,4 @@ import Adel.OptimalPerParamLR
 import Adel.OneShotBatchLR
 import Adel.TangentGramLR
 import Adel.PrequentialMartingaleLR
+import Adel.ModularFisher

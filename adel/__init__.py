@@ -36,6 +36,11 @@ from .gated_delta import (
     verify_householder_contraction,
 )
 
+from .modular_fisher import (
+    AdelModularFisherLR,
+    zeropower_via_newtonschulz5,
+)
+
 __all__ = [
     "OddBlockWeylFiber",
     "UnitaryPolarTTT",
@@ -62,4 +67,6 @@ __all__ = [
     "solve_cech_tangent_gram",
     "solve_tangent_gram",
     "spectral_mp_shrink",
+    "AdelModularFisherLR",
+    "zeropower_via_newtonschulz5",
 ]

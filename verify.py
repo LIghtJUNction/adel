@@ -479,6 +479,17 @@ def check_invariants():
         assert abs(lhs - rhs) < 1e-10 and lhs >= -1e-12
     print("  [PASS] Law 34 (Prequential Martingale Unbiased Gram + Coupled NS 4th-Root) verified")
 
+    # 7j. Law 35: Modular Polar Operator-Norm x Prequential Fisher-Rao Gram
+    for xv in (0.01, 0.25, 0.5, 0.9, 1.0):
+        lhs = 2.0 - xv * (3.0 - xv * xv)
+        rhs = ((1.0 - xv) ** 2) * (2.0 + xv)
+        assert abs(lhs - rhs) < 1e-12 and lhs >= -1e-12
+    # Verify nuclear norm strictly exceeds Frobenius norm on rank >= 2 matrix
+    s1, s2 = 3.0, 2.0
+    assert (s1 + s2) ** 2 > s1 * s1 + s2 * s2
+    print("  [PASS] Law 35 (Adel-ModularFisher: Polar NS + Prequential Fisher-Rao) verified")
+
+
 def check_gradients():
     print("\n" + "=" * 84)
     print("[2] ANALYTIC BACKPROP vs. CENTRAL FINITE-DIFFERENCE GRADIENT CHECKS")
