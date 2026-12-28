@@ -234,6 +234,21 @@ def check_invariants():
     assert dix_err < 1e-12
     print(f"  [PASS] Law 24 Paving-MUB-Dixmier: R4 3-MUB exact 0.5000, 2-Paving intra/tot={intra_e/tot_e:.3f}<=0.5, S4 Dixmier rel_err={dix_err:.2e}")
 
+    # 13. Law 25 (openai/math 268/265/274): AKLT Haldane Gap (Delta=2/3), String-Order Zero Decay (lam=1), Bond-2 MPS Parity
+    A_p = np.array([[0.0, math.sqrt(2.0)], [0.0, 0.0]]) / math.sqrt(3.0)
+    A_0 = np.array([[-1.0, 0.0], [0.0, 1.0]]) / math.sqrt(3.0)
+    A_m = np.array([[0.0, 0.0], [-math.sqrt(2.0), 0.0]]) / math.sqrt(3.0)
+    kraus_err = float(np.max(np.abs(A_p.T @ A_p + A_0.T @ A_0 + A_m.T @ A_m - np.eye(2))))
+    E_aklt = np.kron(A_p, A_p) + np.kron(A_0, A_0) + np.kron(A_m, A_m)
+    E_str = -np.kron(A_p, A_p) + np.kron(A_0, A_0) - np.kron(A_m, A_m)
+    eigs_aklt = np.sort(np.abs(np.linalg.eigvals(E_aklt)))[::-1]
+    haldane_gap = float(eigs_aklt[0] - eigs_aklt[1])
+    sig_z = np.array([1.0, 0.0, 0.0, -1.0])
+    str_err = float(np.max(np.abs(np.linalg.matrix_power(E_str, 50) @ sig_z - sig_z)))
+    bulk_norm = float(np.max(np.abs(np.linalg.matrix_power(E_aklt, 50) @ sig_z)))
+    assert kraus_err < 1e-15 and abs(haldane_gap - 2.0/3.0) < 1e-14 and str_err < 1e-13 and bulk_norm < 1e-20
+    print(f"  [PASS] Law 25 Haldane-AreaLaw: AKLT Kraus err={kraus_err:.1e}, gap={haldane_gap:.4f} (2/3), L=50 bulk={bulk_norm:.1e} vs string_err={str_err:.1e}")
+
 
 def check_gradients():
     print("\n" + "=" * 84)
