@@ -170,6 +170,34 @@ def check_invariants():
     assert eigs_p[0] > -1e-12 and eigs_p[-1] <= 1.0 + 1e-12 and mse_cav_c < 1e-6 and mse_dh_c > 0.1
     print(f"  [PASS] Law 22 Cavity-Newton (rho=0.8): P in [{eigs_p[0]:.2e}, {eigs_p[-1]:.4f}], MSE={mse_cav_c:.2e} vs DH={mse_dh_c:.3f} ({mse_dh_c/max(mse_cav_c,1e-15):.0f}x lower)")
 
+    # 11. Law 23 (openai/math 177/374): K5 Coboundary Expander 1-step exact self-healing + Smooth Brenier monotonicity
+    edges_k5 = [(u, v) for u in range(5) for v in range(u + 1, 5)]
+    e2i_k5 = {e: idx for idx, e in enumerate(edges_k5)}
+    tris_k5 = [(e2i_k5[(u, v)], e2i_k5[(v, w)], e2i_k5[(u, w)])
+               for u in range(5) for v in range(u + 1, 5) for w in range(v + 1, 5)]
+    for phi_mask in range(32):
+        phi = [(phi_mask >> v) & 1 for v in range(5)]
+        b_true = np.array([phi[u] ^ phi[v] for (u, v) in edges_k5], dtype=np.int64)
+        for e_corrupt in range(10):
+            f_noisy = b_true.copy(); f_noisy[e_corrupt] ^= 1
+            viol = np.zeros(10, dtype=np.int64)
+            for (e1, e2, e3) in tris_k5:
+                if (f_noisy[e1] ^ f_noisy[e2] ^ f_noisy[e3]) == 1:
+                    viol[e1] += 1; viol[e2] += 1; viol[e3] += 1
+            f_rep = np.where(viol >= 2, f_noisy ^ 1, f_noisy)
+            assert np.array_equal(f_rep, b_true)
+    # Smooth Brenier gradient T(x) = softmax(x @ A^T / tau) @ A is strictly monotone: <(T(x)-T(y)), x-y> >= 0
+    A_br = rng.standard_normal((16, 8)) * 0.5
+    X_br = rng.standard_normal((64, 8))
+    def T_bren(x, tau=0.25):
+        z = (x @ A_br.T) / tau; z -= z.max(axis=-1, keepdims=True)
+        p = np.exp(z); p /= p.sum(axis=-1, keepdims=True)
+        return p @ A_br
+    Tx = T_bren(X_br[:32]); Ty = T_bren(X_br[32:])
+    min_mono = float(np.min(np.sum((Tx - Ty) * (X_br[:32] - X_br[32:]), axis=-1)))
+    assert min_mono >= -1e-12
+    print(f"  [PASS] Law 23 Coboundary-Brenier: K5 320/320 exact 1-step self-healing (0 err), Smooth Brenier min<dT,dx>={min_mono:.2e}>=0")
+
 
 def check_gradients():
     print("\n" + "=" * 84)

@@ -16,13 +16,13 @@ Live Browser WASM Demos:
 - **10 / 295 KB 1.58-bit Gaokao Essay LM (`Adel-Zuowen`)**: https://lightjunction.github.io/adel/demo/zuowen.html
 - **11 / 470 KB 1.58-bit Wavelet-Isometric Image Generator & Editor (`Adel-Hua v1`)** (`470.49 KiB` weights + `22.74 KiB` freestanding WASM, `0 B` VAE, `0` Attention, `1.63M` params, 2–4 step generation beating 16.4× larger FP32 Patch-DiT & 20.8× larger FP32 U-Net DDPM at 4-step CIFAR-10, native mask inpainting & `54.58 dB / 0.9999 SSIM` exact ODE flow inversion; standalone package [`LIghtJUNction/adel-hua`](https://github.com/LIghtJUNction/adel-hua)): https://lightjunction.github.io/adel/demo/hua.html
 
-`Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**9 modules, 84 machine-checked theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **68 experimental series** on the geometric and arithmetic limits of neural networks.
+`Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**10 modules, 91 machine-checked theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **69 experimental series** on the geometric and arithmetic limits of neural networks.
 
 Instead of relying on a single Euclidean floating-point inner product, `Adel` decomposes neural computation into **six linear-time** ($O(L \cdot D)$) **mathematical fibers**—orthogonal Lie groups $SO(2m+1)^B$, unitary/orthogonal polar fast-weight compilation ($SO(3), SE(3), S_8, U(4)$), symplectic phase space $Sp(2n)$, phase-locked arithmetic tori $(U(1)^F)^S$, exact-zero delta-stack memory, and non-Archimedean $p$-adic ultrametric balls $\mathbb{Q}_p$—paired with scale-invariant $L_1$ holonomy verification and low Weil-height ($H=1$) bilinear tensor contractions.
 
 ---
 
-## Core Conclusions (22 Structural Laws)
+## Core Conclusions (23 Structural Laws)
 
 1. **Weil Height vs. Border-Rank Barrier**: Real border-rank-2 approximation of $W_d$ suffers catastrophic cancellation ($\Theta(H^{-2d/(d-1)})$ under rational height $H$); $H=1$ ternary (1.58-bit) exact rank-$d$ achieves `0.0000%` error in fewer total bits.
 2. **Ostrowski / Adelic Dual-Fiber Split** ($\mathbb{R}\otimes\mathbb{Q}_p$): Coupling Archimedean and $p$-adic fibers bilinearly cuts parameters in half while raising coupled-world $R^2$ from $\le 0.06$ to `0.9838` (58–125x lower MSE).
@@ -46,6 +46,7 @@ Instead of relying on a single Euclidean floating-point inner product, `Adel` de
 20. **Cartan Bivector Rotors & Ultrametric Zero-Decay Capacity (`Adel-WCU`)** *(Law 20, Lean 4 proved — 10 theorems)*: Rank-1 Householder-Delta ($H^\top = H$) is algebraically obstructed from single-step 2D rotations; Rank-2 Cartan rotors + Odd-Block $O(2) \hookrightarrow SO(3)$ unify rotations and reflections smoothly, while partitioning equal state memory $d^2 = M r^2$ into $M$ disjoint $p$-adic balls multiplies orthogonal capacity by $\sqrt{M}$ with infinite-horizon zero-decay isolation — hitting **`86.8%`** on `MQAR-UltraNeedle` (`4x` capacity + 432 distractors vs `Adel-DH v1` `43.7%`, `RoPE-GPT` `6.6%`) and **`99.5%`** on non-Abelian $D_{16}$ at `L=128` (`14.9x` `Adel-DH v1` `6.7%`).
 21. **Crouzeix Non-Normal Cone, Deterministic Ramanujan Head Coupling & Littlewood Filtering (`Adel-CR`)** *(Law 21, Lean 4 proved — 16 theorems; inspired by `openai/math` Families `325`, `178`, `076`)*: Constrains non-normal rank-2 Jordan–Cartan transitions to the complex numerical-range cone $W_{\mathbb{C}}(A_t) \subseteq \overline{\mathbb{D}}$ (allowing $\|A_t\|_2$ up to `2.0` for 1-step pointer transfer while Complete Crouzeix bounds all polynomials by `2`), couples 8 head states via the deterministic 3-regular nonbipartite Wagner Ramanujan graph $M_8$ ($|\lambda_2| = 1 + \sqrt{2} < 2\sqrt{2}$, 0 matmuls), and uses `{-1,+1}` Barker-7/13 flat-spectrum conv priors. On real Chinese Gaokao LM (`4L D=128`, identical `2,048`-float state, `8x` OOD `L=128 -> 1,024`), `Adel-CR` hits **`ID@128 = 312.33`** and **`OOD@1024(late) = 309.91`** (`-19.16` PPL below `Adel-DH v1`, `-140.80` below `RoPE-GPT`, `-147.18` below `Mamba-2`), with matched-param ablations verifying every mechanism independently improves OOD PPL (Wagner-8 `-23.92`, Barker-7 `-19.65`, Crouzeix `-14.70`).
 22. **Orthogonally-Invariant Cavity-Newton Memory & Mahler Polar Duality (`Adel-Cavity`)** *(Law 22, Lean 4 proved — 8 theorems; inspired by `openai/math` Families `234`, `221`, `087`, `325`)*: Maintains a damped SPD inverse-Gram cavity resolvent $P_t \in (0, I]$ via inversion-free rank-1 Sherman–Morrison updates (`0 ≺ P_t ⪯ I` proved for $L \to \infty$), upgrading 1st-order `DeltaNet/Adel-DH` into 2nd-order oblique Cavity-Newton associative recall. On correlated non-orthogonal keys ($\cos\theta \in [0.70, 0.92]$), `Adel-Cavity` cuts recall MSE by **`224x–4,284x`** (`165.8M x` in FP64); fixing over-determined $L \gg d_h$ write shrinkage with unit-gain normalized cavity direction gives **`Adel-RL-NormCavity`** `ID@128 = 317.75` and `OOD@512(late) = 312.32 / OOD@1024(late) = 321.33` on real Chinese Gaokao LM (#2 behind `Adel-CR`, beating `Adel-DH v1` and `RoPE-GPT` across all lengths).
+23. **2-Simplex Coboundary Self-Healing & Sharp $1/3$-Hölder Brenier MKE Stability (`Adel-Coboundary` & `Adel-Brenier-MKE`)** *(Law 23, Lean 4 proved — 7 theorems; inspired by `openai/math` Families `177` & `374`)*: Lifts fragile 1D spanning-tree holonomy (Law 12/17, which collapses from `100%` to `50%` under `10%` edge corruption) to a **2-simplex coboundary expander** with exact local triangle-majority self-healing (`K5` 320/320 exact 1-step repair proved in Lean 4); a 291-parameter `Adel-Coboundary` verifier trained ONLY on clean `N=8` complexes sweeps **`100.0%` across all 9/9 OOD conditions** (`N=32, 64, 128` × `0%, 5%, 10%` adversarial edge noise) while repairing `90%` corrupted edges back to `98.0%–100.0%` with zero BFS tree. For cross-architecture MKE, formalizes the sharp $1/3$-Hölder Brenier transport wall (`652.9x` perturbation blowup at $\delta=10^{-4}$ for sharp OT vs exact constant `1.35x` 1-Lipschitz stability for smooth $\mu$-strongly convex Brenier potentials), empirically witnessing Sharp-OT's Lipschitz spike (`1.168` vs `0.760`, `-35%` tighter) on real `Qwen2.5-0.5B` Layer `1 -> 24` hidden-state pullback while honestly confirming `Law 19` closed-form linear MKE already captures `86.6%–93.6%` residual-stream cosine geometry.
 
 Full derivations, tables, and honest limitations are documented in [`PAPER.md`](PAPER.md).
 
@@ -102,13 +103,18 @@ adel/
 ├── docs/
 │   ├── index.html            # Project site (https://lightjunction.github.io/adel/)
 │   └── demo/                 # 11 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid, LM, Zip, Zuowen, Hua)
-└── lean/                   # Machine-checked Lean 4 formal proofs (0 sorry, 0 external deps)
+└── lean/                   # Machine-checked Lean 4 formal proofs (10 modules, 91 theorems, 0 sorry, 0 external deps)
     ├── Adel/
-    │   ├── OddBlockParity.lean   # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)
-    │   ├── UltrametricBall.lean  # Law 9: Strong triangle inequality, ball dichotomy, 0-hallucination
-    │   ├── ExactZeroLeak.lean    # Laws 1, 3, 4: Exact-zero non-leakage, W_3/W_4 H=1, d^1 o d^0 = 0
-    │   ├── HolonomyTV.lean       # Law 12: Scale-invariant L1 cycle holonomy lower bound
-    │   └── PolarExactness.lean   # Laws 7, 10, 12: B4/D4 integer reflections, NS fixed-point, Sp(4) shear
+    │   ├── OddBlockParity.lean            # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)
+    │   ├── UltrametricBall.lean           # Law 9: Strong triangle inequality, ball dichotomy, 0-hallucination
+    │   ├── ExactZeroLeak.lean             # Laws 1, 3, 4: Exact-zero non-leakage, W_3/W_4 H=1, d^1 o d^0 = 0
+    │   ├── HolonomyTV.lean                # Law 12, 17: Scale-invariant L1 cycle holonomy & SU(3) tree defect
+    │   ├── PolarExactness.lean            # Laws 7, 10, 12, 15, 16, 18: B4/D4, NS polar, Sp(4), coercive, Lie-Poisson
+    │   ├── ModelKnowledgeExtraction.lean  # Law 19: Gauge-invariant Gram fiber, MKE error bound, Adel-DH contraction
+    │   ├── CartanUltrametric.lean         # Law 20: Rank-2 Cartan rotors & ultrametric sqrt(M) zero-decay capacity
+    │   ├── CrouzeixRamanujan.lean         # Law 21: Crouzeix non-normal cone, Wagner-8 Ramanujan, Barker-7/13
+    │   ├── CavityMahler.lean              # Law 22: Hanner polar duality, Sherman-Morrison SPD cavity resolvent
+    │   └── CoboundaryBrenier.lean         # Law 23: K4/K5 2-simplex coboundary repair & smooth Brenier stability
     └── Adel.lean
 ```
 
