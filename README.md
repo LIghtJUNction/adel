@@ -1,73 +1,92 @@
 # Adel
 
-**Arithmetic Tensor Geometry for Linear-Time Neural Architectures**
+**Structured Linear-Time Neural Primitives, Freestanding C99/NEON/WASM Engines & Lean 4 Algebraic Checks**
 
-Site: https://lightjunction.github.io/adel/  
-Live Browser WASM Demos:
-- **01 / MNIST 1.58-bit** (`6.98 KB` total, `98.94%` test): https://lightjunction.github.io/adel/demo/
-- **02 / 3D Dzhanibekov Lie–Poisson** (`11 params / 44 B` vs `5,883p` GRU): https://lightjunction.github.io/adel/demo/lie-poisson.html
-- **03 / 4-Byte $p$-adic Tree Zero-Hallucination** (`4 B` core, `D=5..50` / $7.18\times 10^{23}$ leaves): https://lightjunction.github.io/adel/demo/padic.html
-- **04 / Robotic Cart-Pole Swing-Up & Balance** (`528 B` 1.58-bit neural controller, interactive disturbance): https://lightjunction.github.io/adel/demo/cartpole.html
-- **05 / 9x9 Go + AlphaZero PUCT MCTS** (`5.26 KB` 1.58-bit weights + `8.52 KB` WASM, playable + GNU Go / KataGo matches): https://lightjunction.github.io/adel/demo/go.html
-- **06 / Quadrotor Drone Flight Control** (`546 B` 1.58-bit neural controller under wind, turbulence, payload & rotor faults): https://lightjunction.github.io/adel/demo/drone.html
-- **07 / 3D Remote-Controlled Running Humanoid** (`582 B` 1.58-bit neural locomotion controller, `3.47 m/s` sprint, WASD/joystick + 3D tackles & crosswind): https://lightjunction.github.io/adel/demo/humanoid.html
-- **08 / 246 KB 1.58-bit Prosody-Aware Chinese Poetry LM (`Adel-Shi v2`)** (`245.69 KB` weights+vocab+Pingshui phonology + `14.37 KB` WASM, `7.11 KB` constant $O(1)$ state, strict Ping-Ze & Pingshui/Xinyun rhyme beam search, zero repeated chars): https://lightjunction.github.io/adel/demo/lm.html
-- **09 / Adel-Zip 3-Tier Lossless Compressor** (`18.37 KB` freestanding WASM, `0 B` prior): **Hyper** `260.7 MB/s` native 1-core (`636 MB/s` 8-core, `132 MB/s` WASM, faster & `-16.5%` smaller than `zstd -3`); **Fast** `11.1 MB/s` (`4x` faster & `-27.6%` smaller than `zstd -19`); **Max** `3.85x` (`-35.1%` smaller than `zstd -19`): https://lightjunction.github.io/adel/demo/zip.html
-- **10 / 295 KB 1.58-bit Gaokao Essay LM (`Adel-Zuowen`)**: https://lightjunction.github.io/adel/demo/zuowen.html
-- **11 / 470 KB 1.58-bit Wavelet-Isometric Image Generator & Editor (`Adel-Hua v1`)** (`470.49 KiB` weights + `22.74 KiB` freestanding WASM, `0 B` VAE, `0` Attention, `1.63M` params, 2–4 step generation beating 16.4× larger FP32 Patch-DiT & 20.8× larger FP32 U-Net DDPM at 4-step CIFAR-10, native mask inpainting & `54.58 dB / 0.9999 SSIM` exact ODE flow inversion; standalone package [`LIghtJUNction/adel-hua`](https://github.com/LIghtJUNction/adel-hua)): https://lightjunction.github.io/adel/demo/hua.html
-
-`Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**8 modules, 76 machine-checked theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **67 experimental series** on the geometric and arithmetic limits of neural networks.
-
-Instead of relying on a single Euclidean floating-point inner product, `Adel` decomposes neural computation into **six linear-time** ($O(L \cdot D)$) **mathematical fibers**—orthogonal Lie groups $SO(2m+1)^B$, unitary/orthogonal polar fast-weight compilation ($SO(3), SE(3), S_8, U(4)$), symplectic phase space $Sp(2n)$, phase-locked arithmetic tori $(U(1)^F)^S$, exact-zero delta-stack memory, and non-Archimedean $p$-adic ultrametric balls $\mathbb{Q}_p$—paired with scale-invariant $L_1$ holonomy verification and low Weil-height ($H=1$) bilinear tensor contractions.
+Live Browser WASM Demos (offline, zero JS imports): https://lightjunction.github.io/adel/
+- **01 / MNIST 1.58-bit** (`6.98 KB` total: `4.17 KB` weights + `2.82 KB` WASM, `98.94%` test): https://lightjunction.github.io/adel/demo/
+- **02 / 3D Dzhanibekov Rigid Body** (`11`-param Lie–Poisson integrator vs `5,883`-param GRU): https://lightjunction.github.io/adel/demo/lie-poisson.html
+- **03 / 4-Byte Ultrametric Tree Lookup** (`4 B` core, `D=5..50`): https://lightjunction.github.io/adel/demo/padic.html
+- **04 / Cart-Pole Swing-Up & Balance** (`528 B` 1.58-bit neural controller): https://lightjunction.github.io/adel/demo/cartpole.html
+- **05 / 9x9 Go + AlphaZero PUCT MCTS** (`5.26 KB` 1.58-bit weights + `8.52 KB` WASM): https://lightjunction.github.io/adel/demo/go.html
+- **06 / Quadrotor Drone Control** (`546 B` 1.58-bit neural controller): https://lightjunction.github.io/adel/demo/drone.html
+- **07 / 3D Running Humanoid Control** (`582 B` 1.58-bit locomotion controller): https://lightjunction.github.io/adel/demo/humanoid.html
+- **08 / 246 KB Chinese Poetry LM (`Adel-Shi v2`)** (`245.69 KB` weights+vocab+phonology + `14.37 KB` WASM, `7.11 KB` $O(1)$ state): https://lightjunction.github.io/adel/demo/lm.html
+- **09 / Adel-Zip Lossless Compressor** (`18.37 KB` WASM; LP2 delta + byte-plane split + SWAR-LZ + 10-bit rANS): https://lightjunction.github.io/adel/demo/zip.html
+- **10 / Chinese Gaokao Essay & Distilled LM (`Adel-Zuowen` / `AMK3` / `AMQ3`)** (Gated DeltaNet / Householder linear RNN, `0` KV-cache, WASM SIMD128 + WebGPU): https://lightjunction.github.io/adel/demo/zuowen.html
+- **11 / 470 KB Wavelet Image Generator (`Adel-Hua v1`)** (`470.49 KiB` weights + `22.74 KiB` WASM, [`LIghtJUNction/adel-hua`](https://github.com/LIghtJUNction/adel-hua)): https://lightjunction.github.io/adel/demo/hua.html
 
 ---
 
-## Core Conclusions (21 Structural Laws)
+## What This Repository Actually Is
 
-1. **Weil Height vs. Border-Rank Barrier**: Real border-rank-2 approximation of $W_d$ suffers catastrophic cancellation ($\Theta(H^{-2d/(d-1)})$ under rational height $H$); $H=1$ ternary (1.58-bit) exact rank-$d$ achieves `0.0000%` error in fewer total bits.
-2. **Ostrowski / Adelic Dual-Fiber Split** ($\mathbb{R}\otimes\mathbb{Q}_p$): Coupling Archimedean and $p$-adic fibers bilinearly cuts parameters in half while raising coupled-world $R^2$ from $\le 0.06$ to `0.9838` (58–125x lower MSE).
-3. **Hard Height Cutoff Grokking & Exact-Zero Necessity**: Hard forward truncation (`Ternary 1.58b`, `INT3`) prunes high-height memorization; exact zero is essential both in weights (Binary fails without zero) and in fast-weight write gates (`Leak = 0.00000` over 250 distractors).
-4. **Cohomological Obstruction of Hallucination** ($H^1(G, \mathbb{F}_5)$): A 70-parameter ternary cohomology tensor achieves `100.0%` accuracy (`0.0%` hallucination) where a 16k-parameter Euclidean MLP hallucinates on `46.0%` of globally contradictory worlds.
-5. **Cartan–Dieudonné Linear-Time Non-Abelian Isometry + Linear Readout Purity**: Factored $O(d)^B$ Householder reflections run in $O(D)$ time and break Barrington's $\mathrm{TC}^0 \to \mathrm{NC}^1$ barrier (`99.8%` on $A_5$ at $L=256$ vs Mamba/GRU `2.2%`).
-6. **Determinant Parity Obstruction & Odd-Block Rule**: Even-count reflections are trapped in $SO(2m)$ ($\det=+1$). Choosing odd block dimension $d=2m+1$ embeds $O(2m) \hookrightarrow SO(2m+1)$ via $M \mapsto \mathrm{diag}(M, \det M)$, lifting nested Dyck-2 code evaluation at $L=256$ (depth 8) from `21.0%` to `78.3%` mean (`100.0%` Seed 0).
-7. **Gauge-Polytope Homotopy**: Training directly on exact arithmetic polytopes (Birkhoff / pure-integer $B_4/D_4$ reflections) avoids basis-misalignment quantization loss, producing 54–75 byte zero-multiplication cores with `0%` drift to $L=4,096$.
-8. **Arnold's Cat Map Chaos & Self-Restoring Phase-Lock**: Multi-register arithmetic (`R0 += R1 mod 5`) has positive Lyapunov exponent $\ln\varphi > 0$. Factorized Torus-Tensors with unsupervised subgroup closure and per-step codebook phase-lock spontaneously discover $\mu_5$ and reach `100.0%` exact 1-in-625 CPU state at $L=1,024$ (vs Transformer/GRU `0.12%` at $L=40$).
-9. **Non-Archimedean Full-Ball Ultrametric Attention**: Exploiting the strong triangle inequality $d_p(x,z) \le \max(d_p(x,y), d_p(y,z))$ eliminates cross-branch hallucination (`99.9% / 0.0% Hall` on 4.78M-leaf `Trap_D14`, `99.0%` on $D=50$ with $7.18\times 10^{23}$ leaves; `99.1% / 0.6% Hall` on secret-rotated noisy $\mathbb{R}^{16}$ vectors), where Hyperbolic Poincare collapses (`4.5% / 90.2% Hall` at $D=7$).
-10. **Covariant Polar Compilation (`Adel-TTT`) Across All Classical Lie Groups**: With 73–144 parameters and zero test-time backprop, covariant isometric fibers + Delta-rule + Newton-Schulz Polar Retraction compile brand-new unseen symmetries to machine precision (`1e-16`): $U(4)$ 2-qubit quantum circuits (`100.00%` fidelity, `L2=0.00000` @ $L=256$), $SO(3)$ (`0.02°` med @ $L=128$), $SE(3)$ (`0.071%` med), and $S_8$ (`100.00%`, including `100.00%` zero-shot deduction of hidden transitions).
-11. **Per-Fiber Scale Invariance & Hybrid Synergy**: Per-Fiber RMSNorm eliminates long-context drift (`2L Adel-LM` sweeps RoPE-GPT and Mamba-2 12/12 on `CodeLang`; `Adel Hybrid` cuts English World-Model PPL by `2.81x` at $L=320$ and leads `OmniWorld-3` by `+19.8%` to `+23.4%`).
-12. **Symplectic Conservation & Scale-Invariant Holonomy** ($Sp(2n)$ & $L_1$): A 520-parameter `Symplectic-Adel` ($Sp(4)$) achieves `460x` lower Hamiltonian energy drift than GRU at $L=1,024$; a 662-parameter `Flat-L1-Holonomy` ($SO(5)$) trained on $N=8$ generalizes zero-shot to $N=64$ non-Abelian $D_4$ graphs (`88.8%` mean / `95.5%` Seed 1 vs MPNN `46.8%`).
-13. **Tensor-vs-Additive Weil Height Grokking Law**: On the elliptic curve $E(\mathbb{F}_{29})$ ($|E|=37$, 40% train), $H=1$ ternary quantization fails on additive ReLU MLPs (`2.2%`) yet leaps to `100.0%` (3/3 seeds, `2.75 KB`) on multiplicative Bilinear CP-Tensors—beating 111 KB FP64 (`98.1%`) at `40.4x` smaller size.
-14. **Non-Archimedean Abstraction Boundary & Representation-First Surgery**: Pretraining a dense clause encoder first and surgically replacing ONLY the retrieval head with `Latent p-adic Full-Ball` (strictly pure Next-Token CE, zero rule/path labels) beats Clause-Bank Euclidean **8/8 across all lengths** (`+14.6%` to `+14.8%` 3-seed OOD gain; converged Seed 1 hits `Trap_L63 = 98.1% (1.2% Hall)`, `OOD_Trap_L119 = 92.5% (5.3% Hall)`, `OOD_Trap_L175 = 79.4%` — `7.56x` Raw RoPE!).
-15. **Coercive Symplectic In-Context Compilation** *(Law 15, Lean 4 proved)*: Symplectic structure ($J_f^\top J J_f = J$) alone permits non-coercive escape contours ($V_e \to -\infty$). Combining closed-form Ridge + coercive cone projection ($w_{\mathrm{unb}} \ge 0$) + bounded harmonic basis compiles **160 brand-new unseen nonlinear Duffing+Pendulum Hamiltonians in one forward pass (88 params — 226x smaller than GRU)** with **`0.00%` escapes**, `3.94x` lower `RMSE@16`, and **`80.8x` lower median energy drift at $L=1,024$** (`0.01457` vs GRU `1.177`).
-16. **Multi-Prime Adelic Ring + Ostrowski Decoupling + Non-Abelian $S^4$ Orbit Phase-Lock** *(Law 16, Lean 4 proved)*: On opaque shuffled 60-state composite worlds ($\mathbb{Z}_4 \times \mathbb{Z}_3 \times \mathbb{Z}_5 \times \mathbb{R}$, zero prime labels), Ostrowski gradient decoupling slashes `RealMSE@1024` by `7.1x`, and unsupervised spherical clustering on $S^4 \subset \mathbb{R}^5$ spontaneously discovers exact `5`-point ($\mathbb{Z}_5$) and `12`-point ($\mathbb{Z}_4\times\mathbb{Z}_3$) constellations—flipping `L=4,096` (341x) accuracy on identical 3,586-param weights from `0.0%–2.7%` (No Phase-Lock) to **`100.0%` zero drift across 614,400 steps** on converged seeds (`69.33%` vs `2.00%` raw 3-seed mean).
-17. **Continuous $SU(3)$ Spanning-Tree `L_inf` Max-Chord Wilson Defect & Wold Decomposition** *(Law 17, Lean 4 proved)*: Given secret-rotated continuous QCD $\mathfrak{su}(3)$ edge vectors (zero Gell-Mann matrices given), a 291-parameter Complex Cayley $SU(3)$ verifier trained ONLY on $N=8$ graphs generalizes zero-shot via $O(E)$ BFS spanning-tree transport + `L_inf` max-chord defect to **32x-larger lattices**: `N=32: 100.00%`, `N=64: 98.33%`, `N=128: 95.33%`, **`N=256: 91.00%`** (vs MPNN `48.3%`). On held-out real Python source files (`L=64 -> 512`), Wold Contraction $\oplus$ Isometry (`2L Adel-4`, pure $O(L)$) beats Mamba-2 at `L=128` (`2.381` vs `2.558`) and `L=256` (`2.458` vs `2.533`) while eliminating RoPE-GPT's collapse (`6.579`).
-18. **Non-Canonical Lie–Poisson $\mathfrak{so}(3)^*$ Implicit-Midpoint Compilation** *(Law 18, Lean 4 proved)*: For 3D spacecraft Dzhanibekov tumbling ($\dot{L} = L \times (M L)$), an **11-parameter** covariant symmetric SPD Lie–Poisson compiler (**1,762x smaller than 19.4k GRU**) across 160 unseen rigid-body universes (`L=16 -> 1,024`) achieves **`RMSE@16 = 0.00115` (`259x` lower)**, **`dCas@1024 = 5.86e-12` (`163B x` lower)**, and **`Med dH@1024 = 0.000137` (`4,876x` lower)**.
-19. **Model Knowledge Extraction (MKE) & Pure `Adel-DH` Contractive Receiver Law** *(Law 19, Lean 4 proved)*: Knowledge is a gauge-invariant operator fiber (`Gram + layer operators + logit manifold`); pure matrix-state `Adel-DH` ($\beta \in [0, 2]$) guarantees $L_j \le \alpha_j < 1$, extracting 24L Softmax Attention into 100% Pure `Adel-DH` (`0 Attention`, `0 KV-Cache`) with `15,996x` PPL drop (`AMQ3` 532.7M & `AMK3` 102.8M running live via WebGPU + zero-shuffle `i32x4.dot_i16x8_s` WASM).
-20. **Cartan Bivector Rotors & Ultrametric Zero-Decay Capacity (`Adel-WCU`)** *(Law 20, Lean 4 proved — 10 theorems)*: Rank-1 Householder-Delta ($H^\top = H$) is algebraically obstructed from single-step 2D rotations; Rank-2 Cartan rotors + Odd-Block $O(2) \hookrightarrow SO(3)$ unify rotations and reflections smoothly, while partitioning equal state memory $d^2 = M r^2$ into $M$ disjoint $p$-adic balls multiplies orthogonal capacity by $\sqrt{M}$ with infinite-horizon zero-decay isolation — hitting **`86.8%`** on `MQAR-UltraNeedle` (`4x` capacity + 432 distractors vs `Adel-DH v1` `43.7%`, `RoPE-GPT` `6.6%`) and **`99.5%`** on non-Abelian $D_{16}$ at `L=128` (`14.9x` `Adel-DH v1` `6.7%`).
-21. **Crouzeix Non-Normal Cone, Deterministic Ramanujan Head Coupling & Littlewood Filtering (`Adel-CR`)** *(Law 21, Lean 4 proved — 16 theorems; inspired by `openai/math` Families `325`, `178`, `076`)*: Constrains non-normal rank-2 Jordan–Cartan transitions to the complex numerical-range cone $W_{\mathbb{C}}(A_t) \subseteq \overline{\mathbb{D}}$ (allowing $\|A_t\|_2$ up to `2.0` for 1-step pointer transfer while Complete Crouzeix bounds all polynomials by `2`), couples 8 head states via the deterministic 3-regular nonbipartite Wagner Ramanujan graph $M_8$ ($|\lambda_2| = 1 + \sqrt{2} < 2\sqrt{2}$, 0 matmuls), and uses `{-1,+1}` Barker-7/13 flat-spectrum conv priors. On real Chinese Gaokao LM (`4L D=128`, identical `2,048`-float state, `8x` OOD `L=128 -> 1,024`), `Adel-CR` hits **`ID@128 = 312.33`** and **`OOD@1024(late) = 309.91`** (`-19.16` PPL below `Adel-DH v1`, `-140.80` below `RoPE-GPT`, `-147.18` below `Mamba-2`), with matched-param ablations verifying every mechanism independently improves OOD PPL (Wagner-8 `-23.92`, Barker-7 `-19.65`, Crouzeix `-14.70`).
-
-Full derivations, tables, and honest limitations are documented in [`PAPER.md`](PAPER.md).
+`Adel` is an engineering-focused research sandbox containing:
+1. **Freestanding zero-dependency C99 / ARM64 NEON / `wasm32` SIMD128 inference kernels** (no libc, no JS imports) for ultra-small quantized models (1.58-bit ternary, Q4/Q8 group-quantized linear RNNs) and an experimental lossless compressor.
+2. **Self-contained NumPy reference modules** (`adel/fibers.py`, `adel/gated_delta.py`) with hand-derived analytic backpropagation audited against central finite differences (`verify.py`).
+3. **Structured inductive-bias prototypes** for physics, symmetry, and finite-state tasks (orthogonal Householder blocks, symplectic integrators, unitary polar retraction, ultrametric prefix matching) plus a **Gated DeltaNet / Householder linear-time LM** (`Adel-DH`).
+4. **Lean 4 algebraic verification modules** (`lean/Adel/`, 8 modules, 76 theorems, `0 sorry`, zero external dependencies) checking elementary algebraic identities, contraction/isometry bounds, and Lipschitz error inequalities.
 
 ---
 
-## Headline Empirical Results
+## Prior Art & Honest Attribution
 
-| Domain & Extrapolation | Mainstream Baseline | Adel | Improvement |
+To avoid overstating novelty or obscuring standard algorithms behind custom names, here is how `Adel`'s components map to established literature:
+
+| Adel Component | Underlying Method & Academic Lineage | What Adel Adds |
+| :--- | :--- | :--- |
+| **`Adel-DH` (LM Mixer)** | **Gated DeltaNet** (Yang et al., 2024): $S_t = \alpha_t S_{t-1}(I - \beta_t k_t k_t^\top) + \beta_t v_t k_t^\top$ with $\beta_t \in (0, 2)$ enabling negative eigenvalues for state tracking (Grazzi et al., ICLR 2025), plus causal Conv1D, RMSNorm, SwiGLU. | Freestanding C99/WASM SIMD128 Q4/Q8 kernels, WebGPU runtime, and small-scale ablations (e.g., sparse head mixing, Conv-k7). |
+| **`Symplectic-Adel` / `Lie-Poisson`** | **Hamiltonian / Symplectic Neural Networks** (Greydanus et al., 2019; Jin et al., SympNets, 2020) and geometric numerical integrators (Hairer et al.). | Compact parameterizations (`11`–`520` params) + single-pass coercive ridge compilation for synthetic physics benchmarks. |
+| **`Odd-Block Weyl`** | **Householder / Orthogonal RNNs** and Cartan–Dieudonné reflections; $\mathrm{NC}^1$ state tracking (Merrill et al., 2024). | Explicit $O(2m) \hookrightarrow SO(2m+1)$ odd-block embedding (`diag(M, det M)`) and pure-integer $B_4/D_4$ reflections. |
+| **`MKE` (Distillation)** | **Gram/CKA representation alignment** (Kornblith et al., 2019) + closed-form SVD/ridge linear initialization + parallel layer-wise feature regression + KL logit distillation. | End-to-end distillation recipes converting small Transformers into pure `Adel-DH` linear RNNs for browser deployment. |
+| **`Adel-Hyper` / `Adel-Zip`** | Classical lossless compression: **16-bit 2nd-order linear prediction (LP2) + byte-plane split + SWAR-64 LZ77 + 10-bit rANS**. | Compact, freestanding C99/WASM implementation (note: the earlier "Adelic R-Fiber" label was purely metaphorical; it is standard signal prediction + LZ + rANS). |
+
+---
+
+## Benchmarks (Separated by Scope)
+
+### A. Domain-Specific Inductive-Bias Benchmarks (Synthetic / Known-Structure Tasks)
+
+> **Fairness Caveat**: In these experiments, `Adel` embeds the exact mathematical structure of the task (e.g., Euler's rigid-body equations, $Sp(2n)$ symplectic splitting, $U(4)$ unitary polar projection, or tree prefix containment) and is compared against generic sequence models (GRU / RoPE-GPT) that have no such prior. Large parameter and error reductions here measure **inductive-bias efficiency on matched domains**, not general-purpose superiority.
+
+| Task & Extrapolation | Generic Baseline | Structured Adel Module | Observed Result |
 | :--- | :--- | :--- | :--- |
-| **Browser WASM `Adel-Tiny-MNIST`** (`60k -> 10k` test) | FP32 LeNet (`~240 KB` + JS runtime) | **1.58b Ternary + $SO(5)^5$ (`17,996` params)** | **`98.94%` test in `6.98 KB` total (`4.17 KB` weights + `2.82 KB` WASM, 0 JS imports)** |
-| **3D Rigid Body $\mathfrak{so}(3)^*$** (`L=16 -> 1,024`) | ICL-GRU (19.4k): `RMSE 0.298, dH 0.69` | **Lie-Poisson-Adel-TTT (11 params)** | **`RMSE@16 = 0.00115` (`259x` lower), `dCas = 5.86e-12`, `Med dH = 1.37e-4`** |
-| **Native C99+NEON (`L = 1,048,576`, 1 ARMv9 core)** | C99 Attn @ `16k`: `4,415 ms` (`4 GB`); @ `1M`: `~5 hrs / 16 TB` | **Adel (`816 B`)** / **Int-Weyl (`75 B`, 0 mults)** | **`112.68 ms` (`9.31M tok/s`)** / **`29.22 ms` (`35.89M tok/s`)** |
-| **Quantum $U(4)$ Unseen 2-Qubit Gates** (`L=8 -> 256`) | GRU (25k): `25.7%`; Real $O(8)$: `24.3%`; No-Polar: `25.6%` | **Unitary-Polar TTT (73 real params)** | **`100.00%` fidelity, `L2=0.00000`**, `‖Q†Q - I‖ = 2.22e-16` |
-| **Unseen $SO(3)$ / $SE(3)$ / $S_8$** (`L=4 -> 256`) | RoPE-GPT (38k): `89.9°`; GRU (22k): `105.4%` | **Covariant Polar TTT (76–144 params)** | **`0.02°` med** / **`0.071%` med** / **`100.00%` (even w/ hidden state)** |
-| **Unseen Nonlinear Hamiltonians** ($Sp(4)$, `L=16 -> 1,024`) | ICL-GRU (19.9k): `dH 1.24`; Euler-TTT: `6.8e11` | **Exact-Coercive Symp-TTT (88 params)** | **`Med dH = 0.0146` (`80.8x` lower), `0.00%` escapes** |
-| **Multi-Prime 60-State CRT Ring** (`L=12 -> 4,096`, 341x) | GRU (17.7k): `0.33%`; No Phase-Lock: `2.00%` | **Ostrowski $SO(5)^8$ + $S^4$ Orbit Lock (3.6k)** | **`100.0%` @ `L=4,096` (Seeds 0–1), `34.7x` raw mean** |
-| **Hamiltonian Chaos** ($Sp(4)$, `L=16 -> 1,024`) | GRU (5.7k): `dH=3.27`; ResMLP: `1.57` | **Symplectic-Adel (520 params)** | **`dH = 0.0071` (`460x` lower drift)** |
-| **Continuous QCD $SU(3)$ Lattices** (`N=8 -> 256`, 32x) | Continuous MPNN (4.5k): `48.3%` @ `N=64` | **Complex $SU(3)$ Tree + `L_inf` (291 params)** | **`98.3%` @ `N=64`, `95.3%` @ `128`, `91.0%` @ `256`** |
-| **Non-Abelian $D_4$ Contradictions** (`N=8 -> 64`) | Edge-MPNN (11.8k): `46.8%` | **Flat-L1-Holonomy** ($SO(5)$, 662 params) | **`88.8%` mean / `95.5%` Seed 1** (`17.8x` smaller) |
-| **Hierarchy & Continuous Latent $\mathbb{Q}_3$** (`D=5 -> 50`) | Hyperbolic: `4.5%` (`90.2%` Hall) @ `D=7` | **p-adic Full-Ball (4B core / 3.4k latent)** | **`99.9% (0% Hall)` @ `D=14`**; **`99.0%` @ `D=50`**; **`99.1%`** raw $\mathbb{R}^{16}$ |
-| **Elliptic Curve** ($E(\mathbb{F}_{29})$, 40% train) | Additive ReLU: `FP64 34%`, `Ternary 2.2%` | **Bilinear CP-Tensor `Ternary H=1` (`2.75 KB`)** | **`100.0%` (3/3 seeds)** — beats 111 KB FP64 (`40.4x` smaller) |
-| **625-State Neural CPU (`L=10 -> 1,024`)** | Transformer / GRU: `0.12%` @ `L=40` | **Factorized Torus-Tensor + Phase-Lock (4.4k)** | **`100.0%` exact 1-in-625 @ `L=1,024`** |
-| **Multi-Layer LMs (`CodeLang`, `English`, `OmniWorld-3`)** | 2L RoPE-GPT & 2L Mamba-2 (28k–46k) | **2L Adel Pure $O(L)$ & Adel Hybrid (26k–27.7k)** | **12/12 CodeLang sweep**; **`2.81x` lower English PPL**; **`+19.8%` OmniWorld** |
+| **3D Rigid Body $\mathfrak{so}(3)^*$** (`L=16 -> 1,024`) | ICL-GRU (19.4k): `RMSE 0.298, dH 0.69` | Implicit-Midpoint Lie–Poisson (11 params) | `RMSE@16 = 0.00115`, `dCas = 5.86e-12`, `Med dH = 1.37e-4` |
+| **Unseen 2-Qubit $U(4)$ Gates** (`L=8 -> 256`) | GRU (25k): `25.7%`; Real $O(8)$: `24.3%` | Unitary-Polar TTT (73 real params) | `100.00%` fidelity, `‖Q†Q - I‖ = 2.22e-16` |
+| **Unseen Nonlinear Hamiltonians** ($Sp(4)$, `L=16 -> 1,024`) | ICL-GRU (19.9k): `dH 1.24` | Coercive Symplectic-TTT (88 params) | `Med dH = 0.0146`, `0.00%` escape orbits |
+| **Hamiltonian Chaos** ($Sp(4)$, `L=16 -> 1,024`) | GRU (5.7k): `dH = 3.27` | Symplectic-Adel (520 params) | `dH = 0.0071` |
+| **Symbolic Tree Prefix Lookup** (`D=5 -> 50`) | Poincare Hyperbolic (`D=7`): `4.5%` | Ultrametric Full-Ball (`4 B` core) | `99.9%` (`D=14`), `97.2%–99.0%` (`D=50`) |
+| **Non-Abelian $A_5$ / Dyck-2** (`L=256`) | Mamba/GRU: `2.2%` ($A_5$); `18.3%` (Dyck-2) | Odd-Block $SO(5)^B$ Weyl | `99.8%` ($A_5$); `78.3%` mean / `100%` Seed 0 (Dyck-2) |
+| **Elliptic Curve $E(\mathbb{F}_{29})$** (40% train) | ReLU MLP (`FP64 34%`, `Ternary 2.2%`) | Bilinear CP-Tensor `Ternary` (`2.75 KB`) | `100.0%` (3/3 seeds) |
+
+### B. Small-Scale Language Modeling & Honest Component Ablation
+
+On a real Chinese Gaokao corpus (`4L, D=128, H=8, V=8192`, ~865k non-embedding params, 500 steps, RTX 4060, `exp67c` matched-parameter ablation):
+
+| Variant (Matched ~865k non-emb params) | Train Time | ID@128 PPL | OOD@512 (late) | OOD@1024 (late) | Takeaway |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| `Adel-DH v1` (Gated DeltaNet base, `conv k=4`) | `93.3s` | `420.98` | `422.44` | `441.13` | Clean linear-time baseline |
+| `+ Conv k=7 (Barker-7 init)` | `91.3s` | `411.45` | `407.60` | `421.48` | `-19.65` OOD PPL, zero speed cost *(note: confounded with `k=4 -> 7` width; see `scripts/deconfounded_ablation.py`)* |
+| **`+ Wagner-8 Sparse Head Mixing`** | `166.4s` | **`410.05`** | **`406.07`** | **`417.21`** | **Best single addition (`-23.92` OOD PPL)**, 1.78x slower |
+| `+ Crouzeix Rank-2 Non-Normal` | `195.0s` | `413.75` | `410.55` | `426.43` | High overhead (2.1x slower) for modest gain |
+| `Adel-CR Full` (all 3 combined) | `266.3s` | `414.23` | `413.86` | `429.68` | **Regresses** vs `+ Wagner-8` alone and is **2.85x slower** — do not stack Crouzeix blindly |
+
+### C. Native C99 / ARMv9 NEON & Browser WASM Engineering
+
+Evaluated on a single ARMv9 Cortex core (`gcc 16.1.1 -O3 -march=native`, bit-exact verified against NumPy FP64):
+
+| Context Length $L$ | Naive C99 Causal Attn ($O(L^2)$) | C99+NEON Adel Block (`816 B` state, $O(L)$) | C99 Pure-Int Weyl (`75 B`, 0 mults) |
+| ---: | ---: | ---: | ---: |
+| `16,384` | `4,415.48 ms` (`4.0 GB`) | `1.80 ms` | `0.48 ms` |
+| `1,048,576` (`1M`) | `~5.0 hours` (`~16 TB`, est.) | `112.68 ms` (`9.31M tok/s`) | `29.22 ms` (`35.89M tok/s`) |
+
+> **Asymptotic Note**: The large speedup at `L=16k..1M` is the expected $O(L)$ vs $O(L^2)$ scaling advantage shared by all constant-state linear RNNs (Mamba, RWKV, GLA, Gated DeltaNet), not a property unique to `Adel`.
+
+---
+
+## Scope & Limitations
+
+- **Scale**: Core experiments range from `11` to `46k` parameters (up to `100M–533M` for MKE-distilled browser models). Nothing in this repository has been trained or validated at mainstream LLM scale (`7B+`) or on standard open-domain NLP benchmarks (MMLU, GSM8K, HumanEval).
+- **Lean 4 Proofs**: The `76` theorems in `lean/Adel/` (0 `sorry`, Lean `v4.37.1`) mechanically verify **algebraic identities, determinant parity, matrix contraction/isometry bounds, ultrametric inequalities, and Lipschitz error propagation**. They verify the internal mathematical consistency of the primitives—they do **not** prove generalization, optimization convergence, or superiority over Transformers.
+- **Documentation History**: Full experimental logs and structural notes are in [`PAPER.md`](PAPER.md) and [`docs/MKE_THEORY.md`](docs/MKE_THEORY.md).
 
 ---
 
@@ -75,62 +94,37 @@ Full derivations, tables, and honest limitations are documented in [`PAPER.md`](
 
 ```text
 adel/
-├── PAPER.md                # Full research monograph (14 laws, tables, boundaries, hardware scaling)
-├── verify.py               # Standalone numerical, gradient (FD), and C99/NEON verification suite
+├── README.md                       # Honest overview, prior art, separated benchmarks
+├── PAPER.md                        # Technical notes across experimental series & limitations
+├── verify.py                       # Numerical invariants, FD gradient checks & C99 bit-exactness
 ├── adel/
-│   └── fibers.py           # Clean reference implementations of Adel's core mathematical fibers
+│   ├── fibers.py                   # Structured primitives (Weyl, Polar TTT, Symplectic, p-adic, Holonomy)
+│   └── gated_delta.py              # Reference Gated DeltaNet / Householder mixer (base, mean, wagner8)
+├── scripts/
+│   └── deconfounded_ablation.py    # Controlled PyTorch ablation (k=7 init vs Barker-7, mean vs Wagner-8)
 ├── c_engine/
-│   ├── adel_neon.c         # Native C99 + ARM64 NEON SIMD engine (816B state, 75B Int-Weyl, 4B p-adic)
-│   ├── adel_zip.c          # Native C99 Adelic Dual-Fiber lossless compressor (Fast & Max vs zstd -19)
-│   ├── adel_hyper.c        # Native C99 Adel-Hyper 261 MB/s SWAR-LZ + 4-way 10-bit rANS (vs zstd -3)
-│   ├── Makefile
-│   └── bench_1m.py         # Bit-exact verification & 1,048,576-token single-core benchmark
-├── wasm/
-│   ├── adel_mnist.c          # Freestanding C99 -> wasm32 MNIST kernel (2,885 B, 0 JS imports)
-│   ├── adel_lie_poisson.c    # Freestanding C99 -> wasm32 3D Lie-Poisson + GRU engine (9.29 KB)
-│   ├── adel_padic.c          # Freestanding C99 -> wasm32 4-byte p-adic vs Euclid/Hyperbolic (4.45 KB)
-│   ├── adel_cartpole.c       # Freestanding C99 -> wasm32 528 B 1.58-bit Cart-Pole engine (3.87 KB)
-│   ├── adel_go.c             # Freestanding C99 -> wasm32 9x9 Go + PUCT MCTS engine (8.52 KB)
-│   ├── adel_drone.c          # Freestanding C99 -> wasm32 546 B Quadrotor Drone engine (4.72 KB)
-│   ├── adel_humanoid.c       # Freestanding C99 -> wasm32 582 B 3D Running Humanoid engine (8.92 KB)
-│   ├── adel_lm.c             # Freestanding C99 -> wasm32 246 KB Prosody-Aware Chinese Poetry LM + Beam Search (14.4 KB)
-│   ├── adel_zip.c            # Freestanding C99 -> wasm32 3-tier Adel-Zip (Hyper/Fast/Max, 18.37 KB)
-│   ├── adel_hua.c            # Freestanding C99 -> wasm32 470 KB Wavelet-Isometric Image Gen & Editor (22.74 KB)
-│   ├── Makefile
-│   └── verify_*.js           # Node.js bit-exact audits & latency benchmarks for all WASM demos
-├── docs/
-│   ├── index.html            # Project site (https://lightjunction.github.io/adel/)
-│   └── demo/                 # 11 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid, LM, Zip, Zuowen, Hua)
-└── lean/                   # Machine-checked Lean 4 formal proofs (0 sorry, 0 external deps)
-    ├── Adel/
-    │   ├── OddBlockParity.lean   # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)
-    │   ├── UltrametricBall.lean  # Law 9: Strong triangle inequality, ball dichotomy, 0-hallucination
-    │   ├── ExactZeroLeak.lean    # Laws 1, 3, 4: Exact-zero non-leakage, W_3/W_4 H=1, d^1 o d^0 = 0
-    │   ├── HolonomyTV.lean       # Law 12: Scale-invariant L1 cycle holonomy lower bound
-    │   └── PolarExactness.lean   # Laws 7, 10, 12: B4/D4 integer reflections, NS fixed-point, Sp(4) shear
-    └── Adel.lean
+│   ├── adel_neon.c                 # Native C99 + ARM64 NEON kernels (816B block, 75B Int-Weyl, 4B p-adic)
+│   ├── adel_zip.c / adel_hyper.c   # Lossless compressor (LP2 delta + byte-plane + SWAR-LZ + 10-bit rANS)
+│   └── bench_1m.py                 # Bit-exact verification & 1M-token single-core throughput benchmark
+├── wasm/                           # Freestanding C99 -> wasm32 kernels & Node.js verification scripts
+├── docs/                           # Project site, MKE_THEORY.md & 11 live offline WASM demos
+└── lean/                           # Machine-checked Lean 4 algebraic proofs (8 modules, 76 theorems, 0 sorry)
 ```
 
 ---
 
-## Verification & Formal Proofs
+## Quick Verification
 
-### 1. Numerical, Gradient & Native C99/NEON Verification
 ```bash
-# Verifies all algebraic/Lie/Symplectic/Unitary/Elliptic invariants,
-# central finite-difference gradients on all 6 reference fibers,
-# and bit-exactness of c_engine/adel_neon.c (~5 seconds):
+# 1. Run algebraic invariants, analytic vs finite-difference gradients, and C99 bit-exactness (~5s):
 python3 verify.py
 
-# Run the native C99+NEON benchmark up to L = 1,048,576 tokens:
+# 2. Run native C99+NEON throughput benchmark up to L = 1,048,576:
 python3 c_engine/bench_1m.py
-```
 
-### 2. Machine-Checked Lean 4 Proofs (0 `sorry`, Zero External Dependencies)
-```bash
+# 3. Run Lean 4 algebraic proof suite (zero external dependencies):
 cd lean && lake build
 ```
-Verified under `leanprover/lean4:v4.37.1` with zero `sorry` placeholders and no Mathlib dependency.
 
 ---
 

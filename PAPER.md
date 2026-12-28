@@ -1,10 +1,13 @@
-# Adel: Arithmetic Tensor Geometry and the Limits of Neural Intelligence
+# Adel: Structured Linear-Time Neural Primitives & Freestanding C99/WASM Implementations
 
-**Seventeen Structural Laws, Machine-Checked Lean 4 Invariants, and a Linear-Time Six-Fiber Architecture**
+**Experimental Notes (Series 1–67), Lean 4 Algebraic Invariants (8 Modules, 76 Theorems), and Honest Boundaries**
 
 ---
 
-## Abstract
+## Abstract & Positioning
+
+> **Prior Art & Scope Note**: This technical monograph documents 67 experimental series on structured inductive biases (orthogonal/Householder blocks, symplectic integrators, unitary polar retraction, ultrametric prefix matching) and linear-time matrix-state RNNs. The language-model mixer (`Adel-DH`) builds directly on **Gated DeltaNet** (Yang et al., 2024) with $\beta \in (0, 2)$ negative-eigenvalue state tracking (Grazzi et al., ICLR 2025); physics integrators belong to the **Hamiltonian/Symplectic NN** family (Greydanus et al., 2019; Jin et al., 2020); `MKE` combines **Gram/CKA representation alignment** with closed-form ridge initialization and layer-wise/KL distillation; and `Adel-Hyper` is a classical **LP2 delta + byte-plane split + SWAR-LZ + 10-bit rANS** compressor. Lean 4 proofs (`lean/Adel/`, 8 modules, 76 theorems, `0 sorry`) verify algebraic identities, contraction/isometry bounds, and Lipschitz error inequalities—not empirical generalization or superiority over Transformers.
+
 
 Contemporary deep learning relies almost exclusively on high-precision Archimedean floating-point inner products over unconstrained Euclidean spaces, orchestrated via quadratic-time attention or diagonal state-space recurrences. These primitives exhibit systematic structural failure modes: length-extrapolation collapse on $\text{NC}^1$-complete non-Abelian state tracking, exponential phase chaos under multi-register arithmetic, secular energy drift in Hamiltonian physics, cross-branch hierarchical hallucination in Euclidean and hyperbolic spaces, inability to compile unseen symmetry laws without test-time backpropagation, and quadratic $O(L^2)$ memory walls.
 
@@ -22,7 +25,7 @@ Every recurrent fiber operates in **$O(L \cdot D)$ time and $O(1)$ state memory*
 
 ---
 
-## 2. Seventeen Structural Laws (With Lean 4 Formalizations)
+## 2. Experimental Observations & Structural Properties (Notes 1–21)
 
 ### Law 1 — Arithmetic Weil Height vs. Border-Rank Barrier
 For the order-$d$ W-state tensor $W_d$ (rank $d$, border rank $2$), real border-rank-2 approximation decays as $\Theta(M^{-2d})$ with factor norm $M$, inducing $10^8\times$ cancellation in FP16/FP32 and degrading to $\Theta(H^{-2d/(d-1)})$ under rational Weil height $H$ (with integer floor $\ge 1$). In contrast, **$H=1$ ternary (1.58-bit) exact rank-$d$** achieves **`0.0000%` error** in `50.7 bits` for $W_4$ (fewer bits than 64-bit INT4 rank-2 at `2.04%`).  
@@ -104,6 +107,23 @@ For continuous non-Abelian QCD gauge connections ($SU(3)$ edges encoded as secre
 Unlike canonical $Sp(2n)$ mechanics, 3D free rigid-body rotation (Euler's equations $\dot{L} = L \times (M L)$, Dzhanibekov intermediate-axis instability) evolves on the non-canonical Lie–Poisson manifold $\mathfrak{so}(3)^*$ with two simultaneous invariants: the Casimir sphere $\frac{1}{2}\|L\|^2$ and rotational energy $\frac{1}{2}L^\top M L$. Compiling the symmetric SPD inverse inertia tensor $M$ in one forward pass inside a covariant orthogonal frame $W_f \in O(3)$ and stepping via implicit midpoint + Lie–Poisson flow requires only **11 scalar parameters** (`1,762x` smaller than 19.4k GRU): across 160 unseen 3D spacecraft universes (`L=16 -> 1,024`), it achieves **`RMSE@16 = 0.00115` (`259x` lower)**, **`RMSE@256 = 0.0274` (`23.4x` lower)**, **`dCas@1024 = 5.86e-12` (`163B x` lower)**, and **`Med dH@1024 = 0.000137` (`4,876x` lower)**.  
 *Lean 4*: `Adel.PolarExactness.lie_poisson_double_invariant`.
 
+### Note 19 — Model Knowledge Extraction (`MKE`) & Contractive `Adel-DH` Distillation
+Combining Gram-matrix alignment, closed-form SVD/ridge linear initialization, parallel layer-wise feature regression, and end-to-end KL polishing distills small Transformers into pure `Adel-DH` (Gated DeltaNet with $\beta \in (0, 2)$, `0` attention, `0` KV-cache) for browser WebGPU + WASM SIMD128 execution (`AMK3` 102.8M, `AMQ3` 532.7M). See [`docs/MKE_THEORY.md`](docs/MKE_THEORY.md).  
+*Lean 4*: `Adel.ModelKnowledgeExtraction` (Gram invariance, left-inverse commutation, Lipschitz linear bound, generalized Householder contraction).
+
+### Note 20 — Rank-2 Rotors & Partitioned State Capacity (`Adel-WCU`)
+Rank-1 Householder reflections ($H^\top = H$) cannot represent arbitrary 2D rotations in a single step; rank-2 Cartan rotors + odd-block $O(2) \hookrightarrow SO(3)$ lift synthetic non-Abelian $D_{16}$ tracking (`99.5%` vs `6.7%`) and partitioned-memory `MQAR-UltraNeedle` (`86.8%` vs `43.7%`).  
+*Lean 4*: `Adel.CartanUltrametric` (10 theorems on rotor orthogonality and disjoint-ball isolation).
+
+### Note 21 — Real-LM Matched-Parameter Ablation (`exp67c`: What Actually Helped vs. What Hurt)
+On a real Chinese Gaokao corpus (`4L D=128`, ~865k non-emb params, 500 steps, RTX 4060):
+- `Adel-DH v1` (Gated DeltaNet base, `conv k=4`): `93.3s` | `ID@128 = 420.98` | `OOD@1024(late) = 441.13`
+- `+ Conv k=7 (Barker-7 init)`: `91.3s` | `ID@128 = 411.45` | `OOD@1024(late) = 421.48` *(note: kernel width `4 -> 7` and Barker init are confounded here; see `scripts/deconfounded_ablation.py`)*
+- `+ Wagner-8 Sparse Head Mixing`: `166.4s` | `ID@128 = 410.05` | `OOD@1024(late) = 417.21` *(best single addition)*
+- `+ Crouzeix Rank-2 Non-Normal`: `195.0s` | `ID@128 = 413.75` | `OOD@1024(late) = 426.43`
+- `Adel-CR Full` (all 3 stacked): `266.3s` | `ID@128 = 414.23` | `OOD@1024(late) = 429.68` — **worse than `+ Wagner-8` alone and 2.85x slower**, showing that naive stacking of rank-2 non-normal updates degrades efficiency on real text.  
+*Lean 4*: `Adel.CrouzeixRamanujan` (16 theorems on numerical-range bounds, Wagner-8 spectral gap, and Barker autocorrelation).
+
 ---
 
 ## 3. Native ARMv9 NEON & Freestanding Browser WebAssembly (`wasm32`)
@@ -121,6 +141,9 @@ In addition, the 4-byte $p$-adic ultrametric ball kernel runs in **`10.07 µs/qu
 
 ## 4. Limitations, Immediate Uses & Scaling Path
 
-- **Scope**: Current prototypes (73–46k parameters) are architectural proofs-of-concept and do not solve open-domain natural language benchmarks without large-scale pretraining.
+- **Scale & General-Domain Gap**: Core synthetic prototypes (`11`–`46k` params) and distilled browser LMs (`100M`–`533M`) have **not** been validated at mainstream LLM scale (`7B+`) or on standard open-domain benchmarks (MMLU, GSM8K, HumanEval).
+- **Inductive-Bias vs. Generic Baselines**: Large gains on physics ($Sp(4)$, $\mathfrak{so}(3)^*$), quantum ($U(4)$), finite-group ($A_5$, $S_8$), and tree benchmarks reflect embedding known domain equations into small models compared against prior-free GRUs/Transformers—not general-purpose intelligence.
+- **Asymptotic Speedups**: Single-core C99/NEON throughput gains over causal attention at `L=16k..1M` reflect standard $O(L)$ constant-state scanning vs. $O(L^2)$ attention shared by all linear RNNs (Mamba, RWKV, GLA, Gated DeltaNet).
+- **Lean 4 Proof Boundary**: The `76` machine-checked theorems certify exact algebraic identities, contraction/isometry bounds, and Lipschitz inequalities of the primitives; they do not prove empirical generalization or training convergence.
 - **Immediate Deployment**: Sub-kilobyte `9.3M–35.9M tok/s` streaming state engines, 73–76-parameter single-pass $SO(3)/SE(3)/U(4)$ online calibration/tomography compilers, 520-parameter symplectic ODE integrators, and 662-parameter non-Abelian knowledge-graph contradiction verifiers.
 - **Foundation-Scale Blueprint**: Interleave 3–4 linear-time `Adel` layers (Odd-Block $SO(5)^B$ Weyl + Exact-Zero Delta Stack + Per-Fiber RMSNorm, with $H=1$ ternary bilinear projections) per 1 global attention layer, coupled to an episodic `Latent p-adic` memory bank and a `Flat-L1-Holonomy` verifier.

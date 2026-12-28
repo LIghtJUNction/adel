@@ -1,5 +1,5 @@
 /*
- * Adel-Hyper v3: Ultra-Fast Adelic R-Fiber + SWAR-64 RepOff LZ + 4-Way 10-bit Packed-LUT rANS
+ * Adel-Hyper v3: Fast 16-bit LP2 Delta + Byte-Plane Split + SWAR-64 RepOff LZ + 4-Way 10-bit Packed-LUT rANS
  *
  * v3 Upgrades:
  *   - 10-bit rANS (RANS_SCALE = 1024, 4 KB packed uint32_t decode LUT -> 8x smaller LUT, 100% L1-hot!)
