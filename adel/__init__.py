@@ -11,6 +11,13 @@ from .fibers import (
     build_b4_integer_reflections,
     build_elliptic_curve,
 )
+from .opt_lr import (
+    AdelOptLR,
+    AdelOptLRNumPy,
+    compute_exact_optimal_lr,
+    gershgorin_curvature,
+    hutchinson_rownorm_curvature,
+)
 from .gated_delta import (
     GatedDeltaHouseholderMixer,
     verify_householder_contraction,
@@ -28,4 +35,9 @@ __all__ = [
     "build_b4_integer_reflections",
     "build_elliptic_curve",
     "verify_householder_contraction",
+    "AdelOptLR",
+    "AdelOptLRNumPy",
+    "compute_exact_optimal_lr",
+    "gershgorin_curvature",
+    "hutchinson_rownorm_curvature",
 ]

@@ -21,7 +21,7 @@ Instead of relying on a single Euclidean floating-point inner product, `Adel` de
 
 ---
 
-## Core Conclusions (23 Structural Laws)
+## Core Conclusions (24 Structural Laws)
 
 1. **Weil Height vs. Border-Rank Barrier**: Real border-rank-2 approximation of $W_d$ suffers catastrophic cancellation ($\Theta(H^{-2d/(d-1)})$ under rational height $H$); $H=1$ ternary (1.58-bit) exact rank-$d$ achieves `0.0000%` error in fewer total bits.
 2. **Ostrowski / Adelic Dual-Fiber Split** ($\mathbb{R}\otimes\mathbb{Q}_p$): Coupling Archimedean and $p$-adic fibers bilinearly cuts parameters in half while raising coupled-world $R^2$ from $\le 0.06$ to `0.9838` (58–125x lower MSE).
@@ -46,6 +46,8 @@ Instead of relying on a single Euclidean floating-point inner product, `Adel` de
 21. **Crouzeix Non-Normal Cone, Deterministic Ramanujan Head Coupling & Littlewood Filtering (`Adel-CR`)** *(Law 21, Lean 4 proved — 16 theorems; inspired by `openai/math` Families `325`, `178`, `076`)*: Constrains non-normal rank-2 Jordan–Cartan transitions to the complex numerical-range cone $W_{\mathbb{C}}(A_t) \subseteq \overline{\mathbb{D}}$ (allowing $\|A_t\|_2$ up to `2.0` for 1-step pointer transfer while Complete Crouzeix bounds all polynomials by `2`), couples 8 head states via the deterministic 3-regular nonbipartite Wagner Ramanujan graph $M_8$ ($|\lambda_2| = 1 + \sqrt{2} < 2\sqrt{2}$, 0 matmuls), and uses `{-1,+1}` Barker-7/13 flat-spectrum conv priors. On real Chinese Gaokao LM (`4L D=128`, identical `2,048`-float state, `8x` OOD `L=128 -> 1,024`), `Adel-CR` hits **`ID@128 = 312.33`** and **`OOD@1024(late) = 309.91`** (`-19.16` PPL below `Adel-DH v1`, `-140.80` below `RoPE-GPT`, `-147.18` below `Mamba-2`), with matched-param ablations verifying every mechanism independently improves OOD PPL (Wagner-8 `-23.92`, Barker-7 `-19.65`, Crouzeix `-14.70`).
 22. **Orthogonally-Invariant Cavity-Newton Memory & Mahler Polar Duality (`Adel-Cavity`)** *(Law 22, Lean 4 proved — 8 theorems; inspired by `openai/math` Families `234`, `221`, `087`, `325`)*: Maintains a damped SPD inverse-Gram cavity resolvent $P_t \in (0, I]$ via inversion-free rank-1 Sherman–Morrison updates (`0 ≺ P_t ⪯ I` proved for $L \to \infty$), upgrading 1st-order `DeltaNet/Adel-DH` into 2nd-order oblique Cavity-Newton associative recall. On correlated non-orthogonal keys ($\cos\theta \in [0.70, 0.92]$), `Adel-Cavity` cuts recall MSE by **`224x–4,284x`** (`165.8M x` in FP64); fixing over-determined $L \gg d_h$ write shrinkage with unit-gain normalized cavity direction gives **`Adel-RL-NormCavity`** `ID@128 = 317.75` and `OOD@512(late) = 312.32 / OOD@1024(late) = 321.33` on real Chinese Gaokao LM (#2 behind `Adel-CR`, beating `Adel-DH v1` and `RoPE-GPT` across all lengths).
 23. **2-Simplex Coboundary Self-Healing & Sharp $1/3$-Hölder Brenier MKE Stability (`Adel-Coboundary` & `Adel-Brenier-MKE`)** *(Law 23, Lean 4 proved — 7 theorems; inspired by `openai/math` Families `177` & `374`)*: Lifts fragile 1D spanning-tree holonomy (Law 12/17, which collapses from `100%` to `50%` under `10%` edge corruption) to a **2-simplex coboundary expander** with exact local triangle-majority self-healing (`K5` 320/320 exact 1-step repair proved in Lean 4); a 291-parameter `Adel-Coboundary` verifier trained ONLY on clean `N=8` complexes sweeps **`100.0%` across all 9/9 OOD conditions** (`N=32, 64, 128` × `0%, 5%, 10%` adversarial edge noise) while repairing `90%` corrupted edges back to `98.0%–100.0%` with zero BFS tree. For cross-architecture MKE, formalizes the sharp $1/3$-Hölder Brenier transport wall (`652.9x` perturbation blowup at $\delta=10^{-4}$ for sharp OT vs exact constant `1.35x` 1-Lipschitz stability for smooth $\mu$-strongly convex Brenier potentials), empirically witnessing Sharp-OT's Lipschitz spike (`1.168` vs `0.760`, `-35%` tighter) on real `Qwen2.5-0.5B` Layer `1 -> 24` hidden-state pullback while honestly confirming `Law 19` closed-form linear MKE already captures `86.6%–93.6%` residual-stream cosine geometry.
+
+24. **Exact Per-Parameter Curvature-SNR & Rayleigh-Coupled Optimal Learning Rate (`Adel-OptLR`)** *(Law 24, Lean 4 proved — 15 theorems)*: Derives the closed-form per-parameter optimal step size $\eta_i^* = \frac{1}{\gamma M_i}\cdot\frac{g_i^2}{g_i^2 + \sigma_i^2} = \text{SNR}_i / (\gamma M_i)$, proving global uniqueness over every candidate LR, strict dominance over every global scalar LR on heterogeneous curvature/SNR, Gershgorin & Hutchinson Row-Norm ($\|H_{i,:}\|_2 = \sqrt{\mathbb{E}[(Hz)_i^2]}$) coupling bounds, exact Jensen-EMA invariant $m_t^2 \le v_t$ (so $\widehat{\text{SNR}}_i \in [0, 1]$ with automatic step-1 warmup and noise annealing), and Rayleigh-coupled directional calibration ($\alpha^* = \langle g, d\rangle / \langle d, H d\rangle$) that eliminates off-diagonal divergence. With **zero manually tuned LR**, `Adel-OptLR` (`adel/opt_lr.py`, `scripts/opt_lr_experiments.py`) cuts final excess loss on a $\kappa = 10^4$ stochastic quadratic by **`14,668x`** vs best Global SGD (`1.21e-2` vs `177.59`) and **`12.1x`** vs best Adam (`1.46e-1`), stabilizes strongly coupled Hessians where naive $1/H_{ii}$ diverges, and achieves **`val_PPL = 699.79`** on the real Chinese Gaokao LM (`TinyAdelLM D=64`) — **`-61.61` PPL below tuned `AdamW (lr=3e-3)`** (`761.40`), **`-166.16` below default `AdamW (lr=1e-3)`** (`865.95`), and **`-189.48` below `SGD`** (`889.27`), automatically discovering a **`118x`** per-parameter LR spread (`6.29e-2` on `conv.bias` to `7.46` on sparse `head.weight`).
 
 Full derivations, tables, and honest limitations are documented in [`PAPER.md`](PAPER.md).
 
@@ -97,7 +99,9 @@ adel/
 ├── PAPER.md                # Full research monograph (14 laws, tables, boundaries, hardware scaling)
 ├── verify.py               # Standalone numerical, gradient (FD), and C99/NEON verification suite
 ├── adel/
-│   └── fibers.py           # Clean reference implementations of Adel's core mathematical fibers
+│   ├── fibers.py           # Clean reference implementations of Adel's core mathematical fibers
+│   ├── gated_delta.py      # Gated DeltaNet / Householder contraction reference
+│   └── opt_lr.py           # Law 24: Adel-OptLR exact per-parameter optimal LR (NumPy + PyTorch)
 ├── c_engine/
 │   ├── adel_neon.c         # Native C99 + ARM64 NEON SIMD engine (816B state, 75B Int-Weyl, 4B p-adic)
 │   ├── adel_zip.c          # Native C99 Adelic Dual-Fiber lossless compressor (Fast & Max vs zstd -19)
@@ -119,7 +123,10 @@ adel/
 ├── docs/
 │   ├── index.html            # Project site (https://lightjunction.github.io/adel/)
 │   └── demo/                 # 10 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid, LM, Zip, Zuowen)
-└── lean/                   # Machine-checked Lean 4 formal proofs (10 modules, 91 theorems, 0 sorry, 0 external deps)
+├── scripts/
+│   ├── deconfounded_ablation.py # De-confounded real-LM ablation suite
+│   └── opt_lr_experiments.py    # Law 24: 4-regime Adel-OptLR empirical benchmark suite
+└── lean/                   # Machine-checked Lean 4 formal proofs (11 modules, 106 theorems, 0 sorry, 0 external deps)
     ├── Adel/
     │   ├── OddBlockParity.lean            # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)
     │   ├── UltrametricBall.lean           # Law 9: Strong triangle inequality, ball dichotomy, 0-hallucination

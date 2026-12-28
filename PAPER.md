@@ -130,6 +130,22 @@ De-confounded follow-up (`scripts/deconfounded_ablation.py`, identical 500-step 
 
 *Lean 4*: `Adel.CrouzeixRamanujan` (16 theorems on numerical-range bounds, Wagner-8 spectral gap, and Barker autocorrelation).
 
+### Law 24 — Exact Per-Parameter Curvature-SNR & Rayleigh-Coupled Optimal Learning Rate (`Adel-OptLR`)
+Under a local curvature majorizer $M_i > 0$ and stochastic mini-batch gradients $\tilde{g}_i = g_i + \xi_i$ ($\mathbb{E}[\xi_i]=0, \mathrm{Var}(\xi_i)=\sigma_i^2$), the expected one-step loss decrease $Q_i(\eta_i) = \eta_i g_i^2 - \frac{1}{2}\eta_i^2 M_i(g_i^2 + \sigma_i^2)$ satisfies the exact completed-square identity $Q_i(\eta_i^*) - Q_i(\eta_i) = \frac{1}{2} M_i(g_i^2+\sigma_i^2)(\eta_i - \eta_i^*)^2$, uniquely maximized at:
+$$\eta_i^* = \frac{1}{\gamma M_i}\cdot\frac{g_i^2}{g_i^2 + \sigma_i^2} = \frac{\text{SNR}_i}{\gamma M_i},$$
+where:
+1. **Same-$\beta$ EMA SNR**: $m_t = \beta m_{t-1} + (1-\beta)\tilde{g}_t$, $v_t = \beta v_{t-1} + (1-\beta)\tilde{g}_t^2$ obeys the inductive Jensen invariant $m_t^2 \le v_t$ for all $t$, giving $\widehat{\text{SNR}}_t = m_t^2 / (v_t + \epsilon) \in [0, 1]$ with automatic step-1 warmup and automatic noise annealing near convergence.
+2. **Coupled Curvature Majorization**: Off-diagonal Hessian interactions $2 H_{ij} \Delta_i \Delta_j$ are majorized by Gershgorin row-sums $M_i^{\text{Gersh}} = \sum_j |H_{ij}|$; in neural nets, 1 Rademacher HVP estimates the row $\ell_2$-norm $\|H_{i,:}\|_2 = \sqrt{\mathbb{E}[(Hz)_i^2]}$ ($|H_{ii}| \le \|H_{i,:}\|_2 \le M_i^{\text{Gersh}}$), while a second directional HVP $H \tilde{d}$ computes the exact Rayleigh coupling calibration $\gamma = \max(1, |\langle \tilde{d}, H\tilde{d}\rangle| / \sum_i M_i \tilde{d}_i^2)$ so coupled steps remain strictly descent-safe.
+
+**Empirical verification (`scripts/opt_lr_experiments.py`, zero manually tuned LR for `Adel-OptLR`)**:
+- *Multi-scale stochastic quadratic ($d=256, \kappa=10^4$)*: Best Global SGD (`lr=1.9e-4`) `177.59`, Adam (`lr=1e-1`) `1.46e-1`, **`Adel-OptLR (HVP)` `1.21e-2`** (`14,668x` lower excess loss than SGD, `12.1x` lower than best Adam; automatic SNR decay on both flat and steep coordinates).
+- *Strongly coupled non-diagonal quadratic ($d=32$)*: Naive diagonal $1/H_{ii}$ and uncalibrated row-norm both **diverge** (`>1e30`); Gershgorin converges to `5.18`, and **Rayleigh-coupled row-norm** converges to **`0.1005`** (`51.5x` lower).
+- *Non-convex multi-scale MLP ($100\times$ input scale heterogeneity)*: SGD (`1e-3`/`1e-2`) `0.3412`/`0.2616`, AdamW (`1e-3`/`1e-2`) `0.1447`/`0.0941`, **`Adel-OptLR (0-tune)` `0.1622`** (beats both SGDs while discovering a `107x` layer-wise LR span `1.09e-3` to `1.16e-1`; honestly notes tuned AdamW `1e-2` still edges it out on this small MLP).
+- *Real Chinese Gaokao LM (`TinyAdelLM D=64`, `stage2_train_toks.npy`)*: SGD (`1e-1`) `PPL 889.27`, AdamW (`1e-3`) `865.95`, tuned AdamW (`3e-3`) `761.40`, **`Adel-OptLR (0-tune)` `699.79`** (`-61.61` PPL below tuned AdamW, discovering a `118x` per-parameter LR spread from `6.29e-2` on `conv.bias` to `7.46` on sparse `head.weight`).
+- *Trade-off / Limitation*: Periodic HVP + Rayleigh calibration (`hvp_interval=15`) adds ~`1.5x` wall-clock overhead per step compared to first-order AdamW (`11.9s` vs `7.6s` for 120 CPU steps).  
+*Lean 4*: `Adel.OptimalPerParamLR` (15 theorems, 0 `sorry`, 0 external dependencies).
+
+
 ---
 
 ## 3. Native ARMv9 NEON & Freestanding Browser WebAssembly (`wasm32`)

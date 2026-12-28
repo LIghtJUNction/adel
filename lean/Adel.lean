@@ -8,3 +8,4 @@ import Adel.CartanUltrametric
 import Adel.CrouzeixRamanujan
 import Adel.CavityMahler
 import Adel.CoboundaryBrenier
+import Adel.OptimalPerParamLR

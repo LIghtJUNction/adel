@@ -197,6 +197,45 @@ def check_invariants():
     min_mono = float(np.min(np.sum((Tx - Ty) * (X_br[:32] - X_br[32:]), axis=-1)))
     assert min_mono >= -1e-12
     print(f"  [PASS] Law 23 Coboundary-Brenier: K5 320/320 exact 1-step self-healing (0 err), Smooth Brenier min<dT,dx>={min_mono:.2e}>=0")
+    # Law 24: Exact Curvature-SNR & Rayleigh-Coupled Per-Parameter Optimal LR (Adel-OptLR)
+    from adel.opt_lr import (
+        AdelOptLRNumPy,
+        compute_exact_optimal_lr,
+        gershgorin_curvature,
+        hutchinson_rownorm_curvature,
+        rayleigh_coupled_step,
+    )
+    g24 = rng.standard_normal(64)
+    v24 = rng.uniform(0.01, 2.0, size=64)
+    M24 = np.geomspace(1.0, 1e4, 64)
+    eta_star = compute_exact_optimal_lr(g24, v24, M24, eps=0.0)
+    # Verify exact global optimality against random perturbations (Theorem 24.1)
+    S24 = g24 ** 2 + v24
+    Q_opt = eta_star * (g24 ** 2) - 0.5 * (eta_star ** 2) * M24 * S24
+    for scale in [0.25, 0.5, 0.9, 1.1, 1.5, 2.5]:
+        eta_cand = eta_star * scale
+        Q_cand = eta_cand * (g24 ** 2) - 0.5 * (eta_cand ** 2) * M24 * S24
+        assert np.all(Q_cand <= Q_opt + 1e-15)
+    # Verify Gershgorin & Hutchinson Row-Norm sandwich + Rayleigh strict descent (Theorems 24.5 & 24.8)
+    A24 = rng.standard_normal((16, 16))
+    H24 = (A24.T @ A24) / 16.0 + 2.0 * np.ones((16, 16)) + 0.1 * np.eye(16)
+    M_g24 = gershgorin_curvature(H24)
+    M_r24 = hutchinson_rownorm_curvature(H24)
+    assert np.all(np.abs(np.diag(H24)) <= M_r24 + 1e-12)
+    assert np.all(M_r24 <= M_g24 + 1e-12)
+    th24 = rng.standard_normal(16)
+    l_before = 0.5 * float(th24 @ H24 @ th24)
+    d24, alpha24 = rayleigh_coupled_step(H24 @ th24, M_r24, H24)
+    l_after = 0.5 * float((th24 - d24) @ H24 @ (th24 - d24))
+    assert l_after < l_before and alpha24 > 0.0
+    # Verify Jensen-EMA SNR invariant m_t^2 <= v_t across 100 random steps (Theorem 24.6)
+    opt24 = AdelOptLRNumPy((32,), beta=0.9)
+    x24 = np.ones(32)
+    for _ in range(100):
+        x24, _ = opt24.step(x24, rng.standard_normal(32), curvature=np.ones(32) * 5.0)
+        assert np.all(opt24.m ** 2 <= opt24.v + 1e-12)
+        assert np.all((opt24.last_snr >= 0.0) & (opt24.last_snr <= 1.0 + 1e-12))
+    print(f"  [PASS] Law 24 Adel-OptLR: exact SNR/M optimality, Gershgorin/RowNorm sandwich, EMA m^2<=v, Rayleigh descent ({l_before:.2f}->{l_after:.2f})")
 
 
 def check_gradients():
