@@ -15,3 +15,7 @@ import Adel.LogSobolevBeamMemory
 import Adel.SchrodingerSolitonBiModule
 import Adel.SyntheticArithmeticCohomology
 import Adel.CoboundaryBrenier
+import Adel.OptimalPerParamLR
+import Adel.OneShotBatchLR
+import Adel.TangentGramLR
+import Adel.PrequentialMartingaleLR

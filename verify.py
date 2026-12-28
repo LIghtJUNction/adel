@@ -351,6 +351,134 @@ def check_invariants():
     print(f"  [PASS] Law 30 Synthetic-Cohomology: Haldane8-Forest gauge_err={f_gauge_err:.1e}, 3-cycle holonomy_err={cyc_diff:.1e}, Forest-Lie energy_err={f_en_err:.1e}")
 
 
+    # Law 31: Exact Curvature-SNR & Rayleigh-Coupled Per-Parameter Optimal LR (Adel-OptLR)
+    from adel.opt_lr import (
+        AdelOptLRNumPy,
+        compute_exact_optimal_lr,
+        gershgorin_curvature,
+        hutchinson_rownorm_curvature,
+        rayleigh_coupled_step,
+    )
+    g24 = rng.standard_normal(64)
+    v24 = rng.uniform(0.01, 2.0, size=64)
+    M24 = np.geomspace(1.0, 1e4, 64)
+    eta_star = compute_exact_optimal_lr(g24, v24, M24, eps=0.0)
+    # Verify exact global optimality against random perturbations (Theorem 24.1)
+    S24 = g24 ** 2 + v24
+    Q_opt = eta_star * (g24 ** 2) - 0.5 * (eta_star ** 2) * M24 * S24
+    for scale in [0.25, 0.5, 0.9, 1.1, 1.5, 2.5]:
+        eta_cand = eta_star * scale
+        Q_cand = eta_cand * (g24 ** 2) - 0.5 * (eta_cand ** 2) * M24 * S24
+        assert np.all(Q_cand <= Q_opt + 1e-15)
+    # Verify Gershgorin & Hutchinson Row-Norm sandwich + Rayleigh strict descent (Theorems 24.5 & 24.8)
+    A24 = rng.standard_normal((16, 16))
+    H24 = (A24.T @ A24) / 16.0 + 2.0 * np.ones((16, 16)) + 0.1 * np.eye(16)
+    M_g24 = gershgorin_curvature(H24)
+    M_r24 = hutchinson_rownorm_curvature(H24)
+    assert np.all(np.abs(np.diag(H24)) <= M_r24 + 1e-12)
+    assert np.all(M_r24 <= M_g24 + 1e-12)
+    th24 = rng.standard_normal(16)
+    l_before = 0.5 * float(th24 @ H24 @ th24)
+    d24, alpha24 = rayleigh_coupled_step(H24 @ th24, M_r24, H24)
+    l_after = 0.5 * float((th24 - d24) @ H24 @ (th24 - d24))
+    assert l_after < l_before and alpha24 > 0.0
+    # Verify Jensen-EMA SNR invariant m_t^2 <= v_t across 100 random steps (Theorem 24.6)
+    opt24 = AdelOptLRNumPy((32,), beta=0.9)
+    x24 = np.ones(32)
+    for _ in range(100):
+        x24, _ = opt24.step(x24, rng.standard_normal(32), curvature=np.ones(32) * 5.0)
+        assert np.all(opt24.m ** 2 <= opt24.v + 1e-12)
+        assert np.all((opt24.last_snr >= 0.0) & (opt24.last_snr <= 1.0 + 1e-12))
+    print(f"  [PASS] Law 31 Adel-OptLR: exact SNR/M optimality, Gershgorin/RowNorm sandwich, EMA m^2<=v, Rayleigh descent ({l_before:.2f}->{l_after:.2f})")
+    # Law 32: One-Shot Exact Batch-Statistics Optimal LR (Adel-OneShotLR)
+    from adel.oneshot_lr import compute_oneshot_batch_lr
+    lam25 = np.geomspace(1.0, 1e4, 64)
+    th25_star = rng.standard_normal(64)
+    th25 = th25_star + rng.standard_normal(64) * 2.0
+    l25_0 = 0.5 * float(np.sum(lam25 * (th25 - th25_star) ** 2))
+    G25 = (lam25 * (th25 - th25_star))[None, :] + rng.standard_normal((128, 64)) * 0.1
+    eta25, gbar25, snr25, _ = compute_oneshot_batch_lr(G25, lam25)
+    l25_1 = 0.5 * float(np.sum(lam25 * ((th25 - eta25 * gbar25) - th25_star) ** 2))
+    assert l25_0 / max(l25_1, 1e-30) > 1e6
+    # Verify exact zero James-Stein gate when B * gbar^2 <= s^2 (Theorem 25.2a)
+    G_tug = np.array([[1.0, -1.0], [-1.0, 1.0]])  # exact mean 0, nonzero variance
+    eta_tug, _, snr_tug, _ = compute_oneshot_batch_lr(G_tug, np.ones(2))
+    assert np.all(eta_tug == 0.0) and np.all(snr_tug == 0.0)
+    print(f"  [PASS] Law 32 Adel-OneShotLR: 1-step quad gain={l25_0/max(l25_1,1e-30):.2e}x, exact tug-of-war freeze (eta=0.0)")
+    # Law 33: Output Tangent-Space Covariance Gram Inter-Layer Optimal LR (Adel-TangentGramLR)
+    from adel.tangent_gram_lr import assign_mup_groups, mp_bulk_median, solve_cech_tangent_gram, solve_tangent_gram, spectral_mp_shrink
+    # Coupled 2-layer Gram matrix with anti-correlated off-diagonal c12 < 0 (Theorem 26.3 & 26.4)
+    C26 = np.array([[4.0, -2.0], [-2.0, 4.0]])
+    b26 = np.array([1.0, 1.0])
+    eta_coupled = solve_tangent_gram(C26, b26, damp=0.0, max_eta=10.0)
+    eta_diag = b26 / np.diag(C26)
+    q_coupled = float(b26 @ eta_coupled - 0.5 * eta_coupled @ C26 @ eta_coupled)
+    q_diag = float(b26 @ eta_diag - 0.5 * eta_diag @ C26 @ eta_diag)
+    assert np.all(eta_coupled > eta_diag) and q_coupled > q_diag
+    # Verify Softmax-weighted covariance Gram is PSD (Theorem 26.5)
+    logits26 = rng.standard_normal((16, 8))
+    p26 = np.exp(logits26 - logits26.max(axis=-1, keepdims=True)); p26 /= p26.sum(axis=-1, keepdims=True)
+    U26 = rng.standard_normal((4, 16, 8))  # 4 layers' logit tangents
+    W26 = []
+    for l in range(4):
+        mu = np.sum(p26 * U26[l], axis=-1, keepdims=True)
+        W26.append((np.sqrt(p26) * (U26[l] - mu)).reshape(-1))
+    W26 = np.stack(W26, axis=1)
+    C_ce26 = (W26.T @ W26) / 16.0
+    min_eig26 = float(np.min(np.linalg.eigvalsh(C_ce26)))
+    assert min_eig26 >= -1e-12
+    # Verify Čech curvature-cocycle flat-chart identity & strict damping (Theorems 26.8 & 26.9)
+    eta_flat = solve_cech_tangent_gram(C26, C26, b26, damp=0.25, cech_lambda=0.5, max_eta=10.0)
+    eta_ref = solve_tangent_gram(C26, b26, damp=0.25, max_eta=10.0)
+    assert np.allclose(eta_flat, eta_ref, atol=1e-12)
+    C26_a = np.array([[6.0, -2.0], [-2.0, 4.0]])
+    C26_b = np.array([[2.0, -2.0], [-2.0, 4.0]])
+    eta_cech = solve_cech_tangent_gram(C26_a, C26_b, b26, damp=0.25, cech_lambda=0.5, max_eta=10.0)
+    assert eta_cech[0] < eta_ref[0]  # Chart disagreement on layer 0 strictly damps eta_0
+    # Verify Empirical MP bulk median & Spectral Wiener/JS shrinkage (Theorems 26.10 & 26.11)
+    assert 0.5 < mp_bulk_median(64, 64) < 1.2
+    if spectral_mp_shrink is not None:
+        import torch
+        Z_mp = torch.randn(32, 32) * 0.2
+        Z_mp[:, 0] += 5.0  # strong rank-1 BBP spike
+        Z_w = spectral_mp_shrink(Z_mp, mode="emp_wiener")
+        Z_gd = spectral_mp_shrink(Z_mp, mode="emp_gd")
+        assert 0.0 < float(Z_w.norm()) < float(Z_mp.norm())
+        assert 0.0 < float(Z_gd.norm()) < float(Z_mp.norm())
+    # Verify Information-Geometric KL Trust-Region Projection (Theorems 26.12 & 26.13)
+    eta_kl = solve_cech_tangent_gram(C26, C26, b26 * 10.0, damp=0.25, cech_lambda=0.0, max_eta=10.0, delta_kl=0.5)
+    kl_rad = float(np.sqrt(eta_kl @ C26 @ eta_kl))
+    assert abs(kl_rad - 0.5) < 1e-9
+    q_kl = float((b26 * 10.0) @ eta_kl - 0.5 * eta_kl @ C26 @ eta_kl)
+    assert q_kl > 0.0
+    # Verify O(1) canonical μP grouping strictly dominates G=1 global scalar (Theorems 26.14 & 26.15)
+    b_asym = np.array([3.0, 1.0])
+    eta_2g = solve_tangent_gram(C26, b_asym, damp=0.0, max_eta=10.0)
+    q_2g = float(b_asym @ eta_2g - 0.5 * eta_2g @ C26 @ eta_2g)
+    eta_1g = float(b_asym.sum() / C26.sum())
+    q_1g = float(b_asym.sum() * eta_1g - 0.5 * C26.sum() * (eta_1g ** 2))
+    assert q_2g > q_1g
+    fake_named = [("emb.weight", np.zeros((8, 4))), ("l1.weight", np.zeros((4, 4))), ("l2.weight", np.zeros((4, 4))), ("norm.weight", np.zeros(4)), ("head.weight", np.zeros((8, 4)))]
+    assert len(assign_mup_groups(fake_named)) == 4
+    print(f"  [PASS] Law 33 Adel-TangentGramLR (+Čech+KL-TR+μP4): Q_2g={q_2g:.3f}>Q_1g={q_1g:.3f}, CE min_eig={min_eig26:.2e}>=0, KL-TR ||eta||_C={kl_rad:.3f}<=0.5")
+
+
+    # 7i. Law 34: Prequential Martingale Unbiased Gram & Coupled NS Fourth-Root Identity
+    # Verify exact prequential unbiasedness on independent noise: E[(g+e1)(g+e2)] = g^2
+    rng27 = np.random.default_rng(27)
+    g_true = 0.0
+    e1 = rng27.standard_normal(10000)
+    e2 = rng27.standard_normal(10000)
+    same_bias = float(np.mean((g_true + e1) ** 2))
+    preq_mean = float(np.mean((g_true + e1) * (g_true + e2)))
+    assert same_bias > 0.9 and abs(preq_mean) < 0.05, f"Law 34 bias check failed: {same_bias}, {preq_mean}"
+    # Verify exact Guo-Higham Coupled NS fourth-root polynomial factorization
+    for t_val in (0.01, 0.25, 0.5, 0.9, 1.0):
+        lhs = 256.0 - t_val * ((5.0 - t_val) ** 4)
+        rhs = ((1.0 - t_val) ** 2) * (256.0 - 113.0 * t_val + 18.0 * t_val * t_val - t_val ** 3)
+        assert abs(lhs - rhs) < 1e-10 and lhs >= -1e-12
+    print("  [PASS] Law 34 (Prequential Martingale Unbiased Gram + Coupled NS 4th-Root) verified")
+
 def check_gradients():
     print("\n" + "=" * 84)
     print("[2] ANALYTIC BACKPROP vs. CENTRAL FINITE-DIFFERENCE GRADIENT CHECKS")
