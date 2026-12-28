@@ -1,27 +1,58 @@
-"""Law 26 (`Adel-TangentGramLR`): Output Tangent-Space Covariance Gram Inter-Layer Optimal LR.
+"""Law 26 (`Adel-TangentGramLR`): Output Tangent-Space Covariance Gram + Čech Curvature-Cocycle
+Metric Damping + Empirical Marchenko-Pastur Spectral Shrinkage.
 
 Lifts optimal learning-rate computation from indefinite `d`-dimensional parameter space into
 **output functional tangent space** (zero 2nd-order backprop, guaranteed PSD everywhere;
-proved in `lean/Adel/TangentGramLR.lean`, 7 theorems, 0 sorry):
+proved in `lean/Adel/TangentGramLR.lean`, 11 theorems, 0 sorry):
 
-1. Within each layer `l in {1..L}`, forms a scale-invariant direction `D_l = m_hat_l / (sqrt(v_hat_l) + eps)`.
+1. Within each layer `l in {1..L}`, forms a scale-invariant direction `Z_l = m_hat_l / (sqrt(v_hat_l) + eps)`
+   and optionally applies Empirical Gavish-Donoho Marchenko-Pastur spectral shrinkage
+   (`spectral_mode`: `"none" | "emp_gd" | "emp_js" | "emp_wiener" | "emp_wiener_polar"`)
+   to dense 2D weight matrices to suppress random-matrix bulk noise while preserving BBP signal spikes.
 2. Pushes each `D_l` forward into output space via 1 forward-only finite difference:
        `u_l = (f(theta + h D_l) - f(theta)) / h`
    (NO `create_graph=True` / NO 2nd-order AD!).
-3. Forms the exact `L x L` output-metric Gram matrix (ALWAYS PSD, even at non-convex saddles):
-   - MSE: `C_{lk} = (1/N) <u_l, u_k>`, `b_l = (1/N) <u_l, f - y>`
-   - Cross-Entropy / LM: `C_{lk} = E_n[Cov_{p_n}(u_{l,n}, u_{k,n})]`,
-                         `b_l = E_n[E_{p_n}[u_{l,n}] - u_{l,n,y_n}]`
-4. Solves `(C + damp * diag(C)) eta* = b` for the **exact jointly-optimal per-layer learning rate
-   vector `eta* = (eta_1*, ..., eta_L*)`** accounting for ALL cross-layer interference (including
-   counter-steering acceleration when `C_{lk} < 0` and automatic dampening when `C_{lk} > 0`).
+3. Splits the already-computed output tangents into two equal Čech charts (zero extra forward
+   passes!) to obtain `C^(1), C^(2)` and the exact `K=2` Čech curvature cocycle:
+       `delta_l = 0.5 * |C^(1)_{ll} - C^(2)_{ll}|`.
+4. Solves `(C + diag(damp * diag(C) + cech_lambda * delta)) eta* = b` for the **exact
+   jointly-optimal per-layer learning rate vector `eta* = (eta_1*, ..., eta_L*)`** accounting
+   for ALL cross-layer interference AND chart-to-chart curvature non-gluing.
 """
 
 from __future__ import annotations
 
+import math
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
+
+_MP_MED_CACHE: Dict[Tuple[int, int], float] = {}
+
+
+def mp_bulk_median(m: int, n: int) -> float:
+    """Return `sqrt(mu_beta)` where `mu_beta` is the median of the Marchenko-Pastur law
+    for aspect ratio `beta = min(m, n) / max(m, n)` (Gavish & Donoho 2014).
+    """
+    lo_dim, hi_dim = (m, n) if m <= n else (n, m)
+    key = (int(lo_dim), int(hi_dim))
+    cached = _MP_MED_CACHE.get(key)
+    if cached is not None:
+        return cached
+    beta = key[0] / float(key[1])
+    lo = (1.0 - math.sqrt(beta)) ** 2
+    hi = (1.0 + math.sqrt(beta)) ** 2
+    xs = np.linspace(lo, hi, 201)
+    dx = xs[1] - xs[0]
+    dens = np.sqrt(np.maximum(0.0, (hi - xs) * (xs - lo))) / (
+        2.0 * math.pi * beta * np.maximum(xs, 1e-12)
+    )
+    cdf = np.cumsum(dens) * dx
+    cdf = cdf / cdf[-1]
+    idx = int(np.searchsorted(cdf, 0.5))
+    val = math.sqrt(float(xs[min(idx, len(xs) - 1)]))
+    _MP_MED_CACHE[key] = val
+    return val
 
 
 def solve_tangent_gram(
@@ -40,13 +71,95 @@ def solve_tangent_gram(
     return np.clip(eta, 0.0, float(max_eta))
 
 
+def solve_cech_tangent_gram(
+    C1: np.ndarray,
+    C2: np.ndarray,
+    b: np.ndarray,
+    damp: float = 0.25,
+    cech_lambda: float = 0.5,
+    max_eta: float = 0.2,
+    eps: float = 1e-8,
+) -> np.ndarray:
+    """Solve Čech Curvature-Cocycle Glued Tangent-Space Gram system:
+        `(C + diag(damp * diag(C) + cech_lambda * 0.5 * |diag(C1) - diag(C2)|)) eta = b`,
+    where `C = 0.5 * (C1 + C2)`. When `C1 == C2`, reduces identically to `solve_tangent_gram`.
+    """
+    C1 = 0.5 * (np.asarray(C1, dtype=np.float64) + np.asarray(C1, dtype=np.float64).T)
+    C2 = 0.5 * (np.asarray(C2, dtype=np.float64) + np.asarray(C2, dtype=np.float64).T)
+    b = np.asarray(b, dtype=np.float64)
+    C = 0.5 * (C1 + C2)
+    delta_cech = 0.5 * np.abs(np.diag(C1) - np.diag(C2))
+    diag_C = np.maximum(np.diag(C), eps)
+    C_reg = C + np.diag(float(damp) * diag_C + float(cech_lambda) * delta_cech)
+    eta = np.linalg.solve(C_reg, b)
+    return np.clip(eta, 0.0, float(max_eta))
+
+
 try:
     import torch
     import torch.nn as nn
     import torch.nn.functional as F
 
+    def spectral_mp_shrink(
+        Z: torch.Tensor,
+        mode: str = "emp_gd",
+    ) -> torch.Tensor:
+        """Apply Empirical Gavish-Donoho Marchenko-Pastur spectral shrinkage to a 2D matrix `Z`.
+
+        Supported `mode`:
+        - `"none"`: identity
+        - `"emp_gd"`: exact Gavish-Donoho (2017) optimal Frobenius singular-value shrinker
+        - `"emp_js"`: Marchenko-Pastur James-Stein bulk annihilation `s * max(0, 1 - sigma_mp^2/s^2)`
+        - `"emp_wiener"`: smooth Spectral Wiener SNR filter `s * s^2 / (s^2 + sigma_mp^2)`
+        - `"emp_wiener_polar"`: norm-preserving Wiener-gated Polar orthogonalization
+        """
+        if mode == "none" or Z.ndim != 2 or min(Z.shape) < 2:
+            return Z
+        m, n = int(Z.shape[0]), int(Z.shape[1])
+        orig_norm = float(Z.norm().item())
+        if orig_norm < 1e-12:
+            return Z
+        U, s, Vh = torch.linalg.svd(Z, full_matrices=False)
+        s_med = float(torch.median(s).item())
+        sqrt_mu = mp_bulk_median(m, n)
+        sigma_hat = s_med / (math.sqrt(max(m, n)) * sqrt_mu + 1e-12)
+        sigma_mp = sigma_hat * (math.sqrt(m) + math.sqrt(n))
+
+        if mode == "emp_gd":
+            s2 = s * s
+            sh2 = sigma_hat * sigma_hat
+            rad = (s2 - sh2 * (m + n)) ** 2 - 4.0 * m * n * (sh2 * sh2)
+            mask = (s > sigma_mp) & (rad > 0.0)
+            s_new = torch.where(
+                mask,
+                torch.sqrt(torch.clamp(rad, min=0.0)) / (s + 1e-12),
+                torch.zeros_like(s),
+            )
+        elif mode == "emp_js":
+            w = torch.clamp(1.0 - (sigma_mp * sigma_mp) / (s * s + 1e-12), min=0.0)
+            s_new = s * w
+        elif mode == "emp_wiener":
+            s2 = s * s
+            w = s2 / (s2 + sigma_mp * sigma_mp + 1e-12)
+            s_new = s * w
+        elif mode == "emp_wiener_polar":
+            s2 = s * s
+            w = s2 / (s2 + sigma_mp * sigma_mp + 1e-12)
+            s_new = w
+        else:
+            raise ValueError(f"Unknown spectral_mode: {mode!r}")
+
+        new_norm = float(s_new.norm().item())
+        if new_norm < 1e-12:
+            return torch.zeros_like(Z)
+        if mode == "emp_wiener_polar":
+            s_new = s_new * (orig_norm / new_norm)
+        return (U * s_new.unsqueeze(0)) @ Vh
+
     class AdelTangentGramLR:
-        """PyTorch implementation of Law 26 (`Adel-TangentGramLR`).
+        """PyTorch implementation of Law 26 (`Adel-TangentGramLR`) with Čech Curvature-Cocycle
+        Metric Damping (`cech_lambda=0.5`, zero extra forward passes) and optional Empirical
+        Marchenko-Pastur Spectral Shrinkage (`spectral_mode`).
 
         Zero manually tuned learning rate, zero 2nd-order autograd!
         Supports both `step_mse(x, y)` and `step_ce(x, y)` (language models / classifiers).
@@ -59,24 +172,30 @@ try:
             beta2: float = 0.999,
             solve_interval: int = 15,
             damp: float = 0.25,
+            cech_lambda: float = 0.5,
             eps_fd: float = 1e-3,
             max_eta: float = 0.2,
             sub_batch: int = 2,
             ema_eta: float = 0.6,
             weight_decay: float = 0.0,
+            spectral_mode: str = "none",
         ):
             self.model = model
-            self.params: List[nn.Parameter] = [p for p in model.parameters() if p.requires_grad]
+            named = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
+            self.names: List[str] = [n for n, _ in named]
+            self.params: List[nn.Parameter] = [p for _, p in named]
             self.L = len(self.params)
             self.beta1 = float(beta1)
             self.beta2 = float(beta2)
             self.solve_interval = int(solve_interval)
             self.damp = float(damp)
+            self.cech_lambda = float(cech_lambda)
             self.eps_fd = float(eps_fd)
             self.max_eta = float(max_eta)
             self.sub_batch = int(sub_batch)
             self.ema_eta = float(ema_eta)
             self.weight_decay = float(weight_decay)
+            self.spectral_mode = str(spectral_mode)
             self.t = 0
             self.m = [torch.zeros_like(p) for p in self.params]
             self.v = [torch.zeros_like(p) for p in self.params]
@@ -95,7 +214,17 @@ try:
                     self.v[i].mul_(self.beta2).addcmul_(g, g, value=1.0 - self.beta2)
                     m_hat = self.m[i] / bc1
                     v_hat = self.v[i] / bc2
-                    dirs.append(m_hat / (torch.sqrt(v_hat) + 1e-8))
+                    Z = m_hat / (torch.sqrt(v_hat) + 1e-8)
+                    if (
+                        self.spectral_mode != "none"
+                        and Z.ndim == 2
+                        and min(Z.shape) >= 2
+                        and max(Z.shape) <= 16 * min(Z.shape)
+                        and "emb" not in self.names[i]
+                        and "head" not in self.names[i]
+                    ):
+                        Z = spectral_mp_shrink(Z, mode=self.spectral_mode)
+                    dirs.append(Z)
             return dirs
 
         def _apply_step(self, dirs: List[torch.Tensor]) -> None:
@@ -107,7 +236,7 @@ try:
                     p.add_(D, alpha=-e)
 
         def step_mse(self, x: torch.Tensor, y: torch.Tensor) -> Dict[str, float]:
-            """One training step for MSE regression with exact Tangent-Space Gram LR solve."""
+            """One training step for MSE regression with Čech Tangent-Space Gram LR solve."""
             self.t += 1
             out = self.model(x)
             loss = F.mse_loss(out, y)
@@ -118,6 +247,8 @@ try:
                 with torch.no_grad():
                     f0 = out.detach()
                     r = (f0 - y).reshape(-1)
+                    N = r.shape[0]
+                    half = N // 2
                     U = []
                     for p, D in zip(self.params, dirs):
                         dnorm = float(D.norm().item())
@@ -130,16 +261,25 @@ try:
                         p.add_(D, alpha=-h)
                         U.append(((f1 - f0) / h).reshape(-1))
                     U_mat = torch.stack(U, dim=1)
-                    C = (U_mat.T @ U_mat).double().cpu().numpy()
-                    b = (U_mat.T @ r).double().cpu().numpy()
-                    eta_new = solve_tangent_gram(C, b, damp=self.damp, max_eta=self.max_eta)
+                    if self.cech_lambda > 0.0 and half >= 1:
+                        U1, U2 = U_mat[:half], U_mat[half : 2 * half]
+                        C1 = ((U1.T @ U1) / float(half)).double().cpu().numpy()
+                        C2 = ((U2.T @ U2) / float(half)).double().cpu().numpy()
+                        b = ((U_mat.T @ r) / float(N)).double().cpu().numpy()
+                        eta_new = solve_cech_tangent_gram(
+                            C1, C2, b, damp=self.damp, cech_lambda=self.cech_lambda, max_eta=self.max_eta
+                        )
+                    else:
+                        C = ((U_mat.T @ U_mat) / float(N)).double().cpu().numpy()
+                        b = ((U_mat.T @ r) / float(N)).double().cpu().numpy()
+                        eta_new = solve_tangent_gram(C, b, damp=self.damp, max_eta=self.max_eta)
                     self.etas = eta_new if self.t == 1 else (self.ema_eta * self.etas + (1.0 - self.ema_eta) * eta_new)
 
             self._apply_step(dirs)
             return {"loss": float(loss.item()), "eta_mean": float(np.mean(self.etas))}
 
         def step_ce(self, x: torch.Tensor, y: torch.Tensor) -> Dict[str, float]:
-            """One training step for Cross-Entropy / LM with exact Softmax-Covariance Tangent Gram solve."""
+            """One training step for Cross-Entropy / LM with Čech Softmax-Covariance Tangent Gram solve."""
             self.t += 1
             logits = self.model(x)
             V = logits.shape[-1]
@@ -154,15 +294,17 @@ try:
                     ys = y[:sb].reshape(-1)
                     f0 = logits[:sb].detach().reshape(-1, V)
                     N = f0.shape[0]
+                    half = N // 2
                     p0 = F.softmax(f0, dim=-1)
                     sqrt_p = torch.sqrt(p0)
-                    W_cols = []
+                    W1_cols, W2_cols = [], []
                     b = np.zeros(self.L, dtype=np.float64)
                     arN = torch.arange(N, device=f0.device)
                     for l, (p, D) in enumerate(zip(self.params, dirs)):
                         dnorm = float(D.norm().item())
                         if dnorm < 1e-12:
-                            W_cols.append(torch.zeros(N * V, device=f0.device, dtype=f0.dtype))
+                            W1_cols.append(torch.zeros(half * V, device=f0.device, dtype=f0.dtype))
+                            W2_cols.append(torch.zeros(half * V, device=f0.device, dtype=f0.dtype))
                             continue
                         h = self.eps_fd / dnorm
                         p.add_(D, alpha=h)
@@ -172,10 +314,21 @@ try:
                         mean_u = (p0 * u_l).sum(dim=-1, keepdim=True)
                         u_y = u_l[arN, ys]
                         b[l] = float((mean_u.squeeze(-1) - u_y).mean().item())
-                        W_cols.append((sqrt_p * (u_l - mean_u)).reshape(-1))
-                    W_mat = torch.stack(W_cols, dim=1)
-                    C = ((W_mat.T @ W_mat) / float(N)).double().cpu().numpy()
-                    eta_new = solve_tangent_gram(C, b, damp=self.damp, max_eta=self.max_eta)
+                        W = sqrt_p * (u_l - mean_u)
+                        W1_cols.append(W[:half].reshape(-1))
+                        W2_cols.append(W[half : 2 * half].reshape(-1))
+                    W1 = torch.stack(W1_cols, dim=1)
+                    W2 = torch.stack(W2_cols, dim=1)
+                    C1 = ((W1.T @ W1) / float(half)).double().cpu().numpy()
+                    C2 = ((W2.T @ W2) / float(half)).double().cpu().numpy()
+                    if self.cech_lambda > 0.0:
+                        eta_new = solve_cech_tangent_gram(
+                            C1, C2, b, damp=self.damp, cech_lambda=self.cech_lambda, max_eta=self.max_eta
+                        )
+                    else:
+                        eta_new = solve_tangent_gram(
+                            0.5 * (C1 + C2), b, damp=self.damp, max_eta=self.max_eta
+                        )
                     self.etas = eta_new if self.t == 1 else (self.ema_eta * self.etas + (1.0 - self.ema_eta) * eta_new)
 
             self._apply_step(dirs)
@@ -186,3 +339,4 @@ try:
 
 except ImportError:
     AdelTangentGramLR = None  # type: ignore
+    spectral_mp_shrink = None  # type: ignore

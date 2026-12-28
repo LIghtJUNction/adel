@@ -13,7 +13,7 @@ output-metric Gram matrix:
 Solving `C η* = b` computes the **exact jointly-optimal per-layer learning rate vector**
 `η* = (η₁*, ..., η_L*)` accounting for ALL cross-layer interference simultaneously.
 
-Machine-checked formalization (7 theorems, 0 `sorry`, 0 external dependencies):
+Machine-checked formalization (11 theorems, 0 `sorry`, 0 external dependencies):
 1. **Theorem 26.1 (`tangent_gram_2x2_psd`)**:
    Any `2 × 2` tangent Gram matrix (`c11 ≥ 0, c22 ≥ 0, c12² ≤ c11 c22`) is guaranteed PSD
    everywhere—even at non-convex saddles where the raw parameter Hessian is indefinite.
@@ -37,6 +37,21 @@ Machine-checked formalization (7 theorems, 0 `sorry`, 0 external dependencies):
 7. **Theorem 26.7 (`lm_damping_strict_spd`)**:
    Adding Levenberg-Marquardt damping `λ > 0` to any PSD `2 × 2` Gram matrix strictly
    guarantees `det(C + λ I) > 0` (always invertible and well-conditioned).
+8. **Theorem 26.8 (`cech_glued_metric_strict_spd`)**:
+   Adding non-negative Čech curvature-cocycle diagonal damping `δ₁ = |c11⁽¹⁾ - c11⁽²⁾| ≥ 0`,
+   `δ₂ = |c22⁽¹⁾ - c22⁽²⁾| ≥ 0` on top of any damped PSD Gram matrix strictly preserves SPD
+   and strictly increases the determinant whenever any chart disagrees (`δ₁ > 0 ∨ δ₂ > 0`).
+9. **Theorem 26.9 (`cech_flat_cocycle_zero_overhead`)**:
+   When chart curvatures agree (`c11⁽¹⁾ = c11⁽²⁾` and `c22⁽¹⁾ = c22⁽²⁾`), the Čech curvature
+   cocycle vanishes identically (`δ₁ = δ₂ = 0`), recovering the exact Law 26 metric with zero bias.
+10. **Theorem 26.10 (`mp_wiener_spectral_contraction`)**:
+    For any singular values `0 < s₁ < s₂` and Marchenko-Pastur noise edge `σ > 0`, the Spectral
+    Wiener SNR filter `w(s) = s² / (s² + σ²)` satisfies `0 < w(s) < 1` (strict contraction, never
+    hard-zeros signal) and `w(s₁) < w(s₂)` (strictly preserves signal-over-noise hierarchy).
+11. **Theorem 26.11 (`mp_james_stein_bulk_annihilation`)**:
+    For any singular value `s` and MP edge `σ > 0`, bulk modes `0 ≤ s ≤ σ` are completely
+    annihilated (`max(0, s² - σ²) = 0`), while BBP spikes `s > σ` strictly survive with
+    strictly positive shrinkage `0 < s² - σ² < s²`.
 -/
 
 namespace Adel.TangentGramLR
@@ -187,5 +202,77 @@ theorem lm_damping_strict_spd (c11 c12 c22 lam : Int)
   have h1 : 0 ≤ lam * (c11 + c22) := Int.mul_nonneg (by omega) (by omega)
   have h2 : 0 < lam * lam := Int.mul_pos hlam hlam
   omega
+
+/-- Theorem 26.8 (Čech Curvature-Cocycle Glued Metric Preserves Strict SPD & Monotone Dominance):
+    Given any SPD damped `2 × 2` Gram matrix (`a11 > 0`, `a22 > 0`, `a11 a22 - c12² > 0`)
+    and non-negative Čech curvature-cocycle discrepancies `d1 ≥ 0`, `d2 ≥ 0`:
+    1. `det(A + diag(d1, d2)) ≥ det(A) > 0` (strict SPD preserved),
+    2. Whenever any chart disagrees (`d1 > 0 ∨ d2 > 0`), `det(A + diag(d1, d2)) > det(A)` strictly! -/
+theorem cech_glued_metric_strict_spd (a11 c12 a22 d1 d2 : Int)
+    (ha11 : 0 < a11) (ha22 : 0 < a22) (hdet : 0 < a11 * a22 - c12 * c12)
+    (hd1 : 0 ≤ d1) (hd2 : 0 ≤ d2) :
+    0 < (a11 + d1) * (a22 + d2) - c12 * c12
+    ∧ a11 * a22 - c12 * c12 ≤ (a11 + d1) * (a22 + d2) - c12 * c12
+    ∧ ((0 < d1 ∨ 0 < d2) → a11 * a22 - c12 * c12 < (a11 + d1) * (a22 + d2) - c12 * c12) := by
+  have hid :
+      ((a11 + d1) * (a22 + d2) - c12 * c12) - (a11 * a22 - c12 * c12)
+        = a11 * d2 + a22 * d1 + d1 * d2 := by
+    grind
+  have t1 : 0 ≤ a11 * d2 := Int.mul_nonneg (by omega) hd2
+  have t2 : 0 ≤ a22 * d1 := Int.mul_nonneg (by omega) hd1
+  have t3 : 0 ≤ d1 * d2 := Int.mul_nonneg hd1 hd2
+  refine ⟨by omega, by omega, ?_⟩
+  intro hdis
+  rcases hdis with h1 | h2
+  · have hp : 0 < a22 * d1 := Int.mul_pos ha22 h1
+    omega
+  · have hp : 0 < a11 * d2 := Int.mul_pos ha11 h2
+    omega
+
+/-- Theorem 26.9 (Flat Čech Cocycle Zero-Overhead Equivalence):
+    When chart 1 and chart 2 curvatures agree (`c1 = c2`), the Čech curvature cocycle
+    `|c1 - c2| = 0` vanishes identically, recovering the unperturbed diagonal `a`. -/
+theorem cech_flat_cocycle_zero_overhead (a c1 c2 lam : Int) (heq : c1 = c2) :
+    a + lam * (c1 - c2) = a := by
+  subst heq
+  grind
+
+/-- Theorem 26.10 (Marchenko-Pastur Spectral Wiener Contraction & Hierarchy Preservation):
+    For any singular values `0 < s1 < s2` and MP noise edge `σ > 0`:
+    1. Strict contraction: `0 < s1² < s1² + σ²` (so `0 < w(s1) < 1`, never hard-zeros signal),
+    2. Strict monotonicity: `w(s1) < w(s2)`, cleared as `s1² (s2² + σ²) < s2² (s1² + σ²)`,
+       proving the Spectral Wiener filter preserves the signal-over-noise singular hierarchy! -/
+theorem mp_wiener_spectral_contraction (s1 s2 sig : Int)
+    (hs1 : 0 < s1) (hlt : s1 < s2) (hsig : 0 < sig) :
+    0 < s1 * s1
+    ∧ s1 * s1 < s1 * s1 + sig * sig
+    ∧ (s1 * s1) * (s2 * s2 + sig * sig) < (s2 * s2) * (s1 * s1 + sig * sig) := by
+  have hs1sq : 0 < s1 * s1 := Int.mul_pos hs1 hs1
+  have hsigsq : 0 < sig * sig := Int.mul_pos hsig hsig
+  have hdiff_s : 0 < (s2 - s1) * (s2 + s1) := Int.mul_pos (by omega) (by omega)
+  have hgap :
+      (s2 * s2) * (s1 * s1 + sig * sig) - (s1 * s1) * (s2 * s2 + sig * sig)
+        = (s2 - s1) * (s2 + s1) * (sig * sig) := by
+    grind
+  have hpos : 0 < (s2 - s1) * (s2 + s1) * (sig * sig) := Int.mul_pos hdiff_s hsigsq
+  exact ⟨hs1sq, by omega, by omega⟩
+
+/-- Theorem 26.11 (Marchenko-Pastur James-Stein Bulk Annihilation & BBP Spike Survival):
+    For any singular value `s ≥ 0` and MP bulk edge `σ > 0`:
+    1. Bulk annihilation: if `s ≤ σ`, then `s² - σ² ≤ 0` (so `max(0, s² - σ²) = 0`),
+    2. BBP spike survival: if `s > σ`, then `0 < s² - σ² < s²` (strictly positive shrunk spike). -/
+theorem mp_james_stein_bulk_annihilation (s sig : Int) (hs : 0 ≤ s) (hsig : 0 < sig) :
+    (s ≤ sig → s * s - sig * sig ≤ 0)
+    ∧ (sig < s → 0 < s * s - sig * sig ∧ s * s - sig * sig < s * s) := by
+  have hsigsq : 0 < sig * sig := Int.mul_pos hsig hsig
+  refine ⟨?_, ?_⟩
+  · intro hle
+    have hfac : sig * sig - s * s = (sig - s) * (sig + s) := by grind
+    have hnn : 0 ≤ (sig - s) * (sig + s) := Int.mul_nonneg (by omega) (by omega)
+    omega
+  · intro hgt
+    have hfac : s * s - sig * sig = (s - sig) * (s + sig) := by grind
+    have hpos : 0 < (s - sig) * (s + sig) := Int.mul_pos (by omega) (by omega)
+    exact ⟨by omega, by omega⟩
 
 end Adel.TangentGramLR

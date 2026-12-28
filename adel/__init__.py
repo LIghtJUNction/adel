@@ -24,7 +24,10 @@ from .oneshot_lr import (
 )
 from .tangent_gram_lr import (
     AdelTangentGramLR,
+    mp_bulk_median,
+    solve_cech_tangent_gram,
     solve_tangent_gram,
+    spectral_mp_shrink,
 )
 from .gated_delta import (
     GatedDeltaHouseholderMixer,
@@ -51,5 +54,8 @@ __all__ = [
     "AdelOneShotLR",
     "compute_oneshot_batch_lr",
     "AdelTangentGramLR",
+    "mp_bulk_median",
+    "solve_cech_tangent_gram",
     "solve_tangent_gram",
+    "spectral_mp_shrink",
 ]

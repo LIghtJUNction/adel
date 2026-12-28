@@ -252,7 +252,7 @@ def check_invariants():
     assert np.all(eta_tug == 0.0) and np.all(snr_tug == 0.0)
     print(f"  [PASS] Law 25 Adel-OneShotLR: 1-step quad gain={l25_0/max(l25_1,1e-30):.2e}x, exact tug-of-war freeze (eta=0.0)")
     # Law 26: Output Tangent-Space Covariance Gram Inter-Layer Optimal LR (Adel-TangentGramLR)
-    from adel.tangent_gram_lr import solve_tangent_gram
+    from adel.tangent_gram_lr import mp_bulk_median, solve_cech_tangent_gram, solve_tangent_gram, spectral_mp_shrink
     # Coupled 2-layer Gram matrix with anti-correlated off-diagonal c12 < 0 (Theorem 26.3 & 26.4)
     C26 = np.array([[4.0, -2.0], [-2.0, 4.0]])
     b26 = np.array([1.0, 1.0])
@@ -273,7 +273,25 @@ def check_invariants():
     C_ce26 = (W26.T @ W26) / 16.0
     min_eig26 = float(np.min(np.linalg.eigvalsh(C_ce26)))
     assert min_eig26 >= -1e-12
-    print(f"  [PASS] Law 26 Adel-TangentGramLR: coupled Q={q_coupled:.3f}>diag {q_diag:.3f} (boost {eta_coupled[0]:.2f}>{eta_diag[0]:.2f}), CE-Gram min_eig={min_eig26:.2e}>=0")
+    # Verify Čech curvature-cocycle flat-chart identity & strict damping (Theorems 26.8 & 26.9)
+    eta_flat = solve_cech_tangent_gram(C26, C26, b26, damp=0.25, cech_lambda=0.5, max_eta=10.0)
+    eta_ref = solve_tangent_gram(C26, b26, damp=0.25, max_eta=10.0)
+    assert np.allclose(eta_flat, eta_ref, atol=1e-12)
+    C26_a = np.array([[6.0, -2.0], [-2.0, 4.0]])
+    C26_b = np.array([[2.0, -2.0], [-2.0, 4.0]])
+    eta_cech = solve_cech_tangent_gram(C26_a, C26_b, b26, damp=0.25, cech_lambda=0.5, max_eta=10.0)
+    assert eta_cech[0] < eta_ref[0]  # Chart disagreement on layer 0 strictly damps eta_0
+    # Verify Empirical MP bulk median & Spectral Wiener/JS shrinkage (Theorems 26.10 & 26.11)
+    assert 0.5 < mp_bulk_median(64, 64) < 1.2
+    if spectral_mp_shrink is not None:
+        import torch
+        Z_mp = torch.randn(32, 32) * 0.2
+        Z_mp[:, 0] += 5.0  # strong rank-1 BBP spike
+        Z_w = spectral_mp_shrink(Z_mp, mode="emp_wiener")
+        Z_gd = spectral_mp_shrink(Z_mp, mode="emp_gd")
+        assert 0.0 < float(Z_w.norm()) < float(Z_mp.norm())
+        assert 0.0 < float(Z_gd.norm()) < float(Z_mp.norm())
+    print(f"  [PASS] Law 26 Adel-TangentGramLR (+Čech+MP): coupled Q={q_coupled:.3f}>diag {q_diag:.3f}, CE min_eig={min_eig26:.2e}>=0, Čech flat=exact & damped ({eta_cech[0]:.3f}<{eta_ref[0]:.3f})")
 
 
 def check_gradients():
