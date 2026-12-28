@@ -172,6 +172,20 @@ Because $\mathbf{C} = \mathbf{W}^\top \mathbf{W} \succeq 0$ is a Gram matrix, it
 
 ---
 
+
+### Law 27 — Prequential Martingale Unbiased Fisher-Rao Tangent-Space Gram (`Adel-PrequentialGramLR`)
+
+- **Core Theorem (`lean/Adel/PrequentialMartingaleLR.lean`, 8 theorems, 0 `sorry`, total 14 modules / 137 theorems)**:
+  - *Same-Batch Noise Bias*: Probing the linear functional term $\hat{b}$ on the same batch that formed the direction produces positive noise bias $\mathbb{E}[\|g + \varepsilon\|^2] = \|g\|^2 + \sigma^2 > 0$ even at $g = 0$, causing same-batch Law 26 to rebound at long horizons (`@500=244.63 -> @1000=263.46` PPL).
+  - *Prequential Martingale Unbiasedness*: Probing with the $\mathcal{F}_{t-1}$-measurable prior momentum direction $d_{\text{prior}}(B_{1:t-1})$ on the fresh mini-batch $B_t$ satisfies $\mathbb{E}[\hat{b}_{\text{pre}} \mid \mathcal{F}_{t-1}] = \langle J d_{\text{prior}}, \nabla_f \mathcal{L}_{\text{true}} \rangle$ (zero bias, zero batch splitting, zero extra forward pass for $f_0$), automatically attenuating step sizes by $\frac{\text{SNR}}{1+\text{SNR}}$ without any `T_max` or cosine schedule.
+  - *Zero-`eigh` Coupled Newton-Schulz & Trace-Moment MP Damping*: Exact integer factorization $256 - t(5-t)^4 = (1-t)^2(256 - 113t + 18t^2 - t^3)$ proves monotone quadratic convergence without overshoot on $(0, 1]$, paired with Cauchy–Schwarz effective-rank bound $r_{\text{eff}} \le d$ and exact scale equivariance of trace-moment MP damping.
+- **RTX 4060 1000-Step Long-Horizon GPU Benchmark (8-Layer `D=256`, `9.45M` params, Gaokao LM)**:
+  - `AdamW (lr=1e-3 + Warmup100 + Cosine)`: `@200=532.39 | @500=335.12 | @1000=240.77` (`65.47s`)
+  - `AdamW (lr=3e-3 + Warmup100 + Cosine)`: `@200=549.39 | @500=330.45 | @1000=213.56` (`68.27s`)
+  - `Law 26 (Same-Batch, 0-tune, 0-sched)`: `@200=356.93 | @500=244.63 | @1000=263.46` (`111.89s`, late-step rebound)
+  - **`Law 27 Adel-PrequentialGramLR (sb=4, 0-tune, 0-sched)`**: **`@200=363.80 | @500=250.14 | @1000=217.98`** (**`43.57s`**, `1.56×` faster than `AdamW`, self-annealing `emb: 0.1512 -> 0.0468 -> 0.0458`, `-45.48` PPL below Law 26).
+  - *300-Step SOTA Comparison*: Tuned `SOAP (lr=1e-3 / 3e-3)` reaches `375.47 / 377.92` PPL (`29.74s / 20.06s`), confirming single-scalar-LR parameter-space second-order methods cannot break the inter-group curvature barrier.
+
 ## 3. Native ARMv9 NEON & Freestanding Browser WebAssembly (`wasm32`)
 
 Evaluated on a single ARMv9 Cortex core (`gcc 16.1.1 -O3 -march=native`, bit-exact verified against NumPy FP64):

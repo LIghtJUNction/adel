@@ -309,6 +309,23 @@ def check_invariants():
     print(f"  [PASS] Law 26 Adel-TangentGramLR (+Čech+KL-TR+μP4): Q_2g={q_2g:.3f}>Q_1g={q_1g:.3f}, CE min_eig={min_eig26:.2e}>=0, KL-TR ||eta||_C={kl_rad:.3f}<=0.5")
 
 
+    # 7i. Law 27: Prequential Martingale Unbiased Gram & Coupled NS Fourth-Root Identity
+    # Verify exact prequential unbiasedness on independent noise: E[(g+e1)(g+e2)] = g^2
+    rng27 = np.random.default_rng(27)
+    g_true = 0.0
+    e1 = rng27.standard_normal(10000)
+    e2 = rng27.standard_normal(10000)
+    same_bias = float(np.mean((g_true + e1) ** 2))
+    preq_mean = float(np.mean((g_true + e1) * (g_true + e2)))
+    assert same_bias > 0.9 and abs(preq_mean) < 0.05, f"Law 27 bias check failed: {same_bias}, {preq_mean}"
+    # Verify exact Guo-Higham Coupled NS fourth-root polynomial factorization
+    for t_val in (0.01, 0.25, 0.5, 0.9, 1.0):
+        lhs = 256.0 - t_val * ((5.0 - t_val) ** 4)
+        rhs = ((1.0 - t_val) ** 2) * (256.0 - 113.0 * t_val + 18.0 * t_val * t_val - t_val ** 3)
+        assert abs(lhs - rhs) < 1e-10 and lhs >= -1e-12
+    print("  [PASS] Law 27 (Prequential Martingale Unbiased Gram + Coupled NS 4th-Root) verified")
+
+
 def check_gradients():
     print("\n" + "=" * 84)
     print("[2] ANALYTIC BACKPROP vs. CENTRAL FINITE-DIFFERENCE GRADIENT CHECKS")

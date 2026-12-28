@@ -217,6 +217,7 @@ try:
             spectral_mode: str = "none",
             delta_kl: float = 0.5,
             grouping: str = "full",
+            prequential: bool = False,
         ):
             self.model = model
             named = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
@@ -236,6 +237,7 @@ try:
             self.spectral_mode = str(spectral_mode)
             self.delta_kl = float(delta_kl)
             self.grouping = str(grouping)
+            self.prequential = bool(prequential)
             if self.grouping == "full":
                 self.groups: List[Tuple[str, List[int]]] = [(n, [i]) for i, n in enumerate(self.names)]
             elif self.grouping == "mup4":
@@ -250,6 +252,16 @@ try:
             self.v = [torch.zeros_like(p) for p in self.params]
             self.group_etas = np.full(self.G, 1e-3, dtype=np.float64)
             self.etas = np.full(self.L, 1e-3, dtype=np.float64)
+
+        def _prior_dirs(self) -> List[torch.Tensor]:
+            """Return F_{t-1}-measurable prior Adam direction before updating m, v with current batch."""
+            bc1_prev = 1.0 - self.beta1 ** (self.t - 1)
+            bc2_prev = 1.0 - self.beta2 ** (self.t - 1)
+            with torch.no_grad():
+                return [
+                    (self.m[i] / bc1_prev) / (torch.sqrt(self.v[i] / bc2_prev) + 1e-8)
+                    for i in range(self.L)
+                ]
 
         def _update_dirs(self, grads: Tuple[Optional[torch.Tensor], ...]) -> List[torch.Tensor]:
             bc1 = 1.0 - self.beta1 ** self.t
@@ -293,12 +305,15 @@ try:
         def step_mse(self, x: torch.Tensor, y: torch.Tensor) -> Dict[str, float]:
             """One training step for MSE regression with Čech Tangent-Space Gram LR solve."""
             self.t += 1
+            do_solve = (self.t == 1 or self.t % self.solve_interval == 0)
+            pdirs_pre = self._prior_dirs() if (do_solve and self.prequential and self.t > 1) else None
             out = self.model(x)
             loss = F.mse_loss(out, y)
             grads = torch.autograd.grad(loss, self.params, allow_unused=True)
             dirs = self._update_dirs(grads)
 
-            if self.t == 1 or self.t % self.solve_interval == 0:
+            if do_solve:
+                pdirs = pdirs_pre if pdirs_pre is not None else dirs
                 with torch.no_grad():
                     f0 = out.detach()
                     r = (f0 - y).reshape(-1)
@@ -306,16 +321,16 @@ try:
                     half = N // 2
                     U = []
                     for _, idxs in self.groups:
-                        dnorm = math.sqrt(sum(float(dirs[i].norm().item()) ** 2 for i in idxs))
+                        dnorm = math.sqrt(sum(float(pdirs[i].norm().item()) ** 2 for i in idxs))
                         if dnorm < 1e-12:
                             U.append(torch.zeros_like(r))
                             continue
                         h = self.eps_fd / dnorm
                         for i in idxs:
-                            self.params[i].add_(dirs[i], alpha=h)
+                            self.params[i].add_(pdirs[i], alpha=h)
                         f1 = self.model(x)
                         for i in idxs:
-                            self.params[i].add_(dirs[i], alpha=-h)
+                            self.params[i].add_(pdirs[i], alpha=-h)
                         U.append(((f1 - f0) / h).reshape(-1))
                     U_mat = torch.stack(U, dim=1)
                     if self.cech_lambda > 0.0 and half >= 1:
@@ -339,13 +354,16 @@ try:
         def step_ce(self, x: torch.Tensor, y: torch.Tensor) -> Dict[str, float]:
             """One training step for Cross-Entropy / LM with Čech Softmax-Covariance Tangent Gram solve."""
             self.t += 1
+            do_solve = (self.t == 1 or self.t % self.solve_interval == 0)
+            pdirs_pre = self._prior_dirs() if (do_solve and self.prequential and self.t > 1) else None
             logits = self.model(x)
             V = logits.shape[-1]
             loss = F.cross_entropy(logits.reshape(-1, V), y.reshape(-1))
             grads = torch.autograd.grad(loss, self.params, allow_unused=True)
             dirs = self._update_dirs(grads)
 
-            if self.t == 1 or self.t % self.solve_interval == 0:
+            if do_solve:
+                pdirs = pdirs_pre if pdirs_pre is not None else dirs
                 with torch.no_grad():
                     sb = min(self.sub_batch, x.shape[0])
                     xs = x[:sb]
@@ -359,17 +377,17 @@ try:
                     b = np.zeros(self.G, dtype=np.float64)
                     arN = torch.arange(N, device=f0.device)
                     for g_idx, (_, idxs) in enumerate(self.groups):
-                        dnorm = math.sqrt(sum(float(dirs[i].norm().item()) ** 2 for i in idxs))
+                        dnorm = math.sqrt(sum(float(pdirs[i].norm().item()) ** 2 for i in idxs))
                         if dnorm < 1e-12:
                             W1_cols.append(torch.zeros(half * V, device=f0.device, dtype=f0.dtype))
                             W2_cols.append(torch.zeros(half * V, device=f0.device, dtype=f0.dtype))
                             continue
                         h = self.eps_fd / dnorm
                         for i in idxs:
-                            self.params[i].add_(dirs[i], alpha=h)
+                            self.params[i].add_(pdirs[i], alpha=h)
                         f1 = self.model(xs).reshape(-1, V)
                         for i in idxs:
-                            self.params[i].add_(dirs[i], alpha=-h)
+                            self.params[i].add_(pdirs[i], alpha=-h)
                         u_g = (f1 - f0) / h
                         mean_u = (p0 * u_g).sum(dim=-1, keepdim=True)
                         u_y = u_g[arN, ys]
@@ -399,6 +417,40 @@ try:
         def get_layer_lrs(self) -> List[Tuple[str, float]]:
             return [(name, float(e)) for (name, _), e in zip(self.model.named_parameters(), self.etas)]
 
+
+    class AdelPrequentialGramLR(AdelTangentGramLR):
+        """Law 27: Prequential Martingale Unbiased Fisher-Rao Tangent-Space Gram Optimizer.
+
+        Probes the O(1)-in-depth muP4 Fisher-Rao + Cech Gram using the F_{t-1}-measurable
+        prior momentum direction on the fresh mini-batch B_t, eliminating in-sample noise
+        bias (E[b_pre | F_{t-1}] = <J d_prior, grad_true> + 0) and automatically
+        self-annealing step sizes by SNR/(1+SNR) with zero T_max or cosine schedule.
+        """
+
+        def __init__(
+            self,
+            model: nn.Module,
+            *,
+            solve_interval: int = 20,
+            sub_batch: int = 4,
+            delta_kl: float = 0.5,
+            ema_eta: float = 0.7,
+            weight_decay: float = 0.01,
+            **kwargs,
+        ):
+            super().__init__(
+                model,
+                solve_interval=solve_interval,
+                sub_batch=sub_batch,
+                delta_kl=delta_kl,
+                ema_eta=ema_eta,
+                weight_decay=weight_decay,
+                grouping="mup4",
+                prequential=True,
+                **kwargs,
+            )
+
 except ImportError:
     AdelTangentGramLR = None  # type: ignore
+    AdelPrequentialGramLR = None  # type: ignore
     spectral_mp_shrink = None  # type: ignore
