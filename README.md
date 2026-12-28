@@ -21,7 +21,7 @@ Instead of relying on a single Euclidean floating-point inner product, `Adel` de
 
 ---
 
-## Core Conclusions (24 Structural Laws)
+## Core Conclusions (25 Structural Laws)
 
 1. **Weil Height vs. Border-Rank Barrier**: Real border-rank-2 approximation of $W_d$ suffers catastrophic cancellation ($\Theta(H^{-2d/(d-1)})$ under rational height $H$); $H=1$ ternary (1.58-bit) exact rank-$d$ achieves `0.0000%` error in fewer total bits.
 2. **Ostrowski / Adelic Dual-Fiber Split** ($\mathbb{R}\otimes\mathbb{Q}_p$): Coupling Archimedean and $p$-adic fibers bilinearly cuts parameters in half while raising coupled-world $R^2$ from $\le 0.06$ to `0.9838` (58–125x lower MSE).
@@ -48,6 +48,8 @@ Instead of relying on a single Euclidean floating-point inner product, `Adel` de
 23. **2-Simplex Coboundary Self-Healing & Sharp $1/3$-Hölder Brenier MKE Stability (`Adel-Coboundary` & `Adel-Brenier-MKE`)** *(Law 23, Lean 4 proved — 7 theorems; inspired by `openai/math` Families `177` & `374`)*: Lifts fragile 1D spanning-tree holonomy (Law 12/17, which collapses from `100%` to `50%` under `10%` edge corruption) to a **2-simplex coboundary expander** with exact local triangle-majority self-healing (`K5` 320/320 exact 1-step repair proved in Lean 4); a 291-parameter `Adel-Coboundary` verifier trained ONLY on clean `N=8` complexes sweeps **`100.0%` across all 9/9 OOD conditions** (`N=32, 64, 128` × `0%, 5%, 10%` adversarial edge noise) while repairing `90%` corrupted edges back to `98.0%–100.0%` with zero BFS tree. For cross-architecture MKE, formalizes the sharp $1/3$-Hölder Brenier transport wall (`652.9x` perturbation blowup at $\delta=10^{-4}$ for sharp OT vs exact constant `1.35x` 1-Lipschitz stability for smooth $\mu$-strongly convex Brenier potentials), empirically witnessing Sharp-OT's Lipschitz spike (`1.168` vs `0.760`, `-35%` tighter) on real `Qwen2.5-0.5B` Layer `1 -> 24` hidden-state pullback while honestly confirming `Law 19` closed-form linear MKE already captures `86.6%–93.6%` residual-stream cosine geometry.
 
 24. **Exact Per-Parameter Curvature-SNR & Rayleigh-Coupled Optimal Learning Rate (`Adel-OptLR`)** *(Law 24, Lean 4 proved — 15 theorems)*: Derives the closed-form per-parameter optimal step size $\eta_i^* = \frac{1}{\gamma M_i}\cdot\frac{g_i^2}{g_i^2 + \sigma_i^2} = \text{SNR}_i / (\gamma M_i)$, proving global uniqueness over every candidate LR, strict dominance over every global scalar LR on heterogeneous curvature/SNR, Gershgorin & Hutchinson Row-Norm ($\|H_{i,:}\|_2 = \sqrt{\mathbb{E}[(Hz)_i^2]}$) coupling bounds, exact Jensen-EMA invariant $m_t^2 \le v_t$ (so $\widehat{\text{SNR}}_i \in [0, 1]$ with automatic step-1 warmup and noise annealing), and Rayleigh-coupled directional calibration ($\alpha^* = \langle g, d\rangle / \langle d, H d\rangle$) that eliminates off-diagonal divergence. With **zero manually tuned LR**, `Adel-OptLR` (`adel/opt_lr.py`, `scripts/opt_lr_experiments.py`) cuts final excess loss on a $\kappa = 10^4$ stochastic quadratic by **`14,668x`** vs best Global SGD (`1.21e-2` vs `177.59`) and **`12.1x`** vs best Adam (`1.46e-1`), stabilizes strongly coupled Hessians where naive $1/H_{ii}$ diverges, and achieves **`val_PPL = 699.79`** on the real Chinese Gaokao LM (`TinyAdelLM D=64`) — **`-61.61` PPL below tuned `AdamW (lr=3e-3)`** (`761.40`), **`-166.16` below default `AdamW (lr=1e-3)`** (`865.95`), and **`-189.48` below `SGD`** (`889.27`), automatically discovering a **`118x`** per-parameter LR spread (`6.29e-2` on `conv.bias` to `7.46` on sparse `head.weight`).
+
+25. **One-Shot Exact Batch-Statistics Optimal LR & Third-Order Nonlinearity Barrier (`Adel-OneShotLR`)** *(Law 25, Lean 4 proved — 8 theorems)*: Eliminates iterative EMA warmup and the $(1-\beta)/(1+\beta)$ finite-window noise floor by computing exact Bessel-unbiased per-sample batch variance $s_i^2$ over a single large batch of $B$ samples/micro-batches, yielding the zero-EMA James-Stein optimal step $\eta_i^{\text{OneShot}} = \frac{1}{\gamma M_i}\max\!\left(0,\, 1 - \frac{s_i^2}{B\bar{g}_i^2}\right) = \frac{1}{\gamma M_i}(1 - 1/t_i^2)_+$. Coordinates in pure tug-of-war ($|t_i| \le 1$) freeze at **exact $\eta_i = 0$**, while consensus coordinates jump at full Newton scale on Step 1 — cutting excess loss on a $d=256, \kappa=10^4$ quadratic by **`1.29 billion x`** (`7.53e5 -> 5.83e-4`) in **1 single step** and beating 250 steps of SGD on the multi-scale MLP in **25 mega-batch jumps** (`0.2127` vs `0.2616`, freezing `76.3%` of weights). Also formally proves the **Third-Order Nonlinearity Barrier** (Theorem 25.6): when $L'''(\theta) = \rho > 0$, one exact Newton step leaves residual $\rho\theta_0^2 / (2(M+\rho\theta_0)) > 0$, explaining why at equal token budget on the real Gaokao LM, 15 mega-batch jumps (`PPL 1043.63`) trail 120 re-linearized `Adel-OptLR` steps (`PPL 699.79`).
 
 Full derivations, tables, and honest limitations are documented in [`PAPER.md`](PAPER.md).
 
@@ -101,7 +103,8 @@ adel/
 ├── adel/
 │   ├── fibers.py           # Clean reference implementations of Adel's core mathematical fibers
 │   ├── gated_delta.py      # Gated DeltaNet / Householder contraction reference
-│   └── opt_lr.py           # Law 24: Adel-OptLR exact per-parameter optimal LR (NumPy + PyTorch)
+│   ├── opt_lr.py           # Law 24: Adel-OptLR exact per-parameter optimal LR (NumPy + PyTorch)
+│   └── oneshot_lr.py       # Law 25: Adel-OneShotLR zero-EMA batch-statistics optimal LR
 ├── c_engine/
 │   ├── adel_neon.c         # Native C99 + ARM64 NEON SIMD engine (816B state, 75B Int-Weyl, 4B p-adic)
 │   ├── adel_zip.c          # Native C99 Adelic Dual-Fiber lossless compressor (Fast & Max vs zstd -19)
@@ -125,8 +128,9 @@ adel/
 │   └── demo/                 # 10 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid, LM, Zip, Zuowen)
 ├── scripts/
 │   ├── deconfounded_ablation.py # De-confounded real-LM ablation suite
-│   └── opt_lr_experiments.py    # Law 24: 4-regime Adel-OptLR empirical benchmark suite
-└── lean/                   # Machine-checked Lean 4 formal proofs (11 modules, 106 theorems, 0 sorry, 0 external deps)
+│   ├── opt_lr_experiments.py    # Law 24: 4-regime Adel-OptLR empirical benchmark suite
+│   └── oneshot_lr_experiments.py # Law 25: 1-step quadratic, tug-of-war freeze & mega-batch LM suite
+└── lean/                   # Machine-checked Lean 4 formal proofs (12 modules, 114 theorems, 0 sorry, 0 external deps)
     ├── Adel/
     │   ├── OddBlockParity.lean            # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)
     │   ├── UltrametricBall.lean           # Law 9: Strong triangle inequality, ball dichotomy, 0-hallucination

@@ -18,6 +18,10 @@ from .opt_lr import (
     gershgorin_curvature,
     hutchinson_rownorm_curvature,
 )
+from .oneshot_lr import (
+    AdelOneShotLR,
+    compute_oneshot_batch_lr,
+)
 from .gated_delta import (
     GatedDeltaHouseholderMixer,
     verify_householder_contraction,
@@ -40,4 +44,6 @@ __all__ = [
     "compute_exact_optimal_lr",
     "gershgorin_curvature",
     "hutchinson_rownorm_curvature",
+    "AdelOneShotLR",
+    "compute_oneshot_batch_lr",
 ]

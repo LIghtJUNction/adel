@@ -236,6 +236,21 @@ def check_invariants():
         assert np.all(opt24.m ** 2 <= opt24.v + 1e-12)
         assert np.all((opt24.last_snr >= 0.0) & (opt24.last_snr <= 1.0 + 1e-12))
     print(f"  [PASS] Law 24 Adel-OptLR: exact SNR/M optimality, Gershgorin/RowNorm sandwich, EMA m^2<=v, Rayleigh descent ({l_before:.2f}->{l_after:.2f})")
+    # Law 25: One-Shot Exact Batch-Statistics Optimal LR (Adel-OneShotLR)
+    from adel.oneshot_lr import compute_oneshot_batch_lr
+    lam25 = np.geomspace(1.0, 1e4, 64)
+    th25_star = rng.standard_normal(64)
+    th25 = th25_star + rng.standard_normal(64) * 2.0
+    l25_0 = 0.5 * float(np.sum(lam25 * (th25 - th25_star) ** 2))
+    G25 = (lam25 * (th25 - th25_star))[None, :] + rng.standard_normal((128, 64)) * 0.1
+    eta25, gbar25, snr25, _ = compute_oneshot_batch_lr(G25, lam25)
+    l25_1 = 0.5 * float(np.sum(lam25 * ((th25 - eta25 * gbar25) - th25_star) ** 2))
+    assert l25_0 / max(l25_1, 1e-30) > 1e6
+    # Verify exact zero James-Stein gate when B * gbar^2 <= s^2 (Theorem 25.2a)
+    G_tug = np.array([[1.0, -1.0], [-1.0, 1.0]])  # exact mean 0, nonzero variance
+    eta_tug, _, snr_tug, _ = compute_oneshot_batch_lr(G_tug, np.ones(2))
+    assert np.all(eta_tug == 0.0) and np.all(snr_tug == 0.0)
+    print(f"  [PASS] Law 25 Adel-OneShotLR: 1-step quad gain={l25_0/max(l25_1,1e-30):.2e}x, exact tug-of-war freeze (eta=0.0)")
 
 
 def check_gradients():
