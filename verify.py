@@ -26,7 +26,6 @@ from adel.fibers import (
     build_b4_integer_reflections,
     build_elliptic_curve,
 )
-from adel.gated_delta import GatedDeltaHouseholderMixer, verify_householder_contraction
 
 
 def fd_check(name, loss_fn, params, analytic_grads, eps=1e-6, n_checks=12, seed=0):
@@ -147,11 +146,29 @@ def check_invariants():
     max_side = max(abs(int(np.dot(b13[:-k], b13[k:]))) for k in range(1, len(b13)))
     assert max_side == 1
     print(f"  [PASS] Law 21 Crouzeix-Ramanujan-Littlewood: w(J)={w_est:.4f}<=1 (||J||=2), M8 lam2={lam2_w8:.4f}<2.8284, Barker13 max|R|={max_side}")
-    # 10. Gated DeltaNet / Generalized Householder spectral contraction (beta in [0, 2])
-    max_exc, max_iso = verify_householder_contraction(dim=8, n_trials=50, seed=0)
-    assert max_exc < 1e-13 and max_iso < 1e-14
-    print(f"  [PASS] Gated DeltaNet / Householder contraction: excess={max_exc:.2e}, beta=2 iso_err={max_iso:.2e}")
 
+    # 10. Law 22 (openai/math 234/221/087): Sherman-Morrison Cavity-Newton SPD Sandwich + Correlated-Key Recall
+    P_cav = np.eye(8); S_cav = np.zeros((8, 8)); S_dh = np.zeros((8, 8))
+    shared_k = rng.standard_normal(8); shared_k /= np.linalg.norm(shared_k)
+    K_corr = []
+    V_corr = []
+    for _ in range(6):
+        u = rng.standard_normal(8); u /= np.linalg.norm(u)
+        kk = math.sqrt(0.8) * shared_k + math.sqrt(0.2) * u; kk /= np.linalg.norm(kk)
+        vv = rng.standard_normal(8)
+        K_corr.append(kk); V_corr.append(vv)
+        # 1st-order DeltaNet / Adel-DH v1
+        S_dh = S_dh + np.outer(vv - S_dh @ kk, kk)
+        # 2nd-order Cavity-Newton (Sherman-Morrison, eta=1e5)
+        pt = P_cav @ kk; denom = 1.0 + 1e5 * float(kk @ pt)
+        gain = (1e5 / denom) * pt
+        P_cav = P_cav - (1e5 / denom) * np.outer(pt, pt)
+        S_cav = S_cav + np.outer(vv - S_cav @ kk, gain)
+    eigs_p = np.linalg.eigvalsh(P_cav)
+    mse_dh_c = float(np.mean([(S_dh @ kk - vv) ** 2 for kk, vv in zip(K_corr, V_corr)]))
+    mse_cav_c = float(np.mean([(S_cav @ kk - vv) ** 2 for kk, vv in zip(K_corr, V_corr)]))
+    assert eigs_p[0] > -1e-12 and eigs_p[-1] <= 1.0 + 1e-12 and mse_cav_c < 1e-6 and mse_dh_c > 0.1
+    print(f"  [PASS] Law 22 Cavity-Newton (rho=0.8): P in [{eigs_p[0]:.2e}, {eigs_p[-1]:.4f}], MSE={mse_cav_c:.2e} vs DH={mse_dh_c:.3f} ({mse_dh_c/max(mse_cav_c,1e-15):.0f}x lower)")
 
 
 def check_gradients():
@@ -218,16 +235,6 @@ def check_gradients():
     m6 = BilinearEllipticNet(G, H=16, rng=np.random.default_rng(6))
     _, g6 = m6.loss_and_grads(a6, b6, y6)
     fd_check("Bilinear CP-Tensor E(F_29) Net", lambda: m6.loss_and_grads(a6, b6, y6)[0], m6.params, g6, seed=6)
-
-    # 7. Gated DeltaNet / Generalized Householder Mixer (base, mean, wagner8)
-    x7 = rng.standard_normal((2, 6, 16))
-    yt7 = rng.standard_normal((2, 6, 16))
-    for hm_i, hm in enumerate(("none", "mean", "wagner8")):
-        m7 = GatedDeltaHouseholderMixer(d_model=16, n_heads=8, head_mix=hm, rng=np.random.default_rng(7 + hm_i))
-        def dhl():
-            pr = m7.forward(x7); return 0.5 * float(np.mean((pr - yt7) ** 2))
-        pr7 = m7.forward(x7)
-        fd_check(f"GatedDeltaHouseholder ({hm})", dhl, m7.params, m7.backward((pr7 - yt7) / yt7.size), seed=7 + hm_i)
 
 
 def check_c_engine():
