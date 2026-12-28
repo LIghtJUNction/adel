@@ -12,4 +12,6 @@ import Adel.HaldaneAreaLaw
 import Adel.ThorpTingley
 import Adel.KestenSensitivitySoliton
 import Adel.LogSobolevBeamMemory
+import Adel.SchrodingerSolitonBiModule
+import Adel.SyntheticArithmeticCohomology
 import Adel.CoboundaryBrenier

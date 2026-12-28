@@ -1,6 +1,6 @@
 # Adel: Arithmetic Tensor Geometry and the Limits of Linear-Time Neural Architectures
 
-**Twenty-Eight Structural Laws, 144 Machine-Checked Lean 4 Theorems (0 `sorry`), Native ARMv9 NEON 1M-Token Engine, and Freestanding Browser WebAssembly Suite**
+**Thirty Structural Laws, 161 Machine-Checked Lean 4 Theorems (0 `sorry`), Native ARMv9 NEON 1M-Token Engine, and Freestanding Browser WebAssembly Suite**
 
 ---
 
@@ -10,7 +10,7 @@ Contemporary deep learning relies almost exclusively on high-precision Archimede
 
 We present **Adel** (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$), a theoretical and architectural framework grounded in **Arithmetic Tensor Geometry**—unifying Weil arithmetic height, Ostrowski's theorem, classical Lie groups ($O(n), SO(n), Sp(2n), U(n), SU(3), SE(3), \mathfrak{so}(3)^*$), finite-field cohomology ($H^1(G, \mathbb{F}_p)$), 2-simplex coboundary expanders, non-Archimedean ultrametric ball containment, Crouzeix non-normal cones, deterministic Ramanujan graphs, cavity-Newton memory, Popa–Vaes operator paving, prime-power mutually unbiased bases, Dixmier–Ulam unitarization, spin-1 Haldane spectral gaps, 2D gapped PEPS area laws, Thorp logarithmic butterfly mixing, and Tingley unit-sphere rigidity.
 
-Across **74 controlled experimental series**—audited via standalone mathematical invariant suites (`verify.py`, 16 algebraic/geometric invariants), central finite-difference gradient checks (`max_abs_err` $9.02\times 10^{-12}$ to $2.92\times 10^{-7}$ across 27 architectures), `0.00%` train-test overlap, bit-exact native C99/ARMv9 NEON verification (`1,048,576` tokens in `112.68 ms` / `816 B` state), 11 freestanding browser `wasm32` demos, and **15 pure-core Lean 4 modules comprising 144 machine-checked theorems with 0 `sorry` and 0 external dependencies**—we establish **twenty-eight structural laws** and distill them into a linear-time ($O(L \cdot D)$), constant-memory ($O(1)$ state) neural architecture that sets a new empirical standard on long-context Chinese language modeling (`Adel-V3-BeamSoliton`: `ID@128 = 302.33`, `OOD@512 = 302.64 / late 297.88`, `OOD@1024(late) = 299.37`, paired with zero-overhead `Adel-CR-Haldane-Soliton` `302.56 / 297.22 / 299.43` — beating `RoPE-GPT` by `-151.34` PPL and `Mamba-2` by `-157.72` PPL at identical `2,048`-float state).
+Across **76 controlled experimental series**—audited via standalone mathematical invariant suites (`verify.py`, 18 algebraic/geometric invariants), central finite-difference gradient checks (`max_abs_err` $9.02\times 10^{-12}$ to $2.92\times 10^{-7}$ across 27 architectures), `0.00%` train-test overlap, bit-exact native C99/ARMv9 NEON verification (`1,048,576` tokens in `112.68 ms` / `816 B` state), 11 freestanding browser `wasm32` demos, and **17 pure-core Lean 4 modules comprising 161 machine-checked theorems with 0 `sorry` and 0 external dependencies**—we establish **thirty structural laws** and distill them into a linear-time ($O(L \cdot D)$), constant-memory ($O(1)$ state) neural architecture that smashes the `< 300` PPL wall across all lengths on long-context Chinese language modeling (**`Adel-V4-Schrodinger`**: `ID@128 = 293.07`, `OOD@256 = 296.77`, `OOD@512 = 293.26 / late 287.90`, `OOD@1024 = 296.23 / late 294.97` — beating `RoPE-GPT` by `-155.74` PPL and `Mamba-2` by `-162.12` PPL at identical `2,048`-float state; followed by `#2` **`Adel-V5-SynRR`** at `297.48 / 296.11 / 298.58`).
 
 ---
 
@@ -28,7 +28,7 @@ Every recurrent fiber operates in **$O(L \cdot D)$ time and $O(1)$ state memory*
 
 ---
 
-## 2. Twenty-Eight Structural Laws (With Lean 4 Formalizations)
+## 2. Thirty Structural Laws (With Lean 4 Formalizations)
 
 ### Part I — Arithmetic Height, Adelic Fibers & Exact-Zero Mechanics (Laws 1–8)
 
@@ -104,7 +104,7 @@ For 3D spacecraft Dzhanibekov tumbling ($\dot{L} = L \times (M L)$), an **11-par
 
 ---
 
-### Part III — Model Knowledge Extraction & Frontier Operator-Algebraic Laws (Laws 19–26)
+### Part III — Model Knowledge Extraction & Frontier Operator-Algebraic Laws (Laws 19–30)
 
 #### Law 19 — Model Knowledge Extraction (MKE) & Pure `Adel-DH` Contractive Receiver Law
 Knowledge is a **gauge-invariant operator fiber** (Gram + layer operators + logit manifold) rather than coordinate-dependent weights. Cross-architecture retraction bridges transfer linear maps in closed form with zero error and bound global divergence by $\sum_{m=1}^M \varepsilon_m \prod_{j>m} L_j$. Pure matrix-state `Adel-DH` generalized Householder updates $S_t = \alpha_t S_{t-1}(I - \beta_t k_t k_t^\top) + \beta_t v_t k_t^\top$ ($\beta \in [0, 2]$) strictly satisfy $L_j \le \alpha_j < 1$, collapsing exponential depth blow-up to a linear sum. On a single RTX 4060, 24-layer `Qwen2.5-0.5B` Softmax Attention extracts into **100% Pure `Adel-DH` (0 Attention, 0 KV-Cache)**, dropping PPL **`15,996x`** (`688,489 -> 43.04` BF16 / `54.66` Q4, streaming live in browser WASM SIMD128; full monograph in [`docs/MKE_THEORY.md`](docs/MKE_THEORY.md)).  
@@ -155,9 +155,22 @@ Rank-1 Householder-Delta ($H^\top = H$) is algebraically obstructed from single-
 - Unifying `Crouzeix + Wagner-8 + Barker-7 + Haldane Gap + Lieb–Thirring Soliton + Log-Brunn–Minkowski Geometric-Mean Gate + Unitary Beam-Splitter + LSI sech^2 Write Envelope` into **`Adel-V3-BeamSoliton`** sets a **NEW ALL-TIME #1 on `ID@128 = 302.33`, `OOD@512 = 302.64`, and `OOD@1024(late) = 299.37`** (`-29.70` vs `Adel-DH v1`, `-151.34` vs `RoPE-GPT`, `-157.72` vs `Mamba-2`).  
 *Lean 4*: `Adel.LogSobolevBeamMemory` (8 theorems: `beam_splitter_exact_energy`, `dissipative_avg_strict_energy_loss`, `beam_splitter_epni_convex_bound`, `log_bm_geom_le_arith_exact`, `cauchy_schwarz_4d_marginal`, `rank1_cannot_equal_scaled_identity_2x2`, `full_rank_gram_always_invertible_2x2`).
 
+#### Law 29 — Two-Sided Unitary Schrödinger–Crouzeix Bi-Module & $\ell=2$ Pöschl–Teller Multi-Soliton (`Adel-V4-Schrodinger`)
+*(Inspired by `openai/math` Families `080`, `079`, `262`)*: Unifies a **Left-Unitary Schrödinger $SO(2)^{d_h/2}$ row dispersion** with a **Right-Crouzeix Non-Normal Rank-2 Jordan–Cartan update** into a strictly associative two-sided bi-module $(L_t S_{t-1}) R_t = L_t (S_{t-1} R_t)$ whose Frobenius contraction bound is invariant under arbitrary input-driven dispersion frequencies, paired with the full **$\ell=2$ Reflectionless Pöschl–Teller Multi-Soliton SwiGLU** combining orthogonal even ($\mathrm{sech}^2 u$) and odd ($\tanh u\,\mathrm{sech}\,u$, exact amplitude bound $\le 1/2$) bound states plus separate Q/K/V Barker-7 causal convs and Per-Head RMSNorm output gating. Empirically:
+- **Dispersive Schrödinger Phase Tracking (`L <= 16 -> OOD L = 512`)**: **8-parameter `Adel-Schrodinger`** (`4,240x` smaller than 33.9K `RoPE-GPT`) reaches **`ID@16 = 3.19e-13`** and **`OOD@512 = 1.34e-06`** (`391,000x` lower MSE than `RoPE-GPT` `5.25e-01` and `138,000,000x` lower than exploding `Mamba-2-Diag` `1.85e+02`).
+- **Real Chinese Gaokao LM (`#1 ALL-TIME`, identical `State = 2,048` floats/layer)**: **`Adel-V4-Schrodinger`** (`970.1K`) smashes the `< 300` PPL wall across EVERY length: **`ID@128 = 293.07`** (`-9.26` PPL vs `Adel-V3`), **`OOD@256 = 296.77 (late 299.90)`**, **`OOD@512 = 293.26 (late 287.90)`**, and **`OOD@1024 = 296.23 (late 294.97)`** (`-34.10` vs `Adel-DH v1`, **`-155.74` vs `RoPE-GPT`**, **`-162.12` vs `Mamba-2`**).  
+*Lean 4*: `Adel.SchrodingerSolitonBiModule` (7 theorems: `schrodinger_left_unitary_preserves_frobenius`, `bimodule_left_right_assoc`, `bimodule_frobenius_contraction`, `wave_discrete_symplectic_energy`, `pt2_even_odd_soliton_orthogonal`, `pt2_odd_soliton_exact_half_bound`, `pt2_even_soliton_unit_bound`).
+
+#### Law 30 — Synthetic Arithmetic Cohomology: Multi-Axis Riemann–Roch Forest Determinant, Selmer–Kummer Mapping Cone & Adelic Volume-Preserving Lie-Coordinate Exchange (`Adel-SelmerCone` / `Adel-V5-SynRR`)
+*(Inspired by `openai/math` Family `387` — Synthetic Arithmetic Cohomology I–IV — and Family `385` — Simultaneous Adelic Comparison & Arithmetic Tensor Geometry)*: Formalizes the three algebraic pillars of Synthetic Arithmetic Cohomology: (1) **Multi-Axis Riemann–Roch Forest Determinant** ($\det M_2 = w_1 w_2 - E_{12}$, zero-width $H^1$ energy extraction $\chi = -E_{12} \le 0$, exact sign-gauge invariance on 3-axis path & 4-axis star forests vs. strictly nonzero $4 s_{12} s_{23} r_{12} r_{23} r_{13}$ cycle holonomy obstruction on triangles/cyclic graphs, plus strict positive-definiteness of the 2-axis regulator); (2) **Selmer–Kummer Mapping Cone** ($D_{\mathrm{cone}}(\alpha,\beta) = (d_C\alpha, f(\alpha) - d_D\beta)$ satisfies $D_{\mathrm{cone}}^2 = 0$, separating global Kummer sections with exact zero defect from local-without-global Tate–Shafarevich $\text{Ш}$ obstructions); (3) **Adelic Volume-Preserving Lie-Coordinate Forest Exchange** (staggered `SO(2)` exchanges along a cycle-free Haldane forest conserve global multi-head Frobenius energy identically with zero product-formula volume defect). Empirically:
+- **Local-Without-Global $\text{Ш}$ Obstruction Detection (`N = 8 -> OOD N = 1,024`, 128x)**: On $\mathbb{Z}/5\mathbb{Z}$ multi-place worlds that are 100% locally flat on $\alpha$ (fooling single-scale Law 4/23 verifiers at `45.5%–51.9%` and 33.8K `Euclidean-MPNN` at `47.9%–50.4%`), **50-parameter `Adel-SelmerCone + IntLock`** (`676x` smaller than MPNN) sweeps **`100.00%` across `N = 8, 32, 64, 128, 256, 1,024`** (`0.00%` hallucination).
+- **Forest vs. Cycle Gauge Audit**: `Path3`, `Star4`, and `Haldane8` forests exhibit **`0.00e+00`** sign-gauge drift vs. `1.48e-01` (3-cycle) and **`22.6`** (`Wagner-8`).
+- **Real Chinese Gaokao LM (`#2 ALL-TIME`, `State = 2,048`)**: **`Adel-V5-SynRR`** (`969.7K`, cycle-free Haldane forest `SO(2)` Lie exchanges + zero-width $H^1$ Riemann–Roch readout orthogonalizer) reaches **`ID@128 = 297.48`**, **`OOD@512 = 298.41 (late 296.11)`**, **`OOD@1024 = 300.58 (late 298.58)`** — decisively beating `Adel-V3` across all lengths while revealing the clean diameter trade-off (`diameter 7` chain forest vs `diameter 2` Wagner-8 Ramanujan in `#1` `Adel-V4-Schrodinger`).  
+*Lean 4*: `Adel.SyntheticArithmeticCohomology` (10 theorems: `syn_rr_two_axis_det`, `syn_rr_zero_width_h1_energy`, `syn_rr_path3_forest_gauge_invariant`, `syn_rr_star4_forest_gauge_invariant`, `syn_rr_cycle3_holonomy_obstruction`, `syn_rr_two_axis_positivity`, `selmer_cone_d_squared_zero`, `selmer_kummer_obstruction_separation`, `adelic_product_formula_volume_conservation`, `adelic_multi_head_forest_energy_conservation`).
+
 ---
 
-## 3. Real Chinese Gaokao Language Modeling Leaderboard (`Exp 66–74`)
+## 3. Real Chinese Gaokao Language Modeling Leaderboard (`Exp 66–76`)
 
 Exact controlled protocol: `7.15M` real Chinese Gaokao tokens (`V = 8,192`), 4 layers `D = 128`, `800` AdamW steps at `L_train = 128`, evaluated zero-shot up to `L = 1,024` (**8x extrapolation**). All recurrent models share the **exact same $O(1)$ state budget (`2,048` floats/layer)**; `RoPE-GPT` uses growing $O(L)$ KV cache.
 
@@ -174,13 +187,15 @@ Exact controlled protocol: `7.15M` real Chinese Gaokao tokens (`V = 8,192`), 4 l
 | `Adel-CR-Haldane` | Law 25 | 914.8K | `305.71` | `306.74 (309.23)` | `305.41 (299.66)` | `306.37 (302.06)` |
 | `Adel-CR-Haldane-Thorp` | Law 26 | 916.9K | `304.60` | `306.85 (310.56)` | `304.53 (299.89)` | `308.42 (301.16)` |
 | `Adel-CR-Haldane-Soliton` | Law 27 | 919.4K | `302.56` | **`304.39 (306.69)`** | `302.99 (`**`297.22`**`)` | **`304.12`** (`299.43`) |
-| **`Adel-V3-BeamSoliton`** | **Law 28** | **922.5K** | **`302.33`** | `304.81 (308.26)` | **`302.64`** (`297.88`) | `306.52 (`**`299.37`**`)` |
+| `Adel-V3-BeamSoliton` | Law 28 | 922.5K | `302.33` | `304.81 (308.26)` | `302.64 (297.88)` | `306.52 (299.37)` |
+| `Adel-V5-SynRR` | Law 30 | 969.7K | `297.48` | `301.65 (305.78)` | `298.41 (296.11)` | `300.58 (298.58)` |
+| **`Adel-V4-Schrodinger`** | **Law 29** | **970.1K** | **`293.07`** | **`296.77 (299.90)`** | **`293.26 (287.90)`** | **`296.23 (294.97)`** |
 
 ---
 
 ## 4. Machine-Checked Lean 4 Proof Library (`leanprover/lean4:v4.37.1`)
 
-All **15 modules (144 public theorems)** build cleanly (`lake build`, 35/35 jobs) with **0 `sorry`**, **0 custom axioms**, and **0 external dependencies** (no Mathlib):
+All **17 modules (161 public theorems)** build cleanly (`lake build`, 39/39 jobs) with **0 `sorry`**, **0 custom axioms**, and **0 external dependencies** (no Mathlib):
 
 | Module | Laws | Theorems | Core Verified Results |
 | :--- | :---: | ---: | :--- |
@@ -199,6 +214,8 @@ All **15 modules (144 public theorems)** build cleanly (`lake build`, 35/35 jobs
 | `ThorpTingley.lean` | 26 | 8 | Thorp $L_2$ isometry & exact $\log_2 8$-step uniform mixing; Tingley sphere linear extension & $B_2$ rigidity; LP scale invariance |
 | `KestenSensitivitySoliton.lean` | 27 | 9 | Potts-3 Kesten–Stigum $d\lambda^2=1$ threshold; Parity vs Maj3 sensitivity; Pöschl–Teller $\mathrm{sech}^2$ soliton & Kirk uniqueness |
 | `LogSobolevBeamMemory.lean` | 28 | 8 | Unitary beam-splitter exact energy vs dissipative loss; Log-BM AM–GM; 4D marginal LSI; $O(d^2)$ streaming rank wall |
+| `SchrodingerSolitonBiModule.lean` | 29 | 7 | Two-sided Left-Schrödinger $\times$ Right-Crouzeix bi-module associativity & contraction; symplectic wave; $\ell=2$ PT2 orthogonal bound states ($|\tanh\cdot\mathrm{sech}|\le 1/2$) |
+| `SyntheticArithmeticCohomology.lean` | 30 | 10 | Multi-axis Riemann–Roch forest gauge invariance vs 3-cycle holonomy obstruction; Selmer–Kummer cone $D_{\mathrm{cone}}^2=0$ & $\text{Ш}$ separation; adelic forest energy conservation |
 
 ---
 
@@ -229,12 +246,12 @@ All 11 freestanding client-side `wasm32` demos are live at `https://lightjunctio
 ## 6. Reproducibility, Scope & Limitations
 
 ```bash
-python3 verify.py              # 16 invariants + 6 analytic-vs-FD grad checks + 3 C99/NEON checks
+python3 verify.py              # 18 invariants + 6 analytic-vs-FD grad checks + 3 C99/NEON checks
 python3 c_engine/bench_1m.py   # Single-core ARMv9 NEON benchmark to L = 1,048,576 tokens
-cd lean && lake build          # Kernel-verify all 15 Lean 4 modules (144 theorems, 0 sorry)
+cd lean && lake build          # Kernel-verify all 17 Lean 4 modules (161 theorems, 0 sorry)
 ```
 
 - **Honest Scientific Boundaries**:
-  1. Our small-scale LMs (`917K` non-embedding params, 800 steps) validate structural laws and OOD scaling (`L = 128 -> 1,024`) cleanly under controlled compute, but foundation-scale pretraining (`> 1B` params, `> 100B` tokens) remains future work.
+  1. Our small-scale LMs (`915K–970K` non-embedding params, 800 steps) validate structural laws and OOD scaling (`L = 128 -> 1,024`) cleanly under controlled compute, but foundation-scale pretraining (`> 1B` params, `> 100B` tokens) remains future work.
   2. On real `Qwen2.5-0.5B` hidden states (`Exp 69B`, `Exp 72B`), residual streams are non-isometric affine contractions rather than exact sphere isometries: `Law 19` closed-form linear Ridge captures `86.6%–93.6%` cosine geometry, while `Tingley` orthogonal extension preserves exact pairwise distances (`iso_err = 8.1e-4`, `-29%` target distance MAE) and `Smooth Brenier` prevents Sharp-OT's Lipschitz spike (`1.168 -> 0.760`).
-  3. On dense multi-head LMs, hard Popa–Vaes Gram-paving yields massive gains on discrete/clustered correlated associative memory (`49.7x–151.4x` lower MSE in `Exp 70A`), whereas end-to-end LM training benefits most from the **Crouzeix Non-Normal Cone + Haldane Spectral-Gap Split + Thorp Givens Butterfly + Wagner-8 Ramanujan** stack (`Adel-CR-Haldane-Thorp`).
+  3. On dense multi-head LMs, cycle-free chain forests (`Adel-V5-SynRR`, Law 30) guarantee exact `0.00e+00` gauge invariance and global Frobenius conservation (`#2` at `297.48 / 298.58`), whereas diameter-2 Ramanujan expansion paired with Left-Schrödinger dispersion (`Adel-V4-Schrodinger`, Law 29) achieves `#1` (`293.07 / 287.90 / 294.97`) because fast bulk heads and zero-decay topological heads communicate in 1–2 hops instead of 7.
