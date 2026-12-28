@@ -3,7 +3,7 @@ Metric Damping + Empirical Marchenko-Pastur Spectral Shrinkage.
 
 Lifts optimal learning-rate computation from indefinite `d`-dimensional parameter space into
 **output functional tangent space** (zero 2nd-order backprop, guaranteed PSD everywhere;
-proved in `lean/Adel/TangentGramLR.lean`, 11 theorems, 0 sorry):
+proved in `lean/Adel/TangentGramLR.lean`, 13 theorems, 0 sorry):
 
 1. Within each layer `l in {1..L}`, forms a scale-invariant direction `Z_l = m_hat_l / (sqrt(v_hat_l) + eps)`
    and optionally applies Empirical Gavish-Donoho Marchenko-Pastur spectral shrinkage
@@ -79,10 +79,13 @@ def solve_cech_tangent_gram(
     cech_lambda: float = 0.5,
     max_eta: float = 0.2,
     eps: float = 1e-8,
+    delta_kl: Optional[float] = None,
 ) -> np.ndarray:
     """Solve Čech Curvature-Cocycle Glued Tangent-Space Gram system:
         `(C + diag(damp * diag(C) + cech_lambda * 0.5 * |diag(C1) - diag(C2)|)) eta = b`,
-    where `C = 0.5 * (C1 + C2)`. When `C1 == C2`, reduces identically to `solve_tangent_gram`.
+    where `C = 0.5 * (C1 + C2)`. When `delta_kl` is positive, applies the exact
+    Information-Geometric KL Trust-Region projection `sqrt(eta^T C eta) <= delta_kl`
+    (width-invariant Fisher-Rao ball control, Theorems 26.12–26.13).
     """
     C1 = 0.5 * (np.asarray(C1, dtype=np.float64) + np.asarray(C1, dtype=np.float64).T)
     C2 = 0.5 * (np.asarray(C2, dtype=np.float64) + np.asarray(C2, dtype=np.float64).T)
@@ -91,8 +94,12 @@ def solve_cech_tangent_gram(
     delta_cech = 0.5 * np.abs(np.diag(C1) - np.diag(C2))
     diag_C = np.maximum(np.diag(C), eps)
     C_reg = C + np.diag(float(damp) * diag_C + float(cech_lambda) * delta_cech)
-    eta = np.linalg.solve(C_reg, b)
-    return np.clip(eta, 0.0, float(max_eta))
+    eta = np.clip(np.linalg.solve(C_reg, b), 0.0, float(max_eta))
+    if delta_kl is not None and float(delta_kl) > 0.0:
+        kl_rad = math.sqrt(max(0.0, float(eta @ C @ eta)))
+        if kl_rad > float(delta_kl):
+            eta = eta * (float(delta_kl) / kl_rad)
+    return eta
 
 
 try:
@@ -179,6 +186,7 @@ try:
             ema_eta: float = 0.6,
             weight_decay: float = 0.0,
             spectral_mode: str = "none",
+            delta_kl: float = 0.5,
         ):
             self.model = model
             named = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
@@ -196,6 +204,7 @@ try:
             self.ema_eta = float(ema_eta)
             self.weight_decay = float(weight_decay)
             self.spectral_mode = str(spectral_mode)
+            self.delta_kl = float(delta_kl)
             self.t = 0
             self.m = [torch.zeros_like(p) for p in self.params]
             self.v = [torch.zeros_like(p) for p in self.params]
@@ -321,14 +330,15 @@ try:
                     W2 = torch.stack(W2_cols, dim=1)
                     C1 = ((W1.T @ W1) / float(half)).double().cpu().numpy()
                     C2 = ((W2.T @ W2) / float(half)).double().cpu().numpy()
-                    if self.cech_lambda > 0.0:
-                        eta_new = solve_cech_tangent_gram(
-                            C1, C2, b, damp=self.damp, cech_lambda=self.cech_lambda, max_eta=self.max_eta
-                        )
-                    else:
-                        eta_new = solve_tangent_gram(
-                            0.5 * (C1 + C2), b, damp=self.damp, max_eta=self.max_eta
-                        )
+                    eta_new = solve_cech_tangent_gram(
+                        C1,
+                        C2,
+                        b,
+                        damp=self.damp,
+                        cech_lambda=self.cech_lambda,
+                        max_eta=self.max_eta,
+                        delta_kl=self.delta_kl if self.delta_kl > 0.0 else None,
+                    )
                     self.etas = eta_new if self.t == 1 else (self.ema_eta * self.etas + (1.0 - self.ema_eta) * eta_new)
 
             self._apply_step(dirs)

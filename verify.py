@@ -291,7 +291,13 @@ def check_invariants():
         Z_gd = spectral_mp_shrink(Z_mp, mode="emp_gd")
         assert 0.0 < float(Z_w.norm()) < float(Z_mp.norm())
         assert 0.0 < float(Z_gd.norm()) < float(Z_mp.norm())
-    print(f"  [PASS] Law 26 Adel-TangentGramLR (+Čech+MP): coupled Q={q_coupled:.3f}>diag {q_diag:.3f}, CE min_eig={min_eig26:.2e}>=0, Čech flat=exact & damped ({eta_cech[0]:.3f}<{eta_ref[0]:.3f})")
+    # Verify Information-Geometric KL Trust-Region Projection (Theorems 26.12 & 26.13)
+    eta_kl = solve_cech_tangent_gram(C26, C26, b26 * 10.0, damp=0.25, cech_lambda=0.0, max_eta=10.0, delta_kl=0.5)
+    kl_rad = float(np.sqrt(eta_kl @ C26 @ eta_kl))
+    assert abs(kl_rad - 0.5) < 1e-9
+    q_kl = float((b26 * 10.0) @ eta_kl - 0.5 * eta_kl @ C26 @ eta_kl)
+    assert q_kl > 0.0
+    print(f"  [PASS] Law 26 Adel-TangentGramLR (+Čech+KL-TR+MP): coupled Q={q_coupled:.3f}>diag {q_diag:.3f}, CE min_eig={min_eig26:.2e}>=0, KL-TR ||eta||_C={kl_rad:.3f}<=0.5")
 
 
 def check_gradients():
