@@ -266,6 +266,24 @@ def check_invariants():
     assert thorp_orth < 1e-15 and thorp_unif < 1e-15 and ting_err < 1e-14
     print(f"  [PASS] Law 26 Thorp-Tingley: Thorp-8 3-step uniform err={thorp_unif:.1e} (orth={thorp_orth:.1e}), Tingley sphere err={ting_err:.1e}")
 
+    # 15. Law 27 (openai/math 229/127/262/328): Potts-3 Kesten-Stigum spectrum, Maj3 vs Parity3 sensitivity, sech^2 identity
+    lam_ks = 0.72
+    P_potts = np.full((3, 3), (1.0 - lam_ks) / 3.0); np.fill_diagonal(P_potts, lam_ks + (1.0 - lam_ks) / 3.0)
+    eigs_ks = np.sort(np.abs(np.linalg.eigvals(P_potts)))[::-1]
+    assert abs(eigs_ks[0] - 1.0) < 1e-14 and abs(eigs_ks[1] - lam_ks) < 1e-14 and 3.0 * (eigs_ks[1] ** 2) > 1.0
+    # Exhaustive 3-bit Maj3 vs Parity3 sensitivity
+    s_maj, s_par = 0, 0
+    for m in range(8):
+        bits = [(m >> j) & 1 for j in range(3)]
+        m0 = int(sum(bits) >= 2); p0 = sum(bits) % 2
+        for j in range(3):
+            b2 = list(bits); b2[j] ^= 1
+            s_maj += int(int(sum(b2) >= 2) != m0); s_par += int((sum(b2) % 2) != p0)
+    u_sol = rng.standard_normal(64) * 3.0
+    sech2_err = float(np.max(np.abs((1.0 - np.tanh(u_sol) ** 2) - (1.0 / np.cosh(u_sol) ** 2))))
+    assert s_maj == 12 and s_par == 24 and sech2_err < 1e-15
+    print(f"  [PASS] Law 27 KS-PTF-Soliton: Potts3 lam2={eigs_ks[1]:.2f} (3*lam2^2={3*eigs_ks[1]**2:.2f}>1), Maj3/Par3 sens={s_maj}/{s_par}, sech2 err={sech2_err:.1e}")
+
 
 def check_gradients():
     print("\n" + "=" * 84)

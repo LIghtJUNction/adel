@@ -1,6 +1,6 @@
 # Adel: Arithmetic Tensor Geometry and the Limits of Linear-Time Neural Architectures
 
-**Twenty-Six Structural Laws, 127 Machine-Checked Lean 4 Theorems (0 `sorry`), Native ARMv9 NEON 1M-Token Engine, and Freestanding Browser WebAssembly Suite**
+**Twenty-Seven Structural Laws, 136 Machine-Checked Lean 4 Theorems (0 `sorry`), Native ARMv9 NEON 1M-Token Engine, and Freestanding Browser WebAssembly Suite**
 
 ---
 
@@ -10,7 +10,7 @@ Contemporary deep learning relies almost exclusively on high-precision Archimede
 
 We present **Adel** (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$), a theoretical and architectural framework grounded in **Arithmetic Tensor Geometry**—unifying Weil arithmetic height, Ostrowski's theorem, classical Lie groups ($O(n), SO(n), Sp(2n), U(n), SU(3), SE(3), \mathfrak{so}(3)^*$), finite-field cohomology ($H^1(G, \mathbb{F}_p)$), 2-simplex coboundary expanders, non-Archimedean ultrametric ball containment, Crouzeix non-normal cones, deterministic Ramanujan graphs, cavity-Newton memory, Popa–Vaes operator paving, prime-power mutually unbiased bases, Dixmier–Ulam unitarization, spin-1 Haldane spectral gaps, 2D gapped PEPS area laws, Thorp logarithmic butterfly mixing, and Tingley unit-sphere rigidity.
 
-Across **72 controlled experimental series**—audited via standalone mathematical invariant suites (`verify.py`, 14 algebraic/geometric invariants), central finite-difference gradient checks (`max_abs_err` $9.02\times 10^{-12}$ to $2.92\times 10^{-7}$ across 27 architectures), `0.00%` train-test overlap, bit-exact native C99/ARMv9 NEON verification (`1,048,576` tokens in `112.68 ms` / `816 B` state), 11 freestanding browser `wasm32` demos, and **13 pure-core Lean 4 modules comprising 127 machine-checked theorems with 0 `sorry` and 0 external dependencies**—we establish **twenty-six structural laws** and distill them into a linear-time ($O(L \cdot D)$), constant-memory ($O(1)$ state) neural architecture that sets a new empirical standard on long-context Chinese language modeling (`Adel-CR-Haldane-Thorp`: `ID@128 = 304.60`, `OOD@512(late) = 299.89`, `OOD@1024(late) = 301.16`, beating `RoPE-GPT` by `-149.55` PPL and `Mamba-2` by `-155.93` PPL at identical `2,048`-float state).
+Across **73 controlled experimental series**—audited via standalone mathematical invariant suites (`verify.py`, 15 algebraic/geometric invariants), central finite-difference gradient checks (`max_abs_err` $9.02\times 10^{-12}$ to $2.92\times 10^{-7}$ across 27 architectures), `0.00%` train-test overlap, bit-exact native C99/ARMv9 NEON verification (`1,048,576` tokens in `112.68 ms` / `816 B` state), 11 freestanding browser `wasm32` demos, and **14 pure-core Lean 4 modules comprising 136 machine-checked theorems with 0 `sorry` and 0 external dependencies**—we establish **twenty-seven structural laws** and distill them into a linear-time ($O(L \cdot D)$), constant-memory ($O(1)$ state) neural architecture that sets a new empirical standard on long-context Chinese language modeling (`Adel-CR-Haldane-Soliton`: `ID@128 = 302.56`, `OOD@512(late) = 297.22`, `OOD@1024(late) = 299.43`, first architecture below `300` PPL at `8x` extrapolation, beating `RoPE-GPT` by `-151.28` PPL and `Mamba-2` by `-157.66` PPL at identical `2,048`-float state).
 
 ---
 
@@ -28,7 +28,7 @@ Every recurrent fiber operates in **$O(L \cdot D)$ time and $O(1)$ state memory*
 
 ---
 
-## 2. Twenty-Six Structural Laws (With Lean 4 Formalizations)
+## 2. Twenty-Seven Structural Laws (With Lean 4 Formalizations)
 
 ### Part I — Arithmetic Height, Adelic Fibers & Exact-Zero Mechanics (Laws 1–8)
 
@@ -138,12 +138,19 @@ Rank-1 Householder-Delta ($H^\top = H$) is algebraically obstructed from single-
 *Lean 4*: `Adel.HaldaneAreaLaw` (13 theorems: `aklt_kraus_isometry`, `aklt_haldane_spectral_gap`, `aklt_string_order_zero_decay`, `aklt_diluted_afm_forbidden`, `toric_star_plaquette_all_pairs_commute`, `blind_coordinate_cannot_compute_parity`, `bond2_mps_exact_parity`).
 
 #### Law 26 — Logarithmic-Depth Thorp Butterfly Mixing, Tingley Unit-Sphere Linear Extension & Scale-Invariant LP Optimality (`Adel-CR-Haldane-Thorp`)
-*(Inspired by `openai/math` Families `238`, `322`, `380`)*: Formalizes exact $L_2$ energy conservation and exact $\log_2 N$-step uniform mixing of the Thorp butterfly shuffle (`N=128` mixes in `7` steps with `TV = 5.6e-16` vs `10,717` ring steps — **`1,531.0x` faster**), proves **Tingley's Unit-Sphere Linear Extension Theorem** on $\mathbb{R}^4$ (every Euclidean sphere isometry is identically a unique orthogonal linear operator $Q x$ with zero nonlinear residual, and on $S_{\ell_\infty}^1 = \{\pm 1\}^2$ is forced into the zero-multiplication hyperoctahedral Weyl group $B_2$), and proves positive-scale invariance of LP optimality. On real `Qwen2.5-0.5B` `RMSNorm` unit spheres (`L6 -> L18`), orthogonal Tingley extension achieves `iso_err = 8.1e-4` and cuts target pairwise distance MAE by `29%` (`0.1879` vs `0.2649` Ridge / `0.2549` MLP), while linear Ridge beats 460K nonlinear MLP on cosine (`0.7881` vs `0.7535`). Adding **Thorp Orthogonal Givens Butterflies** pairing bulk and topological heads inside `Adel-CR-Haldane` sets a **NEW ALL-TIME #1** on real Chinese Gaokao LM (`ID@128 = 304.60`, `OOD@512 = 304.53 / late 299.89`, `OOD@1024(late) = 301.16`).  
+*(Inspired by `openai/math` Families `238`, `322`, `380`)*: Formalizes exact $L_2$ energy conservation and exact $\log_2 N$-step uniform mixing of the Thorp butterfly shuffle (`N=128` mixes in `7` steps with `TV = 5.6e-16` vs `10,717` ring steps — **`1,531.0x` faster**), proves **Tingley's Unit-Sphere Linear Extension Theorem** on $\mathbb{R}^4$ (every Euclidean sphere isometry is identically a unique orthogonal linear operator $Q x$ with zero nonlinear residual, and on $S_{\ell_\infty}^1 = \{\pm 1\}^2$ is forced into the zero-multiplication hyperoctahedral Weyl group $B_2$), and proves positive-scale invariance of LP optimality. On real `Qwen2.5-0.5B` `RMSNorm` unit spheres (`L6 -> L18`), orthogonal Tingley extension achieves `iso_err = 8.1e-4` and cuts target pairwise distance MAE by `29%` (`0.1879` vs `0.2649` Ridge / `0.2549` MLP), while linear Ridge beats 460K nonlinear MLP on cosine (`0.7881` vs `0.7535`). Adding **Thorp Orthogonal Givens Butterflies** pairing bulk and topological heads inside `Adel-CR-Haldane` achieves `ID@128 = 304.60`, `OOD@512 = 304.53 / late 299.89`, `OOD@1024(late) = 301.16`.  
 *Lean 4*: `Adel.ThorpTingley` (8 theorems: `thorpRiffle8_bijective_and_order3`, `thorp_step_preserves_l2`, `thorp_log2_exact_uniform_mixing`, `tingley_sphere_forces_unique_linear_extension`, `tingley_linf_cube_b2_isometry`, `lp_positive_scale_invariance`).
+
+#### Law 27 — Kesten–Stigum Tree Reconstruction Threshold ($d\lambda^2 > 1$), Gotsman–Linial PTF Sensitivity & Matrix Lieb–Thirring $\mathrm{sech}^2$ Soliton Gate (`Adel-KS-BP` / `Adel-CR-Haldane-Soliton`)
+*(Inspired by `openai/math` Families `229`, `127`, `262`, `328`)*: Formalizes the exact Potts-3 channel spectrum and Kesten–Stigum phase transition ($d\lambda^2 > 1$ supercritical persistence vs $d\lambda^2 \le 1$ extinction), proves exact sensitivity separation between global Parity ($\mathrm{AS} = n$) and linear threshold `Maj_3` ($\mathrm{AS} = 1.5$ vs $3.0$), and proves Pöschl–Teller $\mathrm{sech}^2$ soliton channel additivity & Kirk contractive fixed-point uniqueness. Empirically:
+- **9-parameter `Adel-KS-BP`** trained ONLY on `D=3` (`27` leaves) generalizes zero-shot to **`D=7` (`2,187` leaves, 81x larger tree)** tracking exact Bayes-optimal Kesten–Stigum accuracy within `< 0.8%` across the entire phase diagram (`lam=0.80: 93.2% vs Bayes 94.0%`, `lam=0.88: 98.4% vs 98.5%`).
+- On the Boolean cube ($n = 8\to 64$), 1.58-bit Degree-1 PTF (`0.62 * sqrt(n)`) and Law 13 Degree-2 Bilinear CP-Tensors (`0.94 * sqrt(n)`) stay strictly noise-stable (`8.5x` lower sensitivity than Parity `64.00` at $n=64$).
+- Augmenting `Adel-CR-Haldane`'s FFN with the **Sharp Matrix Lieb–Thirring Pöschl–Teller $\mathrm{sech}^2$ Soliton Gate** (`gate = silu(a) + gamma_s * a * sech^2((a - c_s) * k_s)`, identical `2,048` state, **0 runtime slowdown `520.8s`**) **SWEEPS ALL 7 METRICS #1 on real Chinese Gaokao LM**: **`ID@128 = 302.56`**, **`OOD@256 = 304.39 (late 306.69)`**, **`OOD@512 = 302.99 (late 297.22)`**, and **`OOD@1024 = 304.12 (late 299.43)`** — the **first architecture to break `< 300` PPL at 8x extrapolation (`L=1,024`)**, beating `Adel-DH v1` by `-29.64`, `RoPE-GPT` by `-151.28`, and `Mamba-2` by `-157.66`!  
+*Lean 4*: `Adel.KestenSensitivitySoliton` (9 theorems: `potts3_ground_and_second_eig`, `kesten_stigum_supercritical_growth`, `kesten_stigum_subcritical_bound`, `parity_pointwise_sensitivity_eq_n`, `maj3_vs_parity3_exact_sensitivity`, `poschl_teller_sech2_identity`, `lieb_thirring_direct_sum_additive`, `kirk_contractive_fixed_point_unique`).
 
 ---
 
-## 3. Real Chinese Gaokao Language Modeling Leaderboard (`Exp 66–72`)
+## 3. Real Chinese Gaokao Language Modeling Leaderboard (`Exp 66–73`)
 
 Exact controlled protocol: `7.15M` real Chinese Gaokao tokens (`V = 8,192`), 4 layers `D = 128`, `800` AdamW steps at `L_train = 128`, evaluated zero-shot up to `L = 1,024` (**8x extrapolation**). All recurrent models share the **exact same $O(1)$ state budget (`2,048` floats/layer)**; `RoPE-GPT` uses growing $O(L)$ KV cache.
 
@@ -158,13 +165,14 @@ Exact controlled protocol: `7.15M` real Chinese Gaokao tokens (`V = 8,192`), 4 l
 | `Adel-CR-mub` | Law 24 | 914.8K | `314.53` | `316.41 (318.51)` | `313.31 (306.12)` | `315.44 (311.54)` |
 | `Adel-CR` | Law 21 | 914.8K | `312.33` | `315.62 (318.05)` | `312.34 (305.89)` | `314.28 (309.91)` |
 | `Adel-CR-Haldane` | Law 25 | 914.8K | `305.71` | `306.74 (309.23)` | `305.41 (299.66)` | `306.37 (302.06)` |
-| **`Adel-CR-Haldane-Thorp`** | **Law 26** | **916.9K** | **`304.60`** | **`306.85 (310.56)`** | **`304.53 (299.89)`** | **`308.42 (301.16)`** |
+| `Adel-CR-Haldane-Thorp` | Law 26 | 916.9K | `304.60` | `306.85 (310.56)` | `304.53 (299.89)` | `308.42 (301.16)` |
+| **`Adel-CR-Haldane-Soliton`** | **Law 27** | **919.4K** | **`302.56`** | **`304.39 (306.69)`** | **`302.99 (297.22)`** | **`304.12 (299.43)`** |
 
 ---
 
 ## 4. Machine-Checked Lean 4 Proof Library (`leanprover/lean4:v4.37.1`)
 
-All **13 modules (127 public theorems)** build cleanly (`lake build`, 31/31 jobs) with **0 `sorry`**, **0 custom axioms**, and **0 external dependencies** (no Mathlib):
+All **14 modules (136 public theorems)** build cleanly (`lake build`, 33/33 jobs) with **0 `sorry`**, **0 custom axioms**, and **0 external dependencies** (no Mathlib):
 
 | Module | Laws | Theorems | Core Verified Results |
 | :--- | :---: | ---: | :--- |
@@ -181,6 +189,7 @@ All **13 modules (127 public theorems)** build cleanly (`lake build`, 31/31 jobs
 | `PavingMubDixmier.lean` | 24 | 15 | Popa–Vaes greedy 2-paving & $1/r$ moment; $\mathbb{R}^4$ 3-MUB Welch bound; finite-group Dixmier metric |
 | `HaldaneAreaLaw.lean` | 25 | 13 | AKLT Kraus isometry & gap $\Delta=2/3$; $+1$ string order; 2D toric commutativity; parity wall vs bond-2 MPS |
 | `ThorpTingley.lean` | 26 | 8 | Thorp $L_2$ isometry & exact $\log_2 8$-step uniform mixing; Tingley sphere linear extension & $B_2$ rigidity; LP scale invariance |
+| `KestenSensitivitySoliton.lean` | 27 | 9 | Potts-3 Kesten–Stigum $d\lambda^2=1$ threshold; Parity vs Maj3 sensitivity; Pöschl–Teller $\mathrm{sech}^2$ soliton & Kirk uniqueness |
 
 ---
 
@@ -211,9 +220,9 @@ All 11 freestanding client-side `wasm32` demos are live at `https://lightjunctio
 ## 6. Reproducibility, Scope & Limitations
 
 ```bash
-python3 verify.py              # 14 invariants + 6 analytic-vs-FD grad checks + 3 C99/NEON checks
+python3 verify.py              # 15 invariants + 6 analytic-vs-FD grad checks + 3 C99/NEON checks
 python3 c_engine/bench_1m.py   # Single-core ARMv9 NEON benchmark to L = 1,048,576 tokens
-cd lean && lake build          # Kernel-verify all 13 Lean 4 modules (127 theorems, 0 sorry)
+cd lean && lake build          # Kernel-verify all 14 Lean 4 modules (136 theorems, 0 sorry)
 ```
 
 - **Honest Scientific Boundaries**:
