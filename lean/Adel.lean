@@ -11,4 +11,5 @@ import Adel.PavingMubDixmier
 import Adel.HaldaneAreaLaw
 import Adel.ThorpTingley
 import Adel.KestenSensitivitySoliton
+import Adel.LogSobolevBeamMemory
 import Adel.CoboundaryBrenier

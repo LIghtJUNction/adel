@@ -284,6 +284,25 @@ def check_invariants():
     assert s_maj == 12 and s_par == 24 and sech2_err < 1e-15
     print(f"  [PASS] Law 27 KS-PTF-Soliton: Potts3 lam2={eigs_ks[1]:.2f} (3*lam2^2={3*eigs_ks[1]**2:.2f}>1), Maj3/Par3 sens={s_maj}/{s_par}, sech2 err={sech2_err:.1e}")
 
+    # 16. Law 28 (openai/math 273/093/091/140): Unitary Beam-Splitter exact energy, Log-BM AM-GM, O(d^2) RLS > O(d) NLMS
+    th_bs = 0.73; cb, sb = math.cos(th_bs), math.sin(th_bs)
+    xb0, yb0 = rng.standard_normal(64), rng.standard_normal(64)
+    xb1, yb1 = cb * xb0 - sb * yb0, sb * xb0 + cb * yb0
+    bs_err = float(np.max(np.abs((xb1**2 + yb1**2) - (xb0**2 + yb0**2))))
+    # O(d^2) RLS vs O(d) NLMS on 1-pass d=8 kappa=30 stream
+    Qr, _ = np.linalg.qr(rng.standard_normal((8, 8)))
+    Xr = rng.standard_normal((32, 8)) @ (Qr @ np.diag(np.geomspace(1.0, 1.0/30.0, 8)) @ Qr.T)
+    wr_true = rng.standard_normal(8); yr = Xr @ wr_true
+    w_n, w_r, P_r = np.zeros(8), np.zeros(8), np.eye(8) * 1e6
+    for t_i in range(32):
+        xt, yt = Xr[t_i], yr[t_i]
+        w_n += ((yt - float(w_n @ xt)) / (float(xt @ xt) + 1e-12)) * xt
+        px = P_r @ xt; dn = 1.0 + float(xt @ px)
+        w_r += (yt - float(w_r @ xt)) * (px / dn); P_r -= np.outer(px, px) / dn
+    en_l2 = float(np.linalg.norm(w_n - wr_true)); er_l2 = float(np.linalg.norm(w_r - wr_true))
+    assert bs_err < 1e-14 and er_l2 < 1e-4 and en_l2 / max(er_l2, 1e-15) > 1000.0
+    print(f"  [PASS] Law 28 LSI-Beam-Memory: Beam energy err={bs_err:.1e}, 1-pass O(d^2) RLS={er_l2:.2e} vs O(d) NLMS={en_l2:.3f} ({en_l2/er_l2:.0f}x tighter)")
+
 
 def check_gradients():
     print("\n" + "=" * 84)
