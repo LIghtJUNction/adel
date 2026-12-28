@@ -73,6 +73,24 @@ Full derivations, tables, and honest limitations are documented in [`PAPER.md`](
 
 ---
 
+## De-confounded Real-LM Ablation (`scripts/deconfounded_ablation.py`)
+
+To separate the individual contributions of causal conv kernel width (`k=4 -> k=7`), Barker-7 initialization, and cross-head state mixing (`MeanMix` vs `Wagner-8`) on the Chinese Gaokao LM (`4L D=128, H=8, V=8192`, 500 steps, matched ~866k non-embedding params, RTX 4060):
+
+| Variant (Matched ~865k–866k non-emb params) | Train Time | ID@128 PPL | OOD@512 (late) | OOD@1024 (late) | Takeaway |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| `Adel-DH v1` (base, `conv k=4`, `exp67c`) | `93.3s` | `420.98` | `422.44` | `441.13` | Clean Gated DeltaNet baseline |
+| `+ Conv k=7 (Barker-7 init)` (`exp67c`) | `91.3s` | `411.45` | `407.60` | `421.48` | `-19.65` OOD PPL, zero speed overhead |
+| `+ Wagner-8` (`conv k=4`, `exp67c`) | `166.4s` | **`410.05`** | **`406.07`** | **`417.21`** | Best single OOD PPL (`-23.92`), 1.78× slower |
+| `Conv-k7 (std init)` *(de-confounded)* | `122.0s` | `414.98` | `412.71` | `427.35` | Widening `k=4 -> 7` alone explains `-13.78` of `-19.65` (~70%); Barker-7 init adds a real `-5.87` (~30%) for free |
+| `Conv-k7 (Barker) + MeanMix` *(de-confounded)* | `169.3s` | `413.76` | `410.38` | `426.63` | Ties `Wagner-8` within `0.43` PPL while **23% faster** (no 3-neighbor gather) |
+| `Conv-k7 (Barker) + Wagner8` *(de-confounded)* | `220.2s` | `413.86` | `411.00` | `426.20` | Negative interaction: stacking `Conv-k7` + head mixing regresses vs either alone |
+| `Conv-k7 (std) + Wagner8` *(de-confounded)* | `220.1s` | `419.22` | `417.51` | `433.14` | Confirms Barker-7 init still helps (`-6.94` PPL vs std init) under `Wagner-8` |
+
+> **Practical Takeaway**: On real text, `k=4 -> 7` accounts for ~70% of the Barker-7 conv gain and Barker-7 initialization contributes a genuine, zero-overhead ~30% (`-5.87` to `-6.94` PPL). Under `Conv-k7`, simple all-to-all `MeanMix` matches `Wagner-8` within `0.43` PPL while running **23% faster**, and stacking `Conv-k7` with head mixing degrades OOD PPL compared to using `Conv-k7 (Barker)` (`421.48`, fastest) or `Conv-k4 + Wagner-8` (`417.21`, lowest PPL) alone.
+
+---
+
 ## Repository Structure
 
 ```text

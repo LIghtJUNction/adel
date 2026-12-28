@@ -118,10 +118,16 @@ Rank-1 Householder reflections ($H^\top = H$) cannot represent arbitrary 2D rota
 ### Note 21 — Real-LM Matched-Parameter Ablation (`exp67c`: What Actually Helped vs. What Hurt)
 On a real Chinese Gaokao corpus (`4L D=128`, ~865k non-emb params, 500 steps, RTX 4060):
 - `Adel-DH v1` (Gated DeltaNet base, `conv k=4`): `93.3s` | `ID@128 = 420.98` | `OOD@1024(late) = 441.13`
-- `+ Conv k=7 (Barker-7 init)`: `91.3s` | `ID@128 = 411.45` | `OOD@1024(late) = 421.48` *(note: kernel width `4 -> 7` and Barker init are confounded here; see `scripts/deconfounded_ablation.py`)*
+- `+ Conv k=7 (Barker-7 init)`: `91.3s` | `ID@128 = 411.45` | `OOD@1024(late) = 421.48` *(de-confounded below: `-13.78` PPL from `k=4 -> 7`, `-5.87` PPL from Barker-7 init)*
 - `+ Wagner-8 Sparse Head Mixing`: `166.4s` | `ID@128 = 410.05` | `OOD@1024(late) = 417.21` *(best single addition)*
 - `+ Crouzeix Rank-2 Non-Normal`: `195.0s` | `ID@128 = 413.75` | `OOD@1024(late) = 426.43`
 - `Adel-CR Full` (all 3 stacked): `266.3s` | `ID@128 = 414.23` | `OOD@1024(late) = 429.68` — **worse than `+ Wagner-8` alone and 2.85x slower**, showing that naive stacking of rank-2 non-normal updates degrades efficiency on real text.  
+De-confounded follow-up (`scripts/deconfounded_ablation.py`, identical 500-step RTX 4060 protocol, ~866k non-emb params):
+- `Conv-k7 (std init)`: `122.0s` | `ID@128 = 414.98` | `OOD@512(late) = 412.71` | `OOD@1024(late) = 427.35` (~70% of the `k=7` Barker gain comes from kernel width, ~30% from Barker-7 init)
+- `Conv-k7 (Barker) + MeanMix`: `169.3s` | `ID@128 = 413.76` | `OOD@512(late) = 410.38` | `OOD@1024(late) = 426.63` (matches `Wagner-8` within `0.43` PPL while 23% faster)
+- `Conv-k7 (Barker) + Wagner8`: `220.2s` | `ID@128 = 413.86` | `OOD@512(late) = 411.00` | `OOD@1024(late) = 426.20` (negative interaction when combined with `Conv-k7`)
+- `Conv-k7 (std) + Wagner8`: `220.1s` | `ID@128 = 419.22` | `OOD@512(late) = 417.51` | `OOD@1024(late) = 433.14` (confirms Barker-7 init still adds `-6.94` PPL under `Wagner-8`)
+
 *Lean 4*: `Adel.CrouzeixRamanujan` (16 theorems on numerical-range bounds, Wagner-8 spectral gap, and Barker autocorrelation).
 
 ---

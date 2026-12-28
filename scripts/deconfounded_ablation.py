@@ -160,6 +160,6 @@ for name, cfg in configs:
     res[name] = {"non_emb": non_emb, "time_s": round(dt, 1), "p128": round(p128, 2), "p512_late": round(p512_l, 2), "p1024_late": round(p1024_l, 2)}
     print(f"  {name:26s} (nonEmb={non_emb:6d}p | {dt:5.1f}s) | ID@128={p128:6.2f} | OOD@512(late)={p512_l:6.2f} | OOD@1024(late)={p1024_l:6.2f}", flush=True)
 
-with open(os.path.expanduser("~/adel-v2-exp/exp68_results.json"), "w") as f:
+with open(os.path.expanduser("/tmp/adel_deconfounded_results.json"), "w") as f:
     json.dump(res, f, indent=2)
 print("EXP68_DONE", flush=True)
