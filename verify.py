@@ -198,6 +198,42 @@ def check_invariants():
     assert min_mono >= -1e-12
     print(f"  [PASS] Law 23 Coboundary-Brenier: K5 320/320 exact 1-step self-healing (0 err), Smooth Brenier min<dT,dx>={min_mono:.2e}>=0")
 
+    # 12. Law 24 (openai/math 300/266/251): Popa-Vaes Paving, R^4 Triple MUBs, Dixmier-Ulam S_4 Unitarization
+    # (a) Exact R^4 triple Weil-height-1 MUBs: B_a^T B_a = I_4 and |(B_a^T B_b)_ij| == 0.5 == 1/sqrt(4)
+    B0 = np.eye(4)
+    B1 = np.array([[1,1,1,1],[1,-1,1,-1],[1,1,-1,-1],[1,-1,-1,1]], dtype=np.float64) * 0.5
+    B2 = np.array([[1,1,1,-1],[1,1,-1,1],[1,-1,1,1],[-1,1,1,1]], dtype=np.float64) * 0.5
+    mubs = [B0, B1, B2]
+    for a in range(3):
+        assert np.max(np.abs(mubs[a].T @ mubs[a] - np.eye(4))) < 1e-15
+        for b in range(a + 1, 3):
+            assert np.max(np.abs(np.abs(mubs[a].T @ mubs[b]) - 0.5)) < 1e-15
+    # (b) Greedy 2-Paving strictly halves off-diagonal Frobenius energy on any zero-diag symmetric matrix
+    T_sym = rng.standard_normal((12, 12)); T_sym = 0.5 * (T_sym + T_sym.T); np.fill_diagonal(T_sym, 0.0)
+    col = np.zeros(12, dtype=np.int64)
+    for v_i in range(12):
+        e0 = sum(T_sym[v_i, u] ** 2 for u in range(v_i) if col[u] == 0)
+        e1 = sum(T_sym[v_i, u] ** 2 for u in range(v_i) if col[u] == 1)
+        col[v_i] = 0 if e0 <= e1 else 1
+    intra_e = sum(T_sym[i, j] ** 2 for i in range(12) for j in range(12) if col[i] == col[j])
+    tot_e = float(np.sum(T_sym ** 2))
+    assert intra_e <= 0.5 * tot_e + 1e-12
+    # (c) Dixmier metric unitarization on non-orthogonal S_4 (kappa=25): pi(g)^T S pi(g) == S exactly!
+    from itertools import permutations, product
+    s4_U = []
+    for perm in permutations([0, 1, 2]):
+        for signs in product([-1.0, 1.0], repeat=3):
+            M_p = np.zeros((3, 3))
+            for rr, cc in enumerate(perm): M_p[rr, cc] = signs[rr]
+            if round(np.linalg.det(M_p)) == 1: s4_U.append(M_p)
+    Q_d, _ = np.linalg.qr(rng.standard_normal((3, 3)))
+    M_d = Q_d @ np.diag([5.0, 1.0, 0.2]); M_dinv = np.linalg.inv(M_d)
+    pi_s4 = [M_d @ U_g @ M_dinv for U_g in s4_U]
+    S_dix = sum(Pg.T @ Pg for Pg in pi_s4) / len(pi_s4)
+    dix_err = max(float(np.max(np.abs(Pg.T @ S_dix @ Pg - S_dix))) for Pg in pi_s4) / float(np.max(np.abs(S_dix)))
+    assert dix_err < 1e-12
+    print(f"  [PASS] Law 24 Paving-MUB-Dixmier: R4 3-MUB exact 0.5000, 2-Paving intra/tot={intra_e/tot_e:.3f}<=0.5, S4 Dixmier rel_err={dix_err:.2e}")
+
 
 def check_gradients():
     print("\n" + "=" * 84)

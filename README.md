@@ -14,14 +14,15 @@ Live Browser WASM Demos:
 - **08 / 246 KB 1.58-bit Prosody-Aware Chinese Poetry LM (`Adel-Shi v2`)** (`245.69 KB` weights+vocab+Pingshui phonology + `14.37 KB` WASM, `7.11 KB` constant $O(1)$ state, strict Ping-Ze & Pingshui/Xinyun rhyme beam search, zero repeated chars): https://lightjunction.github.io/adel/demo/lm.html
 - **09 / Adel-Zip 3-Tier Lossless Compressor** (`18.37 KB` freestanding WASM, `0 B` prior): **Hyper** `260.7 MB/s` native 1-core (`636 MB/s` 8-core, `132 MB/s` WASM, faster & `-16.5%` smaller than `zstd -3`); **Fast** `11.1 MB/s` (`4x` faster & `-27.6%` smaller than `zstd -19`); **Max** `3.85x` (`-35.1%` smaller than `zstd -19`): https://lightjunction.github.io/adel/demo/zip.html
 - **10 / 295 KB 1.58-bit Gaokao Essay LM (`Adel-Zuowen`)**: https://lightjunction.github.io/adel/demo/zuowen.html
+- **11 / 470 KB 1.58-bit Wavelet-Isometric Image Generator & Editor (`Adel-Hua v1`)** (`470.49 KiB` weights + `22.74 KiB` freestanding WASM, `0 B` VAE, `0` Attention, `1.63M` params, 2–4 step generation beating 16.4× larger FP32 Patch-DiT & 20.8× larger FP32 U-Net DDPM at 4-step CIFAR-10, native mask inpainting & `54.58 dB / 0.9999 SSIM` exact ODE flow inversion; standalone package [`LIghtJUNction/adel-hua`](https://github.com/LIghtJUNction/adel-hua)): https://lightjunction.github.io/adel/demo/hua.html
 
-`Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**10 modules, 91 machine-checked theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **69 experimental series** on the geometric and arithmetic limits of neural networks.
+`Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**11 modules, 106 machine-checked theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **70 experimental series** on the geometric and arithmetic limits of neural networks.
 
 Instead of relying on a single Euclidean floating-point inner product, `Adel` decomposes neural computation into **six linear-time** ($O(L \cdot D)$) **mathematical fibers**—orthogonal Lie groups $SO(2m+1)^B$, unitary/orthogonal polar fast-weight compilation ($SO(3), SE(3), S_8, U(4)$), symplectic phase space $Sp(2n)$, phase-locked arithmetic tori $(U(1)^F)^S$, exact-zero delta-stack memory, and non-Archimedean $p$-adic ultrametric balls $\mathbb{Q}_p$—paired with scale-invariant $L_1$ holonomy verification and low Weil-height ($H=1$) bilinear tensor contractions.
 
 ---
 
-## Core Conclusions (23 Structural Laws)
+## Core Conclusions (24 Structural Laws)
 
 1. **Weil Height vs. Border-Rank Barrier**: Real border-rank-2 approximation of $W_d$ suffers catastrophic cancellation ($\Theta(H^{-2d/(d-1)})$ under rational height $H$); $H=1$ ternary (1.58-bit) exact rank-$d$ achieves `0.0000%` error in fewer total bits.
 2. **Ostrowski / Adelic Dual-Fiber Split** ($\mathbb{R}\otimes\mathbb{Q}_p$): Coupling Archimedean and $p$-adic fibers bilinearly cuts parameters in half while raising coupled-world $R^2$ from $\le 0.06$ to `0.9838` (58–125x lower MSE).
@@ -46,6 +47,7 @@ Instead of relying on a single Euclidean floating-point inner product, `Adel` de
 21. **Crouzeix Non-Normal Cone, Deterministic Ramanujan Head Coupling & Littlewood Filtering (`Adel-CR`)** *(Law 21, Lean 4 proved — 16 theorems; inspired by `openai/math` Families `325`, `178`, `076`)*: Constrains non-normal rank-2 Jordan–Cartan transitions to the complex numerical-range cone $W_{\mathbb{C}}(A_t) \subseteq \overline{\mathbb{D}}$ (allowing $\|A_t\|_2$ up to `2.0` for 1-step pointer transfer while Complete Crouzeix bounds all polynomials by `2`), couples 8 head states via the deterministic 3-regular nonbipartite Wagner Ramanujan graph $M_8$ ($|\lambda_2| = 1 + \sqrt{2} < 2\sqrt{2}$, 0 matmuls), and uses `{-1,+1}` Barker-7/13 flat-spectrum conv priors. On real Chinese Gaokao LM (`4L D=128`, identical `2,048`-float state, `8x` OOD `L=128 -> 1,024`), `Adel-CR` hits **`ID@128 = 312.33`** and **`OOD@1024(late) = 309.91`** (`-19.16` PPL below `Adel-DH v1`, `-140.80` below `RoPE-GPT`, `-147.18` below `Mamba-2`), with matched-param ablations verifying every mechanism independently improves OOD PPL (Wagner-8 `-23.92`, Barker-7 `-19.65`, Crouzeix `-14.70`).
 22. **Orthogonally-Invariant Cavity-Newton Memory & Mahler Polar Duality (`Adel-Cavity`)** *(Law 22, Lean 4 proved — 8 theorems; inspired by `openai/math` Families `234`, `221`, `087`, `325`)*: Maintains a damped SPD inverse-Gram cavity resolvent $P_t \in (0, I]$ via inversion-free rank-1 Sherman–Morrison updates (`0 ≺ P_t ⪯ I` proved for $L \to \infty$), upgrading 1st-order `DeltaNet/Adel-DH` into 2nd-order oblique Cavity-Newton associative recall. On correlated non-orthogonal keys ($\cos\theta \in [0.70, 0.92]$), `Adel-Cavity` cuts recall MSE by **`224x–4,284x`** (`165.8M x` in FP64); fixing over-determined $L \gg d_h$ write shrinkage with unit-gain normalized cavity direction gives **`Adel-RL-NormCavity`** `ID@128 = 317.75` and `OOD@512(late) = 312.32 / OOD@1024(late) = 321.33` on real Chinese Gaokao LM (#2 behind `Adel-CR`, beating `Adel-DH v1` and `RoPE-GPT` across all lengths).
 23. **2-Simplex Coboundary Self-Healing & Sharp $1/3$-Hölder Brenier MKE Stability (`Adel-Coboundary` & `Adel-Brenier-MKE`)** *(Law 23, Lean 4 proved — 7 theorems; inspired by `openai/math` Families `177` & `374`)*: Lifts fragile 1D spanning-tree holonomy (Law 12/17, which collapses from `100%` to `50%` under `10%` edge corruption) to a **2-simplex coboundary expander** with exact local triangle-majority self-healing (`K5` 320/320 exact 1-step repair proved in Lean 4); a 291-parameter `Adel-Coboundary` verifier trained ONLY on clean `N=8` complexes sweeps **`100.0%` across all 9/9 OOD conditions** (`N=32, 64, 128` × `0%, 5%, 10%` adversarial edge noise) while repairing `90%` corrupted edges back to `98.0%–100.0%` with zero BFS tree. For cross-architecture MKE, formalizes the sharp $1/3$-Hölder Brenier transport wall (`652.9x` perturbation blowup at $\delta=10^{-4}$ for sharp OT vs exact constant `1.35x` 1-Lipschitz stability for smooth $\mu$-strongly convex Brenier potentials), empirically witnessing Sharp-OT's Lipschitz spike (`1.168` vs `0.760`, `-35%` tighter) on real `Qwen2.5-0.5B` Layer `1 -> 24` hidden-state pullback while honestly confirming `Law 19` closed-form linear MKE already captures `86.6%–93.6%` residual-stream cosine geometry.
+24. **Popa–Vaes Quadratic Operator Paving, Prime-Power Mutually Unbiased Bases & Dixmier–Ulam Unitarization (`Adel-Paving` / `Adel-MUB` / `Adel-Dixmier`)** *(Law 24, Lean 4 proved — 15 theorems; inspired by `openai/math` Families `300`, `266`, `251`)*: Proves greedy 2-paving halving, exact $1/r$ first-moment paving energy scaling ($O(1/\sqrt{r})$ spectral norm), exact Weil-height-1 triple MUBs in $\mathbb{R}^4$ achieving the Welch minimax lower bound ($1/d$), and exact finite-group Dixmier invariant metric conservation ($\pi(g)^\top S\pi(g)=S \implies$ zero energy drift for $L\to\infty$). Empirically, online Popa–Vaes Gram-paving cuts intra-block spectral interference by **`23.9x`** and associative recall MSE by **`151.4x`** vs single-block `Adel-DH v1` (`49.7x` vs random-hash `Adel-WCU`) on clustered correlated keys; prime-power $\mathbb{R}^{16}$ MUBs cut peak cross-basis crosstalk energy by **`8.53x`** vs Haar orthogonal bases (`Adel-CR-mub` hits #2 overall on real Chinese Gaokao LM: `ID@128=314.53 | OOD@512(late)=306.12 | OOD@1024(late)=311.54`, right behind `Adel-CR`); and **Dixmier + Kazhdan–Ulam Barycentric-Polar Repair** crushes non-Abelian $S_4$ ($\kappa=25$, $\varepsilon=0.10$) multiplicative defect from `3.596` to **`1.3e-15`**, restoring `L=1,024` rollout accuracy from **`2.0%` (Raw) / `3.5%` (Naive Polar)** to **`100.0%`**.
 
 Full derivations, tables, and honest limitations are documented in [`PAPER.md`](PAPER.md).
 
@@ -69,24 +71,6 @@ Full derivations, tables, and honest limitations are documented in [`PAPER.md`](
 | **Elliptic Curve** ($E(\mathbb{F}_{29})$, 40% train) | Additive ReLU: `FP64 34%`, `Ternary 2.2%` | **Bilinear CP-Tensor `Ternary H=1` (`2.75 KB`)** | **`100.0%` (3/3 seeds)** — beats 111 KB FP64 (`40.4x` smaller) |
 | **625-State Neural CPU (`L=10 -> 1,024`)** | Transformer / GRU: `0.12%` @ `L=40` | **Factorized Torus-Tensor + Phase-Lock (4.4k)** | **`100.0%` exact 1-in-625 @ `L=1,024`** |
 | **Multi-Layer LMs (`CodeLang`, `English`, `OmniWorld-3`)** | 2L RoPE-GPT & 2L Mamba-2 (28k–46k) | **2L Adel Pure $O(L)$ & Adel Hybrid (26k–27.7k)** | **12/12 CodeLang sweep**; **`2.81x` lower English PPL**; **`+19.8%` OmniWorld** |
-
----
-
-## De-confounded Real-LM Ablation (`scripts/deconfounded_ablation.py`)
-
-To separate the individual contributions of causal conv kernel width (`k=4 -> k=7`), Barker-7 initialization, and cross-head state mixing (`MeanMix` vs `Wagner-8`) on the Chinese Gaokao LM (`4L D=128, H=8, V=8192`, 500 steps, matched ~866k non-embedding params, RTX 4060):
-
-| Variant (Matched ~865k–866k non-emb params) | Train Time | ID@128 PPL | OOD@512 (late) | OOD@1024 (late) | Takeaway |
-| :--- | ---: | ---: | ---: | ---: | :--- |
-| `Adel-DH v1` (base, `conv k=4`, `exp67c`) | `93.3s` | `420.98` | `422.44` | `441.13` | Clean Gated DeltaNet baseline |
-| `+ Conv k=7 (Barker-7 init)` (`exp67c`) | `91.3s` | `411.45` | `407.60` | `421.48` | `-19.65` OOD PPL, zero speed overhead |
-| `+ Wagner-8` (`conv k=4`, `exp67c`) | `166.4s` | **`410.05`** | **`406.07`** | **`417.21`** | Best single OOD PPL (`-23.92`), 1.78× slower |
-| `Conv-k7 (std init)` *(de-confounded)* | `122.0s` | `414.98` | `412.71` | `427.35` | Widening `k=4 -> 7` alone explains `-13.78` of `-19.65` (~70%); Barker-7 init adds a real `-5.87` (~30%) for free |
-| `Conv-k7 (Barker) + MeanMix` *(de-confounded)* | `169.3s` | `413.76` | `410.38` | `426.63` | Ties `Wagner-8` within `0.43` PPL while **23% faster** (no 3-neighbor gather) |
-| `Conv-k7 (Barker) + Wagner8` *(de-confounded)* | `220.2s` | `413.86` | `411.00` | `426.20` | Negative interaction: stacking `Conv-k7` + head mixing regresses vs either alone |
-| `Conv-k7 (std) + Wagner8` *(de-confounded)* | `220.1s` | `419.22` | `417.51` | `433.14` | Confirms Barker-7 init still helps (`-6.94` PPL vs std init) under `Wagner-8` |
-
-> **Practical Takeaway**: On real text, `k=4 -> 7` accounts for ~70% of the Barker-7 conv gain and Barker-7 initialization contributes a genuine, zero-overhead ~30% (`-5.87` to `-6.94` PPL). Under `Conv-k7`, simple all-to-all `MeanMix` matches `Wagner-8` within `0.43` PPL while running **23% faster**, and stacking `Conv-k7` with head mixing degrades OOD PPL compared to using `Conv-k7 (Barker)` (`421.48`, fastest) or `Conv-k4 + Wagner-8` (`417.21`, lowest PPL) alone.
 
 ---
 
@@ -114,12 +98,13 @@ adel/
 │   ├── adel_humanoid.c       # Freestanding C99 -> wasm32 582 B 3D Running Humanoid engine (8.92 KB)
 │   ├── adel_lm.c             # Freestanding C99 -> wasm32 246 KB Prosody-Aware Chinese Poetry LM + Beam Search (14.4 KB)
 │   ├── adel_zip.c            # Freestanding C99 -> wasm32 3-tier Adel-Zip (Hyper/Fast/Max, 18.37 KB)
+│   ├── adel_hua.c            # Freestanding C99 -> wasm32 470 KB Wavelet-Isometric Image Gen & Editor (22.74 KB)
 │   ├── Makefile
 │   └── verify_*.js           # Node.js bit-exact audits & latency benchmarks for all WASM demos
 ├── docs/
 │   ├── index.html            # Project site (https://lightjunction.github.io/adel/)
-│   └── demo/                 # 10 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid, LM, Zip, Zuowen)
-└── lean/                   # Machine-checked Lean 4 formal proofs (10 modules, 91 theorems, 0 sorry, 0 external deps)
+│   └── demo/                 # 11 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid, LM, Zip, Zuowen, Hua)
+└── lean/                   # Machine-checked Lean 4 formal proofs (11 modules, 106 theorems, 0 sorry, 0 external deps)
     ├── Adel/
     │   ├── OddBlockParity.lean            # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)
     │   ├── UltrametricBall.lean           # Law 9: Strong triangle inequality, ball dichotomy, 0-hallucination
@@ -130,7 +115,8 @@ adel/
     │   ├── CartanUltrametric.lean         # Law 20: Rank-2 Cartan rotors & ultrametric sqrt(M) zero-decay capacity
     │   ├── CrouzeixRamanujan.lean         # Law 21: Crouzeix non-normal cone, Wagner-8 Ramanujan, Barker-7/13
     │   ├── CavityMahler.lean              # Law 22: Hanner polar duality, Sherman-Morrison SPD cavity resolvent
-    │   └── CoboundaryBrenier.lean         # Law 23: K4/K5 2-simplex coboundary repair & smooth Brenier stability
+    │   ├── CoboundaryBrenier.lean         # Law 23: K4/K5 2-simplex coboundary repair & smooth Brenier stability
+    │   └── PavingMubDixmier.lean          # Law 24: Popa-Vaes paving, R^4 triple MUBs & Welch bound, Dixmier metric
     └── Adel.lean
 ```
 

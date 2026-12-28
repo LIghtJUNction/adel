@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Adel — Arithmetic Tensor Geometry</title>
-  <meta name="description" content="Arithmetic Tensor Geometry for linear-time neural architectures: twenty-three structural laws, Lean 4 formal proofs, and a native C99/ARM64 NEON 1M-token engine.">
+  <meta name="description" content="Arithmetic Tensor Geometry for linear-time neural architectures: twenty-four structural laws, Lean 4 formal proofs, and a native C99/ARM64 NEON 1M-token engine.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
@@ -396,7 +396,7 @@
       <span data-lang="en">Arithmetic Tensor Geometry for Linear-Time Neural Architectures</span>
     </p>
     <div class="meta">
-      2026-12-28 &middot; 69 experiments &middot; 38 audited models &middot; lean 4.37.1 (10 modules, 91 theorems, 0 sorry) &middot; c99 / neon / wasm32
+      2026-12-28 &middot; 70 experiments &middot; 40 audited models &middot; lean 4.37.1 (11 modules, 106 theorems, 0 sorry) &middot; c99 / neon / wasm32
     </div>
 
     <div data-lang="zh">
@@ -424,7 +424,7 @@
     <div class="status-grid" aria-label="Verification and Proof Status">
       <div class="status-row">
         <span class="status-key">lean 4.37.1 kernel</span>
-        <span class="status-val">10 modules &middot; 91 theorems (Laws 1–23) &middot; 0 sorry &middot; 0 custom axioms</span>
+        <span class="status-val">11 modules &middot; 106 theorems (Laws 1–24) &middot; 0 sorry &middot; 0 custom axioms</span>
         <span class="status-ok">PROVED</span>
       </div>
       <div class="status-row">
@@ -449,7 +449,7 @@
       </div>
       <div class="status-row">
         <span class="status-key">browser wasm32</span>
-        <span class="status-val"><a href="./demo/">MNIST</a> &middot; <a href="./demo/lie-poisson.html">3D</a> &middot; <a href="./demo/padic.html">p-adic</a> &middot; <a href="./demo/cartpole.html">Cart-Pole</a> &middot; <a href="./demo/go.html">Go</a> &middot; <a href="./demo/drone.html">Drone</a> &middot; <a href="./demo/humanoid.html">Humanoid</a> &middot; <a href="./demo/lm.html">Poetry LM</a> &middot; <a href="./demo/zip.html">Adel-Zip</a> &middot; <a href="./demo/zuowen.html">Gaokao LM</a></span>
+        <span class="status-val"><a href="./demo/">MNIST</a> &middot; <a href="./demo/lie-poisson.html">3D</a> &middot; <a href="./demo/padic.html">p-adic</a> &middot; <a href="./demo/cartpole.html">Cart-Pole</a> &middot; <a href="./demo/go.html">Go</a> &middot; <a href="./demo/drone.html">Drone</a> &middot; <a href="./demo/humanoid.html">Humanoid</a> &middot; <a href="./demo/lm.html">Poetry LM</a> &middot; <a href="./demo/zip.html">Adel-Zip</a> &middot; <a href="./demo/zuowen.html">Gaokao LM</a> &middot; <a href="./demo/hua.html">470 KB Image Gen/Edit</a></span>
         <span class="status-ok"><a href="./demo/">10 LIVE</a></span>
       </div>
     </div>
@@ -457,8 +457,8 @@
 
   <section id="laws">
     <h2>
-      <span data-lang="zh">01 / 二十三条结构定律</span>
-      <span data-lang="en">01 / Twenty-Three Structural Laws</span>
+      <span data-lang="zh">01 / 二十四条结构定律</span>
+      <span data-lang="en">01 / Twenty-Four Structural Laws</span>
     </h2>
 
     <ol class="laws" data-lang="zh">
@@ -485,6 +485,7 @@
       <li><span class="law-title">Crouzeix 非正规锥、Ramanujan 扩图头耦合与 Littlewood 平坦滤波（Adel-CR）</span><span class="tag">[lean 4]</span> — 借鉴 <code>openai/math</code> Family 325（完全 Crouzeix 定理）、Family 178（确定性非二分 Ramanujan 图）与 Family 076（超平坦 Littlewood 多项式）：将非正规秩-2 Jordan–Cartan 算子严格投影至复数值域单位盘 $W_{\mathbb{C}}(A_t)\subseteq\overline{\mathbb{D}}$（允许算子范数达 <code>2.0</code> 实现单步内存指针移位而全多项式界 $\le 2$ 零爆炸），以确定性 3-正则非二分 Wagner Ramanujan 图 $M_8$（$|\lambda_2|=1+\sqrt{2}&lt;2\sqrt{2}$）零乘法耦合 8 个头状态，并以 <code>{-1,+1}</code> Barker-7/13 平坦核初始化因果滤波。在真实中文高考语料 4 层 LM 上（等 <code>2,048</code> 浮态、8 倍长文外推 <code>L=128 -&gt; 1024</code>），<code>Adel-CR</code> 达到 <code>ID@128=312.33</code>、<code>OOD@1024(后半段)=309.91</code>（比 <code>Adel-DH v1</code> 再降 <code>-19.16</code> PPL，比 <code>RoPE-GPT</code> 降 <code>-140.80</code>、比 <code>Mamba-2</code> 降 <code>-147.18</code>）；等参消融证实三大机制均独立显著超越基线（Wagner-8 单独降 <code>-23.92</code>、Barker-7 降 <code>-19.65</code>、Crouzeix 降 <code>-14.70</code>）。</li>
       <li><span class="law-title">正交不变腔-牛顿去干涉记忆与 Mahler 极对偶（Adel-Cavity）</span><span class="tag">[lean 4]</span> — 借鉴 <code>openai/math</code> Family 234（正交不变自旋玻璃）、Family 221（Mézard–Parisi 腔方法）与 Family 087（对称 Mahler 猜想 $B_1\times B_\infty$ 极对偶）：以零矩阵求逆的秩-1 Sherman–Morrison 阻尼腔预解式 $P_t\in(0,I]$（Lean 4 证明严格 SPD 夹心无奇异零爆炸）将一阶 <code>DeltaNet/Adel-DH</code> 升级为二阶斜投影腔-牛顿联想记忆。在强相关非正交键（$\cos\theta\in[0.70,0.92]$）上，<code>Adel-Cavity</code> 较 <code>Adel-DH v1</code> 降低召回误差 <code>224x–4,284x</code>（FP64 <code>1.66亿倍</code>）；引入单位增益归一化腔方向修复 $L\gg d_h$ 写饥饿后，<code>Adel-RL-NormCavity</code> 在真实中文高考 LM 达 <code>ID@128=317.75</code>、<code>OOD@512(后半段)=312.32</code>、<code>OOD@1024(后半段)=321.33</code>（全面领先 <code>Adel-DH v1</code> 与 <code>RoPE-GPT</code>，仅次于 <code>Adel-CR</code>）。</li>
       <li><span class="law-title">2-单形上边界自愈扩图与 Brenier 1/3-Hölder 稳态提取定律（Adel-Coboundary &amp; Adel-Brenier-MKE）</span><span class="tag">[lean 4]</span> — 借鉴 <code>openai/math</code> Family 177（有界度上边界扩张子）与 Family 374（Brenier 最优传输尖锐 $1/3$ 稳定性）：将脆弱的一维生成树和乐（Law 12/17，在 <code>10%</code> 对抗边噪声下从 <code>100%</code> 崩至 <code>50%</code> 随机猜测）升维为局部三角多数自愈的 2-单形上边界扩图（Lean 4 完备证明 $K_5$ 320/320 单步零误差修复与 $K_4$ 精确上边界扩张）；291 参数 <code>Adel-Coboundary</code> 仅在干净 $N=8$ 复形训练即在全部 <code>9/9</code> 零样本外推条件（$N=32,64,128\times 0\%,5\%,10\%$ 噪声）横扫 <code>100.0%</code>，并将 <code>90%</code> 受损边自愈至 <code>98.0%–100.0%</code>。在跨架构知识提取（MKE）上，形式化证明三原子尖锐 Brenier 映射的 $1/3$-Hölder 失稳壁垒（$\delta=10^{-4}$ 扰动放大 <code>883.9x</code> vs 光滑强凸 Brenier 恒定 <code>1.35x</code>，稳健 <code>652.9x</code>），并在真实 <code>Qwen2.5-0.5B</code> 第 <code>1 -&gt; 24</code> 层隐态拉回中观测到尖锐 OT 利普希茨尖峰（<code>1.168</code> vs 光滑 Brenier <code>0.760</code>，收紧 <code>35%</code>），同时诚实证实残差流上 Law 19 闭式线性 MKE 已捕获 <code>86.6%–93.6%</code> 余弦几何。</li>
+      <li><span class="law-title">Popa–Vaes 二次算子铺砌、素数幂互无偏基与 Dixmier–Ulam 酉化定律（Adel-Paving / Adel-MUB / Adel-Dixmier）</span><span class="tag">[lean 4]</span> — 借鉴 <code>openai/math</code> Family 300（二次强算子铺砌）、Family 266（六维互无偏基壁垒 $N(6)=3$ 与素数幂 MUB 最优性）与 Family 251（可均群 Dixmier 酉化与强 Ulam 稳定）：Lean 4 证明贪心 2-铺砌严格减半非对角干扰能量、精确 $1/r$ 一阶矩铺砌标度（$O(1/\sqrt{r})$ 谱范数）、$\mathbb{R}^4$ 三组 Weil 高度 1 纯整数 MUB 达到精确 Welch 下界 $1/d$，以及有限群 Dixmier 不变度量 $\pi(g)^\top S\pi(g)=S$ 在任意长度 $L\to\infty$ 下零漂移。实测在线 Popa–Vaes Gram 铺砌在簇相关键上将块内干扰谱范数压低 <code>23.9x</code>、联想召回 MSE 较 <code>Adel-DH v1</code> 降 <code>151.4x</code>（较随机哈希 <code>Adel-WCU</code> 降 <code>49.7x</code>）；$\mathbb{R}^{16}$ 素数幂 MUB 将峰值跨基串扰能量压低 <code>8.53x</code>（零参数 MUB 扭转 Wagner-8 <code>Adel-CR-mub</code> 在真实中文高考 LM 达 <code>ID@128=314.53 | OOD@512(后半段)=306.12 | OOD@1024(后半段)=311.54</code>，总榜第二仅次于 <code>Adel-CR</code>）；而 <strong>Dixmier + Kazhdan–Ulam 重心极修复</strong> 将非阿贝尔 $S_4$（$\kappa=25, \varepsilon=0.10$）乘法缺陷从 <code>3.596</code> 压缩至 <code>1.3e-15</code>，使 <code>L=1,024</code> 追踪精度从 <code>2.0%</code>（原始）/ <code>3.5%</code>（朴素极投影）完整恢复至 <code>100.0%</code>。</li>
     </ol>
 
     <ol class="laws" data-lang="en">
@@ -511,6 +512,7 @@
       <li><span class="law-title">Crouzeix Non-Normal Cone, Ramanujan Head Coupling &amp; Littlewood Filtering (Adel-CR)</span><span class="tag">[lean 4]</span> — Inspired by <code>openai/math</code> Families 325 (Complete Crouzeix Theorem), 178 (Deterministic Nonbipartite Ramanujan Graphs), and 076 (Ultraflat Littlewood Polynomials): constrains non-normal rank-2 Jordan–Cartan transitions inside the complex numerical-range cone $W_{\mathbb{C}}(A_t)\subseteq\overline{\mathbb{D}}$ (allowing operator norms up to <code>2.0</code> for 1-step in-memory pointer shifts with uniform polynomial bound $\le 2$), couples 8 head states via the deterministic 3-regular nonbipartite Wagner Ramanujan graph $M_8$ ($|\lambda_2|=1+\sqrt{2}&lt;2\sqrt{2}$, 0 matmuls), and initializes causal convolutions with flat-spectrum <code>{-1,+1}</code> Barker-7/13 kernels. On real Chinese Gaokao LM (4L, identical <code>2,048</code>-float state, 8x OOD <code>L=128 -&gt; 1024</code>), <code>Adel-CR</code> achieves <code>ID@128=312.33</code> and <code>OOD@1024(late)=309.91</code> (<code>-19.16</code> PPL below <code>Adel-DH v1</code>, <code>-140.80</code> below <code>RoPE-GPT</code>, <code>-147.18</code> below <code>Mamba-2</code>); matched-param ablations verify every mechanism independently improves OOD PPL (Wagner-8 <code>-23.92</code>, Barker-7 <code>-19.65</code>, Crouzeix <code>-14.70</code>).</li>
       <li><span class="law-title">Orthogonally-Invariant Cavity-Newton Memory &amp; Mahler Polar Duality (Adel-Cavity)</span><span class="tag">[lean 4]</span> — Inspired by <code>openai/math</code> Families 234 (Orthogonally Invariant Spin Glasses), 221 (Mézard–Parisi Cavity Formula), and 087 (Symmetric Mahler Conjecture $B_1\times B_\infty$): tracks a damped SPD inverse-Gram cavity resolvent $P_t\in(0,I]$ via inversion-free rank-1 Sherman–Morrison updates (Lean 4 proved SPD sandwich for $L\to\infty$), upgrading 1st-order <code>DeltaNet/Adel-DH</code> into 2nd-order oblique Cavity-Newton recall. On correlated non-orthogonal keys ($\cos\theta\in[0.70,0.92]$), <code>Adel-Cavity</code> slashes MSE by <code>224x–4,284x</code> (<code>165.8M x</code> in FP64); fixing over-determined $L\gg d_h$ write shrinkage via unit-gain cavity direction gives <code>Adel-RL-NormCavity</code> <code>ID@128=317.75</code> and <code>OOD@512(late)=312.32 / OOD@1024(late)=321.33</code> on real Chinese Gaokao LM (#2 behind <code>Adel-CR</code>, beating <code>Adel-DH v1</code> and <code>RoPE-GPT</code> across all lengths).</li>
       <li><span class="law-title">2-Simplex Coboundary Self-Healing &amp; Sharp 1/3-Hölder Brenier MKE Stability (Adel-Coboundary &amp; Adel-Brenier-MKE)</span><span class="tag">[lean 4]</span> — Inspired by <code>openai/math</code> Families 177 (Bounded-Degree Coboundary Expanders) and 374 (Sharp One-Third Stability of Brenier Maps): lifts fragile 1D spanning-tree holonomy (Law 12/17, collapsing from <code>100%</code> to <code>50%</code> under <code>10%</code> edge noise) to a 2-simplex coboundary expander with local triangle-majority repair (Lean 4 proved exact 320/320 1-step repair on $K_5$ and exact coboundary expansion on $K_4$); a 291-param <code>Adel-Coboundary</code> verifier trained only on clean $N=8$ complexes sweeps <code>100.0%</code> across all <code>9/9</code> OOD tests ($N=32,64,128\times 0\%,5\%,10\%$ noise) while repairing <code>90%</code> corrupted edges back to <code>98.0%–100.0%</code>. For MKE, formalizes the sharp $1/3$-Hölder transport instability wall (<code>883.9x</code> blowup at $\delta=10^{-4}$ vs exact constant <code>1.35x</code> 1-Lipschitz stability for smooth $\mu$-strongly convex Brenier potentials, <code>652.9x</code> more stable), empirically witnessing Sharp-OT's worst-case Lipschitz spike (<code>1.168</code> vs <code>0.760</code>, <code>35%</code> tighter) on real <code>Qwen2.5-0.5B</code> Layer <code>1 -&gt; 24</code> pullbacks while honestly confirming Law 19 linear MKE already captures <code>86.6%–93.6%</code> residual cosine geometry.</li>
+      <li><span class="law-title">Popa–Vaes Quadratic Operator Paving, Prime-Power MUBs &amp; Dixmier–Ulam Unitarization (Adel-Paving / Adel-MUB / Adel-Dixmier)</span><span class="tag">[lean 4]</span> — Inspired by <code>openai/math</code> Families 300 (Quadratic Strong-Operator Paving), 266 ($N(6)=3$ MUB Obstruction &amp; Prime-Power MUB Optimality), and 251 (Dixmier Unitarizability &amp; Strong Ulam Stability): Lean 4 proves greedy 2-paving halving, exact $1/r$ first-moment paving energy scaling ($O(1/\sqrt{r})$ spectral norm), exact Weil-height-1 triple MUBs in $\mathbb{R}^4$ attaining the Welch minimax lower bound $1/d$, and finite-group Dixmier invariant metric conservation ($\pi(g)^\top S\pi(g)=S \implies$ zero energy drift as $L\to\infty$). Empirically, online Popa–Vaes Gram-paving cuts intra-block spectral interference by <code>23.9x</code> and recall MSE by <code>151.4x</code> vs single-block <code>Adel-DH v1</code> (<code>49.7x</code> vs random-hash <code>Adel-WCU</code>) on clustered correlated keys; prime-power $\mathbb{R}^{16}$ MUBs cut peak cross-basis crosstalk energy by <code>8.53x</code> vs Haar orthogonal bases (zero-param MUB-twisted <code>Adel-CR-mub</code> ranks #2 overall on real Chinese Gaokao LM: <code>ID@128=314.53 | OOD@512(late)=306.12 | OOD@1024(late)=311.54</code>); and <strong>Dixmier + Kazhdan–Ulam Barycentric-Polar Repair</strong> collapses non-Abelian $S_4$ ($\kappa=25, \varepsilon=0.10$) multiplicative defect from <code>3.596</code> to <code>1.3e-15</code>, restoring <code>L=1,024</code> tracking from <code>2.0%</code> (Raw) / <code>3.5%</code> (Naive Polar) to <code>100.0%</code>.</li>
     </ol>
   </section>
 
@@ -699,10 +701,10 @@
     </h2>
 
     <p data-lang="zh">
-      以下十个模块已通过 <code>leanprover/lean4:v4.37.1</code> 内核编译验证（<code>lake build</code> 25/25 jobs，91 条定理），零 <code>sorry</code>，零自定义公理，零外部库依赖。
+      以下十一个模块已通过 <code>leanprover/lean4:v4.37.1</code> 内核编译验证（<code>lake build</code> 27/27 jobs，106 条定理），零 <code>sorry</code>，零自定义公理，零外部库依赖。
     </p>
     <p data-lang="en">
-      All ten modules typecheck cleanly under <code>leanprover/lean4:v4.37.1</code> (<code>lake build</code>, 25/25 jobs, 91 theorems) with zero <code>sorry</code>, zero custom axioms, and zero external dependencies.
+      All eleven modules typecheck cleanly under <code>leanprover/lean4:v4.37.1</code> (<code>lake build</code>, 27/27 jobs, 106 theorems) with zero <code>sorry</code>, zero custom axioms, and zero external dependencies.
     </p>
 
     <div class="table-wrap">
@@ -803,6 +805,15 @@
             <td>
               <span data-lang="zh">Law 23（借鉴 <code>openai/math</code> 177/374）：$K_4/K_5$ 复形 $d_1\circ d_0=0$ 与精确上边界扩张；$K_5$ 全部 320/320 单边损坏局部三角多数单步零误差自愈；强凸 Brenier 严格单调可逆性与三原子 $1/3$-Hölder 失稳见证（7 条定理）</span>
               <span data-lang="en">Law 23 (<code>openai/math</code> 177/374): $K_4/K_5$ exact $d_1\circ d_0=0$ &amp; coboundary expansion; exhaustive 320/320 1-step local triangle-majority self-healing on $K_5$; strongly convex Brenier monotonicity/injectivity &amp; 3-atom $1/3$-Hölder witness (7 theorems)</span>
+            </td>
+            <td class="num">PROVED<br>0 sorry</td>
+          </tr>
+          <tr>
+            <td><a class="lean-file" href="https://github.com/LIghtJUNction/adel/blob/main/lean/Adel/PavingMubDixmier.lean" target="_blank" rel="noopener">PavingMubDixmier.lean</a></td>
+            <td><code>paving_frobenius_exact_split</code> / <code>paving_greedy_2cut_halving</code><br><code>paving_zero_diag_2color_exact_sum</code><br><code>mub4_all_three_orthonormal</code> / <code>mub4_exact_unbiased_coherence</code><br><code>mub_welch_max_lower_bound</code><br><code>dixmier_metric_invariant</code> / <code>dixmier_step_preserves_energy</code></td>
+            <td>
+              <span data-lang="zh">Law 24（借鉴 <code>openai/math</code> 300/266/251）：Popa–Vaes 二次算子铺砌精确能量分裂与 2-铺砌严格减半；$\mathbb{R}^4$ 三组 Weil 高度 1 互无偏基精确 Welch 下界；有限群 Dixmier 不变度量 $\pi(g)^\top S\pi(g)=S$ 与零漂移能量守恒（15 条定理）</span>
+              <span data-lang="en">Law 24 (<code>openai/math</code> 300/266/251): Popa–Vaes paving energy split &amp; greedy 2-cut halving; $\mathbb{R}^4$ triple Weil-height-1 MUBs hitting exact Welch lower bound; finite-group Dixmier invariant metric $\pi(g)^\top S\pi(g)=S$ &amp; zero-drift energy conservation (15 theorems)</span>
             </td>
             <td class="num">PROVED<br>0 sorry</td>
           </tr>
