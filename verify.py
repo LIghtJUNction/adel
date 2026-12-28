@@ -252,7 +252,7 @@ def check_invariants():
     assert np.all(eta_tug == 0.0) and np.all(snr_tug == 0.0)
     print(f"  [PASS] Law 25 Adel-OneShotLR: 1-step quad gain={l25_0/max(l25_1,1e-30):.2e}x, exact tug-of-war freeze (eta=0.0)")
     # Law 26: Output Tangent-Space Covariance Gram Inter-Layer Optimal LR (Adel-TangentGramLR)
-    from adel.tangent_gram_lr import mp_bulk_median, solve_cech_tangent_gram, solve_tangent_gram, spectral_mp_shrink
+    from adel.tangent_gram_lr import assign_mup_groups, mp_bulk_median, solve_cech_tangent_gram, solve_tangent_gram, spectral_mp_shrink
     # Coupled 2-layer Gram matrix with anti-correlated off-diagonal c12 < 0 (Theorem 26.3 & 26.4)
     C26 = np.array([[4.0, -2.0], [-2.0, 4.0]])
     b26 = np.array([1.0, 1.0])
@@ -297,7 +297,16 @@ def check_invariants():
     assert abs(kl_rad - 0.5) < 1e-9
     q_kl = float((b26 * 10.0) @ eta_kl - 0.5 * eta_kl @ C26 @ eta_kl)
     assert q_kl > 0.0
-    print(f"  [PASS] Law 26 Adel-TangentGramLR (+Čech+KL-TR+MP): coupled Q={q_coupled:.3f}>diag {q_diag:.3f}, CE min_eig={min_eig26:.2e}>=0, KL-TR ||eta||_C={kl_rad:.3f}<=0.5")
+    # Verify O(1) canonical μP grouping strictly dominates G=1 global scalar (Theorems 26.14 & 26.15)
+    b_asym = np.array([3.0, 1.0])
+    eta_2g = solve_tangent_gram(C26, b_asym, damp=0.0, max_eta=10.0)
+    q_2g = float(b_asym @ eta_2g - 0.5 * eta_2g @ C26 @ eta_2g)
+    eta_1g = float(b_asym.sum() / C26.sum())
+    q_1g = float(b_asym.sum() * eta_1g - 0.5 * C26.sum() * (eta_1g ** 2))
+    assert q_2g > q_1g
+    fake_named = [("emb.weight", np.zeros((8, 4))), ("l1.weight", np.zeros((4, 4))), ("l2.weight", np.zeros((4, 4))), ("norm.weight", np.zeros(4)), ("head.weight", np.zeros((8, 4)))]
+    assert len(assign_mup_groups(fake_named)) == 4
+    print(f"  [PASS] Law 26 Adel-TangentGramLR (+Čech+KL-TR+μP4): Q_2g={q_2g:.3f}>Q_1g={q_1g:.3f}, CE min_eig={min_eig26:.2e}>=0, KL-TR ||eta||_C={kl_rad:.3f}<=0.5")
 
 
 def check_gradients():

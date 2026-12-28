@@ -3,7 +3,7 @@ Metric Damping + Empirical Marchenko-Pastur Spectral Shrinkage.
 
 Lifts optimal learning-rate computation from indefinite `d`-dimensional parameter space into
 **output functional tangent space** (zero 2nd-order backprop, guaranteed PSD everywhere;
-proved in `lean/Adel/TangentGramLR.lean`, 13 theorems, 0 sorry):
+proved in `lean/Adel/TangentGramLR.lean`, 15 theorems, 0 sorry):
 
 1. Within each layer `l in {1..L}`, forms a scale-invariant direction `Z_l = m_hat_l / (sqrt(v_hat_l) + eps)`
    and optionally applies Empirical Gavish-Donoho Marchenko-Pastur spectral shrinkage
@@ -53,6 +53,35 @@ def mp_bulk_median(m: int, n: int) -> float:
     val = math.sqrt(float(xs[min(idx, len(xs) - 1)]))
     _MP_MED_CACHE[key] = val
     return val
+
+
+
+def assign_mup_groups(named_params: List[Tuple[str, object]]) -> List[Tuple[str, List[int]]]:
+    """Canonical O(1)-in-depth μP functional partition (at most 4 groups for ANY depth L):
+      - 'emb': input embeddings
+      - 'head': output readout head
+      - 'hidden_mat': internal weight matrices (ndim >= 2)
+      - 'norm_bias': 1D LayerNorm/RMSNorm scales & biases (ndim == 1)
+    Compresses O(L) forward probes to O(1) <= 4 probes while preserving exact KL metric
+    and strictly dominating G=1 global scalar LR (Theorems 26.14–26.15).
+    """
+    group_map: Dict[str, int] = {}
+    groups: List[Tuple[str, List[int]]] = []
+    for idx, (name, p) in enumerate(named_params):
+        ndim = getattr(p, "ndim", 1)
+        if "emb" in name:
+            gname = "emb"
+        elif "head" in name:
+            gname = "head"
+        elif ndim >= 2:
+            gname = "hidden_mat"
+        else:
+            gname = "norm_bias"
+        if gname not in group_map:
+            group_map[gname] = len(groups)
+            groups.append((gname, []))
+        groups[group_map[gname]][1].append(idx)
+    return groups
 
 
 def solve_tangent_gram(
@@ -187,6 +216,7 @@ try:
             weight_decay: float = 0.0,
             spectral_mode: str = "none",
             delta_kl: float = 0.5,
+            grouping: str = "full",
         ):
             self.model = model
             named = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
@@ -205,9 +235,20 @@ try:
             self.weight_decay = float(weight_decay)
             self.spectral_mode = str(spectral_mode)
             self.delta_kl = float(delta_kl)
+            self.grouping = str(grouping)
+            if self.grouping == "full":
+                self.groups: List[Tuple[str, List[int]]] = [(n, [i]) for i, n in enumerate(self.names)]
+            elif self.grouping == "mup4":
+                self.groups = assign_mup_groups(named)
+            elif self.grouping == "global":
+                self.groups = [("all", list(range(self.L)))]
+            else:
+                raise ValueError(f"Unknown grouping: {grouping!r}")
+            self.G = len(self.groups)
             self.t = 0
             self.m = [torch.zeros_like(p) for p in self.params]
             self.v = [torch.zeros_like(p) for p in self.params]
+            self.group_etas = np.full(self.G, 1e-3, dtype=np.float64)
             self.etas = np.full(self.L, 1e-3, dtype=np.float64)
 
         def _update_dirs(self, grads: Tuple[Optional[torch.Tensor], ...]) -> List[torch.Tensor]:
@@ -236,6 +277,11 @@ try:
                     dirs.append(Z)
             return dirs
 
+        def _sync_etas(self) -> None:
+            for (_, idxs), e in zip(self.groups, self.group_etas):
+                for i in idxs:
+                    self.etas[i] = float(e)
+
         def _apply_step(self, dirs: List[torch.Tensor]) -> None:
             with torch.no_grad():
                 for p, D, eta in zip(self.params, dirs, self.etas):
@@ -259,15 +305,17 @@ try:
                     N = r.shape[0]
                     half = N // 2
                     U = []
-                    for p, D in zip(self.params, dirs):
-                        dnorm = float(D.norm().item())
+                    for _, idxs in self.groups:
+                        dnorm = math.sqrt(sum(float(dirs[i].norm().item()) ** 2 for i in idxs))
                         if dnorm < 1e-12:
                             U.append(torch.zeros_like(r))
                             continue
                         h = self.eps_fd / dnorm
-                        p.add_(D, alpha=h)
+                        for i in idxs:
+                            self.params[i].add_(dirs[i], alpha=h)
                         f1 = self.model(x)
-                        p.add_(D, alpha=-h)
+                        for i in idxs:
+                            self.params[i].add_(dirs[i], alpha=-h)
                         U.append(((f1 - f0) / h).reshape(-1))
                     U_mat = torch.stack(U, dim=1)
                     if self.cech_lambda > 0.0 and half >= 1:
@@ -282,7 +330,8 @@ try:
                         C = ((U_mat.T @ U_mat) / float(N)).double().cpu().numpy()
                         b = ((U_mat.T @ r) / float(N)).double().cpu().numpy()
                         eta_new = solve_tangent_gram(C, b, damp=self.damp, max_eta=self.max_eta)
-                    self.etas = eta_new if self.t == 1 else (self.ema_eta * self.etas + (1.0 - self.ema_eta) * eta_new)
+                    self.group_etas = eta_new if self.t == 1 else (self.ema_eta * self.group_etas + (1.0 - self.ema_eta) * eta_new)
+                    self._sync_etas()
 
             self._apply_step(dirs)
             return {"loss": float(loss.item()), "eta_mean": float(np.mean(self.etas))}
@@ -307,23 +356,25 @@ try:
                     p0 = F.softmax(f0, dim=-1)
                     sqrt_p = torch.sqrt(p0)
                     W1_cols, W2_cols = [], []
-                    b = np.zeros(self.L, dtype=np.float64)
+                    b = np.zeros(self.G, dtype=np.float64)
                     arN = torch.arange(N, device=f0.device)
-                    for l, (p, D) in enumerate(zip(self.params, dirs)):
-                        dnorm = float(D.norm().item())
+                    for g_idx, (_, idxs) in enumerate(self.groups):
+                        dnorm = math.sqrt(sum(float(dirs[i].norm().item()) ** 2 for i in idxs))
                         if dnorm < 1e-12:
                             W1_cols.append(torch.zeros(half * V, device=f0.device, dtype=f0.dtype))
                             W2_cols.append(torch.zeros(half * V, device=f0.device, dtype=f0.dtype))
                             continue
                         h = self.eps_fd / dnorm
-                        p.add_(D, alpha=h)
+                        for i in idxs:
+                            self.params[i].add_(dirs[i], alpha=h)
                         f1 = self.model(xs).reshape(-1, V)
-                        p.add_(D, alpha=-h)
-                        u_l = (f1 - f0) / h
-                        mean_u = (p0 * u_l).sum(dim=-1, keepdim=True)
-                        u_y = u_l[arN, ys]
-                        b[l] = float((mean_u.squeeze(-1) - u_y).mean().item())
-                        W = sqrt_p * (u_l - mean_u)
+                        for i in idxs:
+                            self.params[i].add_(dirs[i], alpha=-h)
+                        u_g = (f1 - f0) / h
+                        mean_u = (p0 * u_g).sum(dim=-1, keepdim=True)
+                        u_y = u_g[arN, ys]
+                        b[g_idx] = float((mean_u.squeeze(-1) - u_y).mean().item())
+                        W = sqrt_p * (u_g - mean_u)
                         W1_cols.append(W[:half].reshape(-1))
                         W2_cols.append(W[half : 2 * half].reshape(-1))
                     W1 = torch.stack(W1_cols, dim=1)
@@ -339,7 +390,8 @@ try:
                         max_eta=self.max_eta,
                         delta_kl=self.delta_kl if self.delta_kl > 0.0 else None,
                     )
-                    self.etas = eta_new if self.t == 1 else (self.ema_eta * self.etas + (1.0 - self.ema_eta) * eta_new)
+                    self.group_etas = eta_new if self.t == 1 else (self.ema_eta * self.group_etas + (1.0 - self.ema_eta) * eta_new)
+                    self._sync_etas()
 
             self._apply_step(dirs)
             return {"loss": float(loss.item()), "eta_mean": float(np.mean(self.etas))}

@@ -24,6 +24,7 @@ from .oneshot_lr import (
 )
 from .tangent_gram_lr import (
     AdelTangentGramLR,
+    assign_mup_groups,
     mp_bulk_median,
     solve_cech_tangent_gram,
     solve_tangent_gram,
@@ -54,6 +55,7 @@ __all__ = [
     "AdelOneShotLR",
     "compute_oneshot_batch_lr",
     "AdelTangentGramLR",
+    "assign_mup_groups",
     "mp_bulk_median",
     "solve_cech_tangent_gram",
     "solve_tangent_gram",
