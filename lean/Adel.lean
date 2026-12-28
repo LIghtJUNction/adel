@@ -10,3 +10,4 @@ import Adel.CavityMahler
 import Adel.CoboundaryBrenier
 import Adel.OptimalPerParamLR
 import Adel.OneShotBatchLR
+import Adel.TangentGramLR

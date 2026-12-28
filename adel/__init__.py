@@ -22,6 +22,10 @@ from .oneshot_lr import (
     AdelOneShotLR,
     compute_oneshot_batch_lr,
 )
+from .tangent_gram_lr import (
+    AdelTangentGramLR,
+    solve_tangent_gram,
+)
 from .gated_delta import (
     GatedDeltaHouseholderMixer,
     verify_householder_contraction,
@@ -46,4 +50,6 @@ __all__ = [
     "hutchinson_rownorm_curvature",
     "AdelOneShotLR",
     "compute_oneshot_batch_lr",
+    "AdelTangentGramLR",
+    "solve_tangent_gram",
 ]

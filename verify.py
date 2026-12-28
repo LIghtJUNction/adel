@@ -251,6 +251,29 @@ def check_invariants():
     eta_tug, _, snr_tug, _ = compute_oneshot_batch_lr(G_tug, np.ones(2))
     assert np.all(eta_tug == 0.0) and np.all(snr_tug == 0.0)
     print(f"  [PASS] Law 25 Adel-OneShotLR: 1-step quad gain={l25_0/max(l25_1,1e-30):.2e}x, exact tug-of-war freeze (eta=0.0)")
+    # Law 26: Output Tangent-Space Covariance Gram Inter-Layer Optimal LR (Adel-TangentGramLR)
+    from adel.tangent_gram_lr import solve_tangent_gram
+    # Coupled 2-layer Gram matrix with anti-correlated off-diagonal c12 < 0 (Theorem 26.3 & 26.4)
+    C26 = np.array([[4.0, -2.0], [-2.0, 4.0]])
+    b26 = np.array([1.0, 1.0])
+    eta_coupled = solve_tangent_gram(C26, b26, damp=0.0, max_eta=10.0)
+    eta_diag = b26 / np.diag(C26)
+    q_coupled = float(b26 @ eta_coupled - 0.5 * eta_coupled @ C26 @ eta_coupled)
+    q_diag = float(b26 @ eta_diag - 0.5 * eta_diag @ C26 @ eta_diag)
+    assert np.all(eta_coupled > eta_diag) and q_coupled > q_diag
+    # Verify Softmax-weighted covariance Gram is PSD (Theorem 26.5)
+    logits26 = rng.standard_normal((16, 8))
+    p26 = np.exp(logits26 - logits26.max(axis=-1, keepdims=True)); p26 /= p26.sum(axis=-1, keepdims=True)
+    U26 = rng.standard_normal((4, 16, 8))  # 4 layers' logit tangents
+    W26 = []
+    for l in range(4):
+        mu = np.sum(p26 * U26[l], axis=-1, keepdims=True)
+        W26.append((np.sqrt(p26) * (U26[l] - mu)).reshape(-1))
+    W26 = np.stack(W26, axis=1)
+    C_ce26 = (W26.T @ W26) / 16.0
+    min_eig26 = float(np.min(np.linalg.eigvalsh(C_ce26)))
+    assert min_eig26 >= -1e-12
+    print(f"  [PASS] Law 26 Adel-TangentGramLR: coupled Q={q_coupled:.3f}>diag {q_diag:.3f} (boost {eta_coupled[0]:.2f}>{eta_diag[0]:.2f}), CE-Gram min_eig={min_eig26:.2e}>=0")
 
 
 def check_gradients():
