@@ -14,7 +14,6 @@ Live Browser WASM Demos:
 - **08 / 246 KB 1.58-bit Prosody-Aware Chinese Poetry LM (`Adel-Shi v2`)** (`245.69 KB` weights+vocab+Pingshui phonology + `14.37 KB` WASM, `7.11 KB` constant $O(1)$ state, strict Ping-Ze & Pingshui/Xinyun rhyme beam search, zero repeated chars): https://lightjunction.github.io/adel/demo/lm.html
 - **09 / Adel-Zip 3-Tier Lossless Compressor** (`18.37 KB` freestanding WASM, `0 B` prior): **Hyper** `260.7 MB/s` native 1-core (`636 MB/s` 8-core, `132 MB/s` WASM, faster & `-16.5%` smaller than `zstd -3`); **Fast** `11.1 MB/s` (`4x` faster & `-27.6%` smaller than `zstd -19`); **Max** `3.85x` (`-35.1%` smaller than `zstd -19`): https://lightjunction.github.io/adel/demo/zip.html
 - **10 / 295 KB 1.58-bit Gaokao Essay LM (`Adel-Zuowen`)**: https://lightjunction.github.io/adel/demo/zuowen.html
-- **11 / 470 KB 1.58-bit Wavelet-Isometric Image Generator & Editor (`Adel-Hua v1`)** (`470.49 KiB` weights + `22.74 KiB` freestanding WASM, `0 B` VAE, `0` Attention, `1.63M` params, 2–4 step generation beating 16.4× larger FP32 Patch-DiT & 20.8× larger FP32 U-Net DDPM at 4-step CIFAR-10, native mask inpainting & `54.58 dB / 0.9999 SSIM` exact ODE flow inversion; standalone package [`LIghtJUNction/adel-hua`](https://github.com/LIghtJUNction/adel-hua)): https://lightjunction.github.io/adel/demo/hua.html
 
 `Adel` (from *Adelic*, $\mathbb{R} \otimes \mathbb{Q}_p$) is a research codebase, formal Lean 4 proof library (**10 modules, 91 machine-checked theorems, 0 `sorry`**), native C99/ARM64 NEON inference engine, and freestanding WebAssembly (`wasm32`) demo suite distilling **69 experimental series** on the geometric and arithmetic limits of neural networks.
 
@@ -115,12 +114,11 @@ adel/
 │   ├── adel_humanoid.c       # Freestanding C99 -> wasm32 582 B 3D Running Humanoid engine (8.92 KB)
 │   ├── adel_lm.c             # Freestanding C99 -> wasm32 246 KB Prosody-Aware Chinese Poetry LM + Beam Search (14.4 KB)
 │   ├── adel_zip.c            # Freestanding C99 -> wasm32 3-tier Adel-Zip (Hyper/Fast/Max, 18.37 KB)
-│   ├── adel_hua.c            # Freestanding C99 -> wasm32 470 KB Wavelet-Isometric Image Gen & Editor (22.74 KB)
 │   ├── Makefile
 │   └── verify_*.js           # Node.js bit-exact audits & latency benchmarks for all WASM demos
 ├── docs/
 │   ├── index.html            # Project site (https://lightjunction.github.io/adel/)
-│   └── demo/                 # 11 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid, LM, Zip, Zuowen, Hua)
+│   └── demo/                 # 10 client-side WASM demos (MNIST, 3D, p-adic, Cart-Pole, Go, Drone, Humanoid, LM, Zip, Zuowen)
 └── lean/                   # Machine-checked Lean 4 formal proofs (10 modules, 91 theorems, 0 sorry, 0 external deps)
     ├── Adel/
     │   ├── OddBlockParity.lean            # Law 6: Determinant parity obstruction & O(2m) -> SO(2m+1)

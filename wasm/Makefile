@@ -9,9 +9,8 @@ OUT_CP    = ../docs/demo/adel_cartpole.wasm
 OUT_GO    = ../docs/demo/adel_go.wasm
 OUT_DRONE = ../docs/demo/adel_drone.wasm
 OUT_HUM   = ../docs/demo/adel_humanoid.wasm
-OUT_HUA   = ../docs/demo/adel_hua.wasm
 
-all: $(OUT_MNIST) $(OUT_LP) $(OUT_PADIC) $(OUT_CP) $(OUT_GO) $(OUT_DRONE) $(OUT_HUM) $(OUT_HUA)
+all: $(OUT_MNIST) $(OUT_LP) $(OUT_PADIC) $(OUT_CP) $(OUT_GO) $(OUT_DRONE) $(OUT_HUM)
 
 $(OUT_MNIST): adel_mnist.c
 	mkdir -p ../docs/demo
@@ -48,10 +47,5 @@ $(OUT_HUM): adel_humanoid.c
 	$(CC) $(CFLAGS) -Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all -Wl,--initial-memory=131072 -o $(OUT_HUM) adel_humanoid.c
 	ls -lh $(OUT_HUM)
 
-$(OUT_HUA): adel_hua.c
-	mkdir -p ../docs/demo
-	$(CC) --target=$(TARGET) --no-standard-libraries -O2 -flto -Wall -Wextra -Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all -Wl,--initial-memory=4194304 -o $(OUT_HUA) adel_hua.c
-	ls -lh $(OUT_HUA)
-
 clean:
-	rm -f $(OUT_MNIST) $(OUT_LP) $(OUT_PADIC) $(OUT_CP) $(OUT_GO) $(OUT_DRONE) $(OUT_HUM) $(OUT_HUA)
+	rm -f $(OUT_MNIST) $(OUT_LP) $(OUT_PADIC) $(OUT_CP) $(OUT_GO) $(OUT_DRONE) $(OUT_HUM)
