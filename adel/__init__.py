@@ -40,6 +40,11 @@ from .modular_fisher import (
     AdelModularFisherLR,
     zeropower_via_newtonschulz5,
 )
+from .cone_modular_fisher import (
+    AdelConeModularFisherLR,
+    assign_mup6_groups,
+    solve_cone_cech_gram,
+)
 
 __all__ = [
     "OddBlockWeylFiber",
@@ -69,4 +74,7 @@ __all__ = [
     "spectral_mp_shrink",
     "AdelModularFisherLR",
     "zeropower_via_newtonschulz5",
+    "AdelConeModularFisherLR",
+    "assign_mup6_groups",
+    "solve_cone_cech_gram",
 ]

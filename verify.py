@@ -489,6 +489,32 @@ def check_invariants():
     assert (s1 + s2) ** 2 > s1 * s1 + s2 * s2
     print("  [PASS] Law 35 (Adel-ModularFisher: Polar NS + Prequential Fisher-Rao) verified")
 
+    # 7k. Law 36: Exact Non-Negative Cone KKT + mup6 Sublayer Partition
+    from adel.cone_modular_fisher import solve_cone_cech_gram, assign_mup6_groups
+    C_t = np.array([[4.0, 2.0], [2.0, 3.0]], dtype=np.float64)
+    b_t = np.array([2.0, -1.0], dtype=np.float64)
+    eta_cone = solve_cone_cech_gram(C_t, C_t, b_t, damp=0.0, cech_lambda=0.0, max_eta=10.0, delta_kl=None)
+    assert abs(eta_cone[0] - 0.5) < 1e-8 and abs(eta_cone[1] - 0.0) < 1e-8
+    # Strict dominance over naive clipped unconstrained solve
+    eta_unc_clip = np.maximum(0.0, np.linalg.solve(C_t, b_t))
+    phi = lambda e: 0.5 * float(e @ C_t @ e) - float(b_t @ e)
+    assert phi(eta_cone) < phi(eta_unc_clip) - 1e-6
+    # Verify mup6 produces <= 6 groups independent of depth
+    class _Dummy:
+        def __init__(self, nd): self.ndim = nd
+    fake_named = [("emb.weight", _Dummy(2)), ("pos.weight", _Dummy(2)), ("head.weight", _Dummy(2))]
+    for l in range(24):
+        fake_named += [
+            (f"blocks.{l}.ln1.weight", _Dummy(1)),
+            (f"blocks.{l}.qkv.weight", _Dummy(2)),
+            (f"blocks.{l}.attn_out.weight", _Dummy(2)),
+            (f"blocks.{l}.mlp_up.weight", _Dummy(2)),
+            (f"blocks.{l}.mlp_down.weight", _Dummy(2)),
+        ]
+    g6 = assign_mup6_groups(fake_named)
+    assert len(g6) == 6
+    print("  [PASS] Law 36 (Adel-ConeModularFisher: Exact Cone KKT + mup6) verified")
+
 
 def check_gradients():
     print("\n" + "=" * 84)
