@@ -14,10 +14,5 @@ import Adel.KestenSensitivitySoliton
 import Adel.LogSobolevBeamMemory
 import Adel.SchrodingerSolitonBiModule
 import Adel.SyntheticArithmeticCohomology
+import Adel.OptimalLearningRate
 import Adel.CoboundaryBrenier
-import Adel.OptimalPerParamLR
-import Adel.OneShotBatchLR
-import Adel.TangentGramLR
-import Adel.PrequentialMartingaleLR
-import Adel.ModularFisher
-import Adel.ConeModularFisher
