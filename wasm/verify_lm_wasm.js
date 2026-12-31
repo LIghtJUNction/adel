@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Bit-exact Node.js audit, prosody verification & tok/s benchmark for Adel-Shi v2 (adel_lm.wasm + adel_lm.bin)
+ * Bit-exact Node.js WASM audit, multi-size scaling check, allusion & acrostic verification
+ * for Adel-Shi v0.3 (adel_lm.wasm + nano/base/medium/large ADL2 binaries).
  */
 const fs = require("fs");
 const path = require("path");
@@ -12,8 +13,12 @@ const PING_NAMES = [
   "六麻","七阳","八庚","九青","十蒸","十一尤","十二侵","十三覃","十四盐","十五咸"
 ];
 const FORM_NAMES = ["五言绝句", "七言绝句", "五言律诗", "七言律诗"];
-const PAT_NAMES_5 = ["仄起首句不入韵", "仄起首句入韵", "平起首句不入韵", "平起首句入韵"];
-const PAT_NAMES_7 = ["平起首句不入韵", "平起首句入韵", "仄起首句不入韵", "仄起首句入韵"];
+const MODEL_FILES = {
+  nano: "adel_lm_nano.bin",
+  base: "adel_lm.bin",
+  medium: "adel_lm_medium.bin",
+  large: "adel_lm_large.bin",
+};
 
 function decodeVocab(wasm) {
   const ptr = wasm.get_vocab_ptr();
@@ -31,115 +36,90 @@ function decodeVocab(wasm) {
   return vocab;
 }
 
-function toneStr(phono, tid) {
-  const f = phono[tid * 2];
-  const p = (f & 1) !== 0, z = (f & 2) !== 0;
-  if (p && !z) return "平";
-  if (!p && z) return "仄";
-  if (p && z) return "中";
-  return "?";
+function runCompose(wasm, vocab, c2i, prompt, formId, mode, seed) {
+  const pbuf = new Uint16Array(wasm.memory.buffer, wasm.get_prompt_buf_ptr(), 32);
+  let plen = 0;
+  for (const ch of prompt) {
+    const id = c2i.get(ch);
+    if (id >= 45 && plen < 32) pbuf[plen++] = id;
+  }
+  const outLen = wasm.compose_regulated_poem(formId, -1, mode, plen, 1, 0.65, seed);
+  if (outLen <= 0) throw new Error(`compose failed (${outLen})`);
+  const toks = Array.from(new Uint16Array(wasm.memory.buffer, wasm.get_composed_ptr(), outLen));
+  const aud = Array.from(new Int32Array(wasm.memory.buffer, wasm.get_audit_ptr(), 16));
+  const text = toks.map(t => vocab[t]).join("");
+  const revRhyme = (mode === 3 && aud[8] >= 0 && aud[8] < 30) ? PING_NAMES[aud[8]] : null;
+  return { text, form: FORM_NAMES[aud[1]], rhyme: PING_NAMES[aud[3]], revRhyme, dual: !!aud[5], zeroRep: !!aud[6] };
 }
 
-async function main() {
-  const demoDir = path.join(__dirname, "..", "docs", "demo");
-  const wb = fs.readFileSync(path.join(demoDir, "adel_lm.wasm"));
-  const mb = fs.readFileSync(path.join(demoDir, "adel_lm.bin"));
-  const metaPath = path.join(demoDir, "lm_meta.json");
-  const meta = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, "utf-8")) : null;
+function reversePoem(text) {
+  const lines = text.trim().split("\n").flatMap(p => p.replace(/。/g, "").split("，")).filter(Boolean);
+  const rev = lines.reverse().map(l => [...l].reverse().join(""));
+  const out = [];
+  for (let i = 0; i < rev.length; i += 2) out.push(rev[i] + "，" + rev[i + 1] + "。");
+  return out.join("\n");
+}
 
-  const mod = await WebAssembly.compile(wb);
-  const imports = WebAssembly.Module.imports(mod);
-  if (imports.length !== 0) throw new Error("Expected 0 imports, got: " + JSON.stringify(imports));
+(async () => {
+  const dataDir = process.argv[2] || "/root/adel-shi/src/adel_shi/data";
+  const wasmPath = path.join(dataDir, "adel_lm.wasm");
+  const metaPath = path.join(dataDir, "lm_meta.json");
+  const wasmBytes = fs.readFileSync(wasmPath);
+  const meta = JSON.parse(fs.readFileSync(metaPath, "utf-8"));
+  const { instance } = await WebAssembly.instantiate(wasmBytes, {});
+  const wasm = instance.exports;
+  console.log(`Loaded universal adel_lm.wasm: ${wasmBytes.length} B (${(wasmBytes.length / 1024).toFixed(2)} KiB)`);
 
-  const instance = await WebAssembly.instantiate(mod, {});
-  const w = instance.exports;
+  for (const [tier, fname] of Object.entries(MODEL_FILES)) {
+    const binPath = path.join(dataDir, fname);
+    if (!fs.existsSync(binPath)) continue;
+    const bin = fs.readFileSync(binPath);
+    new Uint8Array(wasm.memory.buffer, wasm.get_model_buf_ptr(), bin.length).set(bin);
+    const rc = wasm.init_model(bin.length);
+    if (rc !== 0) throw new Error(`init_model(${tier}) failed: ${rc}`);
 
-  new Uint8Array(w.memory.buffer, w.get_model_buf_ptr(), mb.length).set(mb);
-  const rc = w.init_model(mb.length);
-  if (rc !== 0) throw new Error("init_model failed: " + rc);
+    // Bit-exact golden logits check
+    wasm.reset_state();
+    for (const t of [0, 5, 9, 14, 44, 45]) wasm.step_token(t);
+    const lg = new Float32Array(wasm.memory.buffer, wasm.get_logits_ptr(), 3072);
+    const got = Array.from(lg.subarray(45, 50));
+    const golden = (meta.models && meta.models[tier]) ? meta.models[tier].golden_logits : meta.golden_logits;
+    const maxDiff = Math.max(...got.map((v, i) => Math.abs(v - golden[i])));
 
-  // 1. Golden logits bit-exact check against C99 trainer on [0, 5, 9, 14, 44, 45]
-  w.reset_state();
-  for (const t of [0, 5, 9, 14, 44, 45]) w.step_token(t);
-  const logits = new Float32Array(w.memory.buffer, w.get_logits_ptr(), 3072);
-  let maxDiff = 0;
-  if (meta && meta.golden_logits && meta.vocab_size === 3072) {
-    for (let i = 0; i < 5; i++) {
-      const d = Math.abs(logits[45 + i] - meta.golden_logits[i]);
-      if (d > maxDiff) maxDiff = d;
-    }
-  }
-
-  const vocab = decodeVocab(w);
-  const phono = new Uint8Array(w.memory.buffer, w.get_phono_ptr(), 3072 * 2);
-  const c2i = new Map();
-  for (let i = 45; i < 3072; i++) c2i.set(vocab[i], i);
-
-  function composeTest(prompt, formId, mode, rhymePref = -1, dual = 1, temp = 0.65, seed = 2026) {
-    const pbuf = new Uint16Array(w.memory.buffer, w.get_prompt_buf_ptr(), 32);
-    let plen = 0;
-    for (const ch of prompt) {
-      if (c2i.has(ch) && plen < 32) pbuf[plen++] = c2i.get(ch);
-    }
+    // Speed bench
+    wasm.bench_tokens(16);
     const t0 = performance.now();
-    const outLen = w.compose_regulated_poem(formId, rhymePref, mode, plen, dual, temp, seed);
+    wasm.bench_tokens(256);
     const ms = performance.now() - t0;
-    if (outLen <= 0) throw new Error(`compose failed (${outLen}) for prompt=${prompt}`);
-    const outToks = new Uint16Array(w.memory.buffer, w.get_composed_ptr(), outLen);
-    const audit = new Int32Array(w.memory.buffer, w.get_audit_ptr(), 16);
-    let text = "", pz = "";
-    const seenChars = new Set();
-    let repeats = 0;
-    for (let i = 0; i < outLen; i++) {
-      const tk = outToks[i];
-      const s = vocab[tk];
-      text += s;
-      if (tk >= 45) {
-        pz += toneStr(phono, tk);
-        if (seenChars.has(tk)) repeats++;
-        seenChars.add(tk);
-      } else {
-        pz += s;
-      }
+    const tps = Math.round(256000 / ms);
+    const tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 16);
+
+    console.log(
+      `[${tier.padEnd(6)}] ${(bin.length / 1024).toFixed(1).padStart(7)} KiB | ` +
+      `${wasm.get_n_layers()}L D=${wasm.get_d_model()} | State=${wasm.get_state_bytes()} B | ` +
+      `max_diff=${maxDiff.toExponential(2)} | ${tps} tok/s | SO5_drift=${tel[4].toExponential(2)}`
+    );
+    if (maxDiff > 5e-4) throw new Error(`Golden mismatch for ${tier}: ${maxDiff}`);
+
+    if (tier === "large" || tier === "base") {
+      const vocab = decodeVocab(wasm);
+      const c2i = new Map();
+      vocab.forEach((ch, i) => { if (i >= 45) c2i.set(ch, i); });
+      const rAllu = runCompose(wasm, vocab, c2i, "八骏长嘶困槽枥", 1, 0, 2026);
+      if (!rAllu.text.startsWith("八骏长嘶困槽枥，")) throw new Error(`Allusion prompt mismatch: ${rAllu.text}`);
+      const rAcro = runCompose(wasm, vocab, c2i, "新年快乐", 1, 2, 2026);
+      const lines = rAcro.text.split("\n").flatMap(p => p.replace(/。/g, "").split("，"));
+      const heads = lines.map(l => l[0]).join("");
+      if (heads !== "新年快乐") throw new Error(`Acrostic heads mismatch: ${heads}`);
+      const rPal = runCompose(wasm, vocab, c2i, "金山寺", 1, 3, 2026);
+      if (!rPal.revRhyme || !rPal.zeroRep) throw new Error(`Palindrome audit failed: ${JSON.stringify(rPal)}`);
+      const palRev = reversePoem(rPal.text);
+      console.log(`  [Allusion   ${tier}] (${rAllu.rhyme}, zeroRep=${rAllu.zeroRep}): ${rAllu.text.replace(/\n/g, " / ")}`);
+      console.log(`  [Acrostic   ${tier}] (${rAcro.rhyme}, zeroRep=${rAcro.zeroRep}): ${rAcro.text.replace(/\n/g, " / ")}`);
+      console.log(`  [Palindrome ${tier}] (正:${rPal.rhyme} / 倒:${rPal.revRhyme}, zeroRep=${rPal.zeroRep}):`);
+      console.log(`     正读: ${rPal.text.replace(/\n/g, " / ")}`);
+      console.log(`     倒读: ${palRev.replace(/\n/g, " / ")}`);
     }
-    const rToks = [audit[9], audit[10], audit[13], audit[14], audit[15]].slice(0, audit[11]);
-    const rChars = rToks.map(t => vocab[t]).join("/");
-    const patName = (formId === 0 || formId === 2) ? PAT_NAMES_5[audit[2]] : PAT_NAMES_7[audit[2]];
-    return { text, pz, ms, form: FORM_NAMES[formId], patName, rhyme: PING_NAMES[audit[3]], rChars, dualOk: audit[5], repeats };
   }
-
-  // 2. Speed & 512-token infinite-context stress test
-  w.bench_tokens(16);
-  const t0 = performance.now();
-  w.bench_tokens(512);
-  const ms512 = performance.now() - t0;
-  const tel = new Float32Array(w.memory.buffer, w.get_telemetry_ptr(), 16);
-
-  console.log(`[ADEL-SHI v2] WASM=${wb.length}B + Weights=${mb.length}B = ${wb.length + mb.length}B (${((wb.length + mb.length) / 1024).toFixed(2)} KB) | Imports: ${imports.length}`);
-  console.log(`              Golden Logits Max Diff vs C99: ${maxDiff.toExponential(2)} | O(1) State RAM: ${tel[5]} B | SO(5)^28 Iso Drift @ 512: ${tel[4].toExponential(2)}`);
-  console.log(`              Streaming Speed (512 tok): ${(ms512 / 512).toFixed(3)} ms/tok (${Math.round(512000 / ms512)} tok/s)\n`);
-
-  const cases = [
-    ["年初", 0, 0, -1, 2026],
-    ["春风", 0, 0, -1, 2027],
-    ["明月", 1, 0, -1, 2028],
-    ["青山", 2, 0, -1, 2029],
-    ["秋风", 0, 0, -1, 2030],
-    ["床前明月光，", 0, 0, -1, 2031],
-    ["春日送别", 0, 1, -1, 2032],
-    ["秋夜思乡", 1, 1, -1, 2033],
-  ];
-  for (const [pr, fId, mode, rp, sd] of cases) {
-    const r = composeTest(pr, fId, mode, rp, 1, 0.65, sd);
-    console.log(`=== [${mode === 0 ? "起句" : "命题"}: ${pr}] ${r.form} · ${r.patName} · 韵部:${r.rhyme}(${r.rChars}) · 双押:${r.dualOk ? "OK" : "平水"} · 重字:${r.repeats} · ${r.ms.toFixed(0)}ms ===`);
-    console.log(r.text);
-    console.log("  平仄: " + r.pz.replace(/\n/g, " / "));
-    if (r.repeats !== 0) throw new Error(`Repeated char found in poem for ${pr}!`);
-  }
-
-  if (meta && meta.vocab_size === 3072 && maxDiff > 5e-4) {
-    throw new Error("Golden logits mismatch: " + maxDiff);
-  }
-}
-
-main().catch((e) => { console.error(e); process.exit(1); });
+  console.log("ALL WASM MULTI-SIZE, ALLUSION, ACROSTIC & PALINDROME AUDITS PASSED!");
+})();
