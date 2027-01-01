@@ -1,12 +1,13 @@
 /*
- * Adel-Shi v3 (ADL2) — Freestanding C99 -> wasm32 Engine (ZERO libc, ZERO JS imports!)
- * Multi-Size 1.58-bit Prosody-Aware Linear-Time O(L) Chinese Classical Poetry LM
- *   - Supports ANY ADL2 scaling tier in one binary:
- *       nano   (3L, D=100, SO(5)^20, ~140 KiB,  4.0 KiB O(1) state)
- *       base   (4L, D=140, SO(5)^28,  246 KiB,  7.1 KiB O(1) state)
- *       medium (6L, D=220, SO(5)^44, ~640 KiB, 16.3 KiB O(1) state)
- *       large  (8L, D=320, SO(5)^64, ~1.49 MiB, 31.3 KiB O(1) state)
- *   - V = 3072 (45 prosody/form/rhyme control tokens + 3,027 curated Tang & allusion CJK chars)
+ * Adel-Shi v4 (ADL2) — Freestanding C99 -> wasm32 Engine (ZERO libc, ZERO JS imports!)
+ * Multi-Size & Dynamic-Vocab 1.58-bit Prosody-Aware Linear-Time O(L) Chinese Classical Poetry LM
+ *   - Supports ANY ADL2 scaling tier & vocabulary (V <= 8192, D <= 320, L <= 8) in one binary:
+ *       nano   (3L, D=100, SO(5)^20,  4.0 KiB O(1) state)
+ *       base   (4L, D=140, SO(5)^28,  7.1 KiB O(1) state)
+ *       medium (6L, D=220, SO(5)^44, 16.3 KiB O(1) state)
+ *       large  (8L, D=320, SO(5)^64, 31.3 KiB O(1) state)
+ *   - Supports V = 8,192 (45 prosody tags + 8,147 CJK chars: 100% GB2312 + full Tang/Song classics)
+ *     as well as legacy V = 3,072 binaries.
  *   - Persistent Theme & Full Opening-Line Anchor (W_top, body_cjk < 7) across all layers
  *   - Built-in Exact Prosody-Guided Neural Beam Search (五绝/七绝/五律/七律):
  *       * mode 0: 起句续写 (Opening Prompt)
@@ -19,7 +20,7 @@
 
 #define WASM_EXPORT __attribute__((visibility("default")))
 
-#define V_SIZE          3072
+#define V_MAX           8192
 #define D_MAX           320
 #define L_MAX           8
 #define NB_MAX          64
@@ -37,7 +38,7 @@
 
 #define MAX_BEAM      8
 #define MAX_OUT       84
-#define MODEL_BUF_CAP 2097152
+#define MODEL_BUF_CAP 3145728
 
 static inline float fabsf_c(float x) { return x < 0.0f ? -x : x; }
 static inline float fast_sqrtf(float x) { return (x <= 0.0f) ? 0.0f : __builtin_sqrtf(x); }
@@ -89,12 +90,13 @@ static inline float fast_tanhf(float x) {
 /* Raw input buffer & dynamic-size unpacked weights */
 static uint8_t model_buf[MODEL_BUF_CAP];
 static int32_t model_ready = 0;
+static int32_t cur_v  = 3072;
 static int32_t cur_d  = 140;
 static int32_t cur_nl = 4;
 static int32_t cur_nb = 28;
 
 static float  e_scale = 0.0f, sc_in = 1.0f, sc_out = 1.0f;
-static int8_t E_tok_q[V_SIZE * D_MAX];
+static int8_t E_tok_q[V_MAX * D_MAX];
 static int8_t L_q[L_MAX][7][D_MAX * D_MAX];
 static float  L_scales[L_MAX][7];
 static float  L_dw_w[L_MAX][K_CONV * D_MAX];
@@ -105,9 +107,9 @@ static float  L_b[L_MAX][6][D_MAX];
 static float  L_alpha[L_MAX][D_MAX];
 static float  L_Vrefl[L_MAX][NB_MAX * K_REFL * 5];
 static float  g_f[D_MAX];
-static float  b_out[V_SIZE];
-static uint8_t vocab_utf8[V_SIZE * 3];
-static uint8_t phono[V_SIZE * 2];
+static float  b_out[V_MAX];
+static uint8_t vocab_utf8[V_MAX * 3];
+static uint8_t phono[V_MAX * 2];
 
 typedef struct {
     float h_state[L_MAX][D_MAX];
@@ -119,7 +121,8 @@ typedef struct {
 } InferState;
 
 static InferState main_st;
-static float   logits_buf[V_SIZE];
+static float   logits_buf[V_MAX];
+static float   work_logits[V_MAX];
 static int32_t top5_ids[5];
 static float   top5_probs[5];
 static float   telemetry[16];
@@ -152,7 +155,7 @@ typedef struct {
 
 static Beam beams_a[MAX_BEAM];
 static Beam beams_b[MAX_BEAM];
-static float beam_logits[MAX_BEAM][V_SIZE];
+static float beam_logits[MAX_BEAM][V_MAX];
 
 static inline uint32_t read_u32(const uint8_t *p) {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
@@ -191,6 +194,7 @@ static size_t unpack_trits(const uint8_t *src, int8_t *dst, size_t n) {
 
 WASM_EXPORT uint8_t  *get_model_buf_ptr(void) { return model_buf; }
 WASM_EXPORT int32_t   get_model_buf_cap(void) { return MODEL_BUF_CAP; }
+WASM_EXPORT int32_t   get_v_size(void)        { return cur_v; }
 WASM_EXPORT int32_t   get_d_model(void)       { return cur_d; }
 WASM_EXPORT int32_t   get_n_layers(void)      { return cur_nl; }
 WASM_EXPORT uint8_t  *get_vocab_ptr(void)     { return vocab_utf8; }
@@ -225,8 +229,9 @@ WASM_EXPORT int32_t init_model(int32_t byte_len) {
     uint16_t d  = read_u16(model_buf + 6);
     uint16_t nl = read_u16(model_buf + 8);
     uint16_t nb = read_u16(model_buf + 10);
-    if (v != V_SIZE || d < 20 || d > D_MAX || (d % 20) != 0 || nl < 1 || nl > L_MAX || nb != d / 5) return -3;
+    if (v < 256 || v > V_MAX || d < 20 || d > D_MAX || (d % 20) != 0 || nl < 1 || nl > L_MAX || nb != d / 5) return -3;
 
+    cur_v  = (int32_t)v;
     cur_d  = (int32_t)d;
     cur_nl = (int32_t)nl;
     cur_nb = (int32_t)nb;
@@ -237,7 +242,7 @@ WASM_EXPORT int32_t init_model(int32_t byte_len) {
     float bo_scale = read_f32(model_buf + 24);
 
     size_t off = 32;
-    off += unpack_trits(model_buf + off, E_tok_q, (size_t)V_SIZE * (size_t)cur_d);
+    off += unpack_trits(model_buf + off, E_tok_q, (size_t)cur_v * (size_t)cur_d);
     for (int l = 0; l < cur_nl; l++)
         for (int m = 0; m < 7; m++)
             off += unpack_trits(model_buf + off, L_q[l][m], (size_t)cur_d * (size_t)cur_d);
@@ -255,17 +260,17 @@ WASM_EXPORT int32_t init_model(int32_t byte_len) {
     }
 
     for (int i = 0; i < cur_d; i++) { g_f[i] = read_f32(model_buf + off); off += 4; }
-    for (int i = 0; i < V_SIZE; i++) {
+    for (int i = 0; i < cur_v; i++) {
         int16_t bq = (int16_t)read_u16(model_buf + off);
         off += 2;
         b_out[i] = (float)bq * bo_scale;
     }
-    if (off + (size_t)V_SIZE * 3 <= (size_t)byte_len) {
-        for (size_t i = 0; i < (size_t)V_SIZE * 3; i++) vocab_utf8[i] = model_buf[off + i];
-        off += (size_t)V_SIZE * 3;
+    if (off + (size_t)cur_v * 3 <= (size_t)byte_len) {
+        for (size_t i = 0; i < (size_t)cur_v * 3; i++) vocab_utf8[i] = model_buf[off + i];
+        off += (size_t)cur_v * 3;
     }
-    if (off + (size_t)V_SIZE * 2 <= (size_t)byte_len) {
-        for (size_t i = 0; i < (size_t)V_SIZE * 2; i++) phono[i] = model_buf[off + i];
+    if (off + (size_t)cur_v * 2 <= (size_t)byte_len) {
+        for (size_t i = 0; i < (size_t)cur_v * 2; i++) phono[i] = model_buf[off + i];
     }
 
     model_ready = 1;
@@ -415,7 +420,7 @@ static int32_t step_state_internal(InferState *st, int32_t tok, float *out_logit
     const float mult_out = sc_out * e_scale;
     int32_t best_id = 1;
     float best_v = -1e30f;
-    for (int v = 0; v < V_SIZE; v++) {
+    for (int v = 0; v < cur_v; v++) {
         const int8_t *ev = E_tok_q + (size_t)v * (size_t)D;
         float a0 = 0.0f, a1 = 0.0f, a2 = 0.0f, a3 = 0.0f;
         for (int d = 0; d < D; d += 4) {
@@ -433,7 +438,7 @@ static int32_t step_state_internal(InferState *st, int32_t tok, float *out_logit
 }
 
 WASM_EXPORT int32_t step_token(int32_t tok) {
-    if (!model_ready || tok < 0 || tok >= V_SIZE) return -1;
+    if (!model_ready || tok < 0 || tok >= cur_v) return -1;
     float max_iso = 0.0f;
     float ln[L_MAX];
     for (int i = 0; i < L_MAX; i++) ln[i] = 0.0f;
@@ -470,12 +475,12 @@ WASM_EXPORT void compute_top5_hud(float temp) {
     int32_t tk_id[5] = {-1, -1, -1, -1, -1};
     float   tk_val[5] = {-1e30f, -1e30f, -1e30f, -1e30f, -1e30f};
     float mx = -1e30f;
-    for (int v = 1; v < V_SIZE; v++) {
+    for (int v = 1; v < cur_v; v++) {
         if (v >= 5 && v <= 44) continue;
         if (logits_buf[v] > mx) mx = logits_buf[v];
     }
     float full_sum = 0.0f;
-    for (int v = 1; v < V_SIZE; v++) {
+    for (int v = 1; v < cur_v; v++) {
         if (v >= 5 && v <= 44) continue;
         float val = logits_buf[v];
         full_sum += fast_expf((val - mx) / temp);
@@ -500,10 +505,9 @@ WASM_EXPORT int32_t sample_next(float temp, int32_t top_k, float rep_penalty, ui
     if (top_k < 1) top_k = 1;
     if (top_k > 32) top_k = 32;
 
-    float work[V_SIZE];
     float mx = -1e30f;
     int n_rec = recent_len < 32 ? recent_len : 32;
-    for (int v = 0; v < V_SIZE; v++) {
+    for (int v = 0; v < cur_v; v++) {
         float lg = logits_buf[v];
         if (v == 0 || (v >= 5 && v <= 44)) lg = -1e20f;
         if (rep_penalty > 1.0f && v >= CJK_START) {
@@ -514,7 +518,7 @@ WASM_EXPORT int32_t sample_next(float temp, int32_t top_k, float rep_penalty, ui
                 }
             }
         }
-        work[v] = lg;
+        work_logits[v] = lg;
         if (lg > mx) mx = lg;
     }
 
@@ -522,9 +526,9 @@ WASM_EXPORT int32_t sample_next(float temp, int32_t top_k, float rep_penalty, ui
     float   tk_val[32];
     for (int k = 0; k < top_k; k++) { tk_id[k] = 1; tk_val[k] = -1e30f; }
     float full_sum = 0.0f;
-    for (int v = 1; v < V_SIZE; v++) {
+    for (int v = 1; v < cur_v; v++) {
         if (v >= 5 && v <= 44) continue;
-        float val = work[v];
+        float val = work_logits[v];
         full_sum += fast_expf((val - mx) / temp);
         if (val > tk_val[top_k - 1]) {
             int j = top_k - 1;
@@ -610,7 +614,7 @@ static int prompt_matches_pat(const uint16_t *p, int plen, int line_len, int pid
     int s0_idx = (line_len == 7) ? 2 : 0;
     for (int col = 0; col < check_n; col++) {
         uint16_t tk = p[col];
-        if (tk < CJK_START || tk >= V_SIZE) continue;
+        if (tk < CJK_START || tk >= cur_v) continue;
         int rt = req_tone_at(line_len, ltype, col, s0_ze);
         if (rt == 1 && !ph_can_ping(tk)) return 0;
         if (rt == 2 && !ph_can_ze(tk)) return 0;
@@ -643,24 +647,24 @@ typedef struct {
 } Cand;
 
 static InferState score_rev_st;
-static float      score_rev_lg[V_SIZE];
+static float      score_rev_lg[V_MAX];
 static InferState rev_pref_st_buf;
-static float      rev_pref_lg_buf[V_SIZE];
+static float      rev_pref_lg_buf[V_MAX];
 static InferState probe_st_buf;
 
 static float score_rev_tokens_from_prefix(
     const InferState *pref_st, const float *pref_lg, const uint16_t *toks, int n_toks
 ) {
     copy_mem(&score_rev_st, pref_st, sizeof(InferState));
-    copy_mem(score_rev_lg, pref_lg, sizeof(score_rev_lg));
+    copy_mem(score_rev_lg, pref_lg, (size_t)cur_v * sizeof(float));
     float tot = 0.0f;
     for (int i = 0; i < n_toks; i++) {
         uint16_t tk = toks[i];
         if (tk >= CJK_START) {
             float mx = -1e30f;
-            for (int v = CJK_START; v < V_SIZE; v++) if (score_rev_lg[v] > mx) mx = score_rev_lg[v];
+            for (int v = CJK_START; v < cur_v; v++) if (score_rev_lg[v] > mx) mx = score_rev_lg[v];
             float se = 0.0f;
-            for (int v = CJK_START; v < V_SIZE; v++) se += fast_expf(score_rev_lg[v] - mx);
+            for (int v = CJK_START; v < cur_v; v++) se += fast_expf(score_rev_lg[v] - mx);
             tot += score_rev_lg[tk] - (mx + fast_logf(se + 1e-12f));
         }
         step_state_internal(&score_rev_st, tk, score_rev_lg, NULL, NULL);
@@ -696,7 +700,7 @@ WASM_EXPORT int32_t compose_regulated_poem(
     int n_pcjk = 0;
     for (int i = 0; i < plen; i++) {
         uint16_t tk = prompt_buf[i];
-        if (tk >= CJK_START && tk < V_SIZE) p_cjk[n_pcjk++] = tk;
+        if (tk >= CJK_START && tk < cur_v) p_cjk[n_pcjk++] = tk;
     }
 
     /* 1. Select compatible canonical 格律 pattern (0..3) */
@@ -885,14 +889,14 @@ WASM_EXPORT int32_t compose_regulated_poem(
                 const float *lg = beam_logits[b];
 
                 float mx = -1e30f;
-                for (int v = CJK_START; v < V_SIZE; v++) if (lg[v] > mx) mx = lg[v];
+                for (int v = CJK_START; v < cur_v; v++) if (lg[v] > mx) mx = lg[v];
                 float se = 0.0f;
-                for (int v = CJK_START; v < V_SIZE; v++) se += fast_expf(lg[v] - mx);
+                for (int v = CJK_START; v < cur_v; v++) se += fast_expf(lg[v] - mx);
                 float log_z = mx + fast_logf(se + 1e-12f);
 
                 int has_dual = 0;
                 if (need_rhyme && dual_rhyme && cur[b].target_xinyun > 0) {
-                    for (int v = CJK_START; v < V_SIZE; v++) {
+                    for (int v = CJK_START; v < cur_v; v++) {
                         if (ph_rhyme_id(v) == rhyme_id && ph_rhyme_ok(v) && ph_xinyun(v) == cur[b].target_xinyun && !beam_has_used(&cur[b], (uint16_t)v)) {
                             int reserved = 0;
                             for (int ai = li + 1; ai < n_acro; ai++) if (p_cjk[ai] == (uint16_t)v) { reserved = 1; break; }
@@ -902,7 +906,7 @@ WASM_EXPORT int32_t compose_regulated_poem(
                 }
                 int has_rev_dual = 0;
                 if (need_rev_rhyme && dual_rhyme && cur[b].rev_target_xinyun > 0) {
-                    for (int v = CJK_START; v < V_SIZE; v++) {
+                    for (int v = CJK_START; v < cur_v; v++) {
                         if (ph_rhyme_id(v) == rev_rhyme && ph_rhyme_ok(v) && ph_xinyun(v) == cur[b].rev_target_xinyun && !beam_has_used(&cur[b], (uint16_t)v)) {
                             has_rev_dual = 1; break;
                         }
@@ -916,7 +920,7 @@ WASM_EXPORT int32_t compose_regulated_poem(
                 int prev_tk = (cur[b].len > 0) ? cur[b].toks[cur[b].len - 1] : 0;
                 int prev_season = (prev_tk >= CJK_START) ? ph_season(prev_tk) : 0;
 
-                for (int v = CJK_START; v < V_SIZE; v++) {
+                for (int v = CJK_START; v < cur_v; v++) {
                     if (beam_has_used(&cur[b], (uint16_t)v)) continue;
                     if (mode == 2) {
                         int reserved = 0;

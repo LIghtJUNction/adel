@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Adel-Shi v3 — Multi-Size (140 KB – 1.45 MB) 1.58-bit Regulated Chinese Poetry LM (WASM)</title>
-  <meta name="description" content="100% browser WebAssembly multi-size 1.58-bit Adel-Shi v3 classical Chinese poetry LM family (nano/base/medium/large): Allusions, Acrostic & Palindrome poetry, strict Ping-Ze & Pingshui/Xinyun dual rhyme, O(1) state." />
+  <title>Adel-Shi v4 — V=8,192 Multi-Size (275 KB – 1.80 MB) 1.58-bit Regulated Chinese Poetry LM (WASM)</title>
+  <meta name="description" content="100% browser WebAssembly multi-size 1.58-bit Adel-Shi v4 classical Chinese poetry LM family (nano/base/medium/large): Allusions, Acrostic & Palindrome poetry, strict Ping-Ze & Pingshui/Xinyun dual rhyme, O(1) state." />
   <style>
     :root {
       --bg: #141414;
@@ -272,7 +272,7 @@
       <span data-lang="en">07 / 582 B 3d runner</span>
     </a>
     <a class="demo-tab active" href="./lm.html">
-      <span data-lang="zh">08 / Adel-Shi v3 全尺寸诗词 LM</span>
+      <span data-lang="zh">08 / Adel-Shi v4 全尺寸诗词 LM</span>
       <span data-lang="en">08 / adel-shi v3 poetry lm</span>
     </a>
     <a class="demo-tab" href="./zip.html">
@@ -285,8 +285,8 @@
 
   <section class="intro">
     <h1>
-      <span data-lang="zh">Adel-Shi v3 — 多尺寸 (140 KB – 1.45 MB) 1.58-bit 骈俪用典 · 藏头 · 回文诗词 LM (WASM)</span>
-      <span data-lang="en">Adel-Shi v3 — Multi-Size (140 KB – 1.45 MB) 1.58-bit Allusion, Acrostic &amp; Palindrome Poetry LM (WASM)</span>
+      <span data-lang="zh">Adel-Shi v4 — V=8,192 (100% GB2312) 多尺寸 1.58-bit 骈俪用典 · 藏头 · 回文诗词 LM (WASM)</span>
+      <span data-lang="en">Adel-Shi v4 — V=8,192 (100% GB2312) Multi-Size 1.58-bit Allusion, Acrostic &amp; Palindrome Poetry LM (WASM)</span>
     </h1>
     <p class="subtitle">
       <span data-lang="zh">完全运行在浏览器 WebAssembly 中的无注意力（Zero-Attention）格律诗词模型家族：单个 <strong>17.52 KB</strong> 零依赖通用 WASM 内核无缝运行 <strong>nano (140 KB) / base (246 KB) / medium (628 KB) / large (1.45 MB)</strong> 全四档 1.58-bit 模型，在 <strong>30,637</strong> 首严格平水韵唐宋诗（含 4,809 首用典诗）与 92 首教师骈俪用典范例上训练并经 1.58-bit DPO 对齐。支持<strong>起句续写、命题作诗、藏头诗、双向回文诗</strong>，严守平仄粘对、平水/新韵双押与全诗零重字。 · <a href="https://lightjunction.github.io/adel-shi/" target="_blank" rel="noopener">独立 Playground</a> · <a href="https://huggingface.co/LIghtJUNction/adel-shi" target="_blank" rel="noopener">HuggingFace</a> · <a href="https://github.com/LIghtJUNction/adel-shi" target="_blank" rel="noopener">adel-shi GitHub</a></span>
@@ -318,10 +318,10 @@
       <div>
         <div class="ctrl-bar">
           <select class="ctrl-sel" id="sel-size" title="Model Size">
-            <option value="nano">nano (0.52M · 140 KB)</option>
-            <option value="base">base (0.99M · 246 KB)</option>
-            <option value="medium">medium (2.73M · 628 KB)</option>
-            <option value="large" selected>large (6.76M · 1.45 MB ★)</option>
+            <option value="nano">nano (1.04M · 275 KB)</option>
+            <option value="base">base (1.71M · 421 KB)</option>
+            <option value="medium">medium (3.86M · 883 KB)</option>
+            <option value="large" selected>large (8.40M · 1.80 MB ★)</option>
           </select>
           <div class="seg" id="seg-form">
             <button type="button" data-form="0">五绝</button>
@@ -359,11 +359,12 @@
 
         <div class="chips" id="preset-chips">
           <button class="chip" type="button" data-m="0" data-f="1" data-p="八骏长嘶困槽枥">用典·八骏长嘶困槽枥</button>
+          <button class="chip" type="button" data-m="0" data-f="1" data-p="莫笑书生半世疯">大词表·莫笑书生半世疯</button>
           <button class="chip" type="button" data-m="0" data-f="1" data-p="黄金台">用典·黄金台</button>
           <button class="chip" type="button" data-m="0" data-f="1" data-p="鲲鹏">用典·鲲鹏</button>
           <button class="chip" type="button" data-m="0" data-f="1" data-p="金露玉缕花千裳">骈俪·金露玉缕花千裳</button>
           <button class="chip" type="button" data-m="2" data-f="1" data-p="新年快乐">藏头·新年快乐</button>
-          <button class="chip" type="button" data-m="2" data-f="0" data-p="鹏程万里">藏头·鹏程万里</button>
+          <button class="chip" type="button" data-m="2" data-f="1" data-p="疯癫醉墨">藏头·疯癫醉墨</button>
           <button class="chip" type="button" data-m="3" data-f="1" data-p="金山寺">回文·金山寺</button>
           <button class="chip" type="button" data-m="3" data-f="1" data-p="明月">回文·明月</button>
           <button class="chip" type="button" data-m="1" data-f="1" data-p="赤壁怀古">命题·赤壁怀古</button>
@@ -387,7 +388,7 @@
           </div>
         </div>
 
-        <div class="poem-box" id="poem-out"><span class="p-prefix">八骏长嘶困槽枥</span><span class="p-gen">（正在加载 Adel-Shi v3 全尺寸格律引擎...）</span></div>
+        <div class="poem-box" id="poem-out"><span class="p-prefix">八骏长嘶困槽枥</span><span class="p-gen">（正在加载 Adel-Shi v4 全尺寸格律引擎...）</span></div>
 
         <div class="audit-card" id="audit-card" style="display:none;">
           <div class="audit-head">
@@ -445,7 +446,7 @@
 
   <section class="panel">
     <div class="panel-title">
-      <span><span data-lang="zh">Adel-Shi v3 规模效应家族 (1.58-bit 骈俪用典 DPO) vs FP32 RoPE Transformer（1,480 首留出全唐诗验证集 · 点击行可实时切换尺寸）</span><span data-lang="en">Adel-Shi v3 Scaling Family (1.58-bit Allusion DPO) vs FP32 RoPE Transformer (1,480 Held-Out Tang Poems · Click any tier row to switch live)</span></span>
+      <span><span data-lang="zh">Adel-Shi v4 规模效应家族 (1.58-bit 骈俪用典 DPO) vs FP32 RoPE Transformer（1,480 首留出全唐诗验证集 · 点击行可实时切换尺寸）</span><span data-lang="en">Adel-Shi v4 Scaling Family (1.58-bit Allusion DPO) vs FP32 RoPE Transformer (1,480 Held-Out Tang Poems · Click any tier row to switch live)</span></span>
       <span>L_train = 64</span>
     </div>
     <table class="cmp">
@@ -579,13 +580,14 @@
   });
 
   function decodeVocabFromWasm(w) {
+    var vSize = w.get_v_size ? w.get_v_size() : 3072;
     var ptr = w.get_vocab_ptr();
-    var raw = new Uint8Array(w.memory.buffer, ptr, 3072 * 3);
-    phonoArr = new Uint8Array(w.memory.buffer, w.get_phono_ptr(), 3072 * 2);
+    var raw = new Uint8Array(w.memory.buffer, ptr, vSize * 3);
+    phonoArr = new Uint8Array(w.memory.buffer, w.get_phono_ptr(), vSize * 2);
     var td = new TextDecoder("utf-8");
     vocab = [];
     char2id.clear();
-    for (var i = 0; i < 3072; i++) {
+    for (var i = 0; i < vSize; i++) {
       var end = 3;
       while (end > 0 && raw[i * 3 + end - 1] === 0) end--;
       var s = (i === 0) ? "<BOS>" : ((i === 1) ? "<EOS>" : ((i >= 5 && i <= 44) ? "" : td.decode(raw.subarray(i * 3, i * 3 + end))));
@@ -689,13 +691,27 @@
 
     var rawPrompt = (promptIn.value || "").trim().replace(/,/g, "，").replace(/\./g, "。");
     var pbuf = new Uint16Array(wasm.memory.buffer, wasm.get_prompt_buf_ptr(), 32);
+    var oovMap = new Map();
+    var proxyPool = Array.from("风月云山花心梦春秋青白明清江烟波松竹兰梅剑诗酒歌").map(function (c) { return char2id.get(c); }).filter(function (id) { return id >= 45; });
+    var usedPx = new Set();
     var plen = 0;
-    var promptCjkStr = "";
-    for (var i = 0; i < rawPrompt.length; i++) {
-      var tid = char2id.get(rawPrompt[i]);
-      if (tid >= 45 && plen < 32) {
-        pbuf[plen++] = tid;
-        promptCjkStr += rawPrompt[i];
+    var allowOov = (curMode === 0 || curMode === 2);
+    for (var ch of rawPrompt) {
+      if (plen >= 32) break;
+      var tid = char2id.get(ch);
+      var cp = ch.codePointAt(0);
+      var isCjk = (cp >= 0x4e00 && cp <= 0x9fff) || (cp >= 0x3400 && cp <= 0x4dbf) || (cp >= 0xf900 && cp <= 0xfaff) || (cp >= 0x20000 && cp <= 0x2fa1f);
+      if (tid >= 45) {
+        pbuf[plen++] = tid; usedPx.add(tid);
+      } else if (allowOov && isCjk && proxyPool.length) {
+        var bIdx = cp % proxyPool.length, px = proxyPool[bIdx];
+        for (var sp = 0; sp < proxyPool.length; sp++) {
+          var cand = proxyPool[(bIdx + sp) % proxyPool.length];
+          if (!usedPx.has(cand)) { px = cand; break; }
+        }
+        usedPx.add(px);
+        oovMap.set(plen, ch);
+        pbuf[plen++] = px;
       }
     }
 
@@ -754,7 +770,20 @@
     }
     wasm.step_token(44); stepIdx++;
 
-    var fullFwd = composed.map(function (t) { return vocab[t] || ""; }).join("");
+    var renderedChars = [];
+    var cjkIdxR = 0, liR = 0, colR = 0;
+    for (var ri = 0; ri < composed.length; ri++) {
+      var rt = composed[ri];
+      if (rt === 2) renderedChars.push("\n");
+      else if (rt === 3 || rt === 4) { renderedChars.push(vocab[rt] || ""); liR++; colR = 0; }
+      else if (rt >= 45) {
+        if (curMode === 0 && oovMap.has(cjkIdxR)) renderedChars.push(oovMap.get(cjkIdxR));
+        else if (curMode === 2 && colR === 0 && oovMap.has(liR)) renderedChars.push(oovMap.get(liR));
+        else renderedChars.push(vocab[rt] || "");
+        cjkIdxR++; colR++;
+      } else renderedChars.push(vocab[rt] || "");
+    }
+    var fullFwd = renderedChars.join("");
     var fullRev = curMode === 3 ? reversePoemText(fullFwd) : "";
     var palFwdEl = null, palRevEl = null;
     if (curMode === 3) {
@@ -767,8 +796,9 @@
     var shownPref = "", shownGen = "", idx = 0;
     var cjkSeen = 0;
     while (idx < outLen && cjkSeen < prefLen) {
-      var tk = composed[idx++];
-      shownPref += vocab[tk];
+      var tk = composed[idx];
+      shownPref += renderedChars[idx];
+      idx++;
       if (tk >= 45) cjkSeen++;
       wasm.step_token(tk);
       stepIdx++;
@@ -786,8 +816,9 @@
       }
       wasm.compute_top5_hud(temp);
       updateTop5HUD(stepIdx);
-      var tk = composed[idx++];
-      shownGen += vocab[tk];
+      var tk = composed[idx];
+      shownGen += renderedChars[idx];
+      idx++;
       wasm.step_token(tk);
       stepIdx++;
       var tel = new Float32Array(wasm.memory.buffer, wasm.get_telemetry_ptr(), 16);
@@ -904,7 +935,7 @@
       var dot = (sz === curSize) ? " ●" : "";
       rows.push(
         '<tr class="tier-row' + act + '" data-tier="' + sz + '">' +
-        '<td class="hi">Adel-Shi v3 ' + sz + dot + '</td>' +
+        '<td class="hi">Adel-Shi v4 ' + sz + dot + '</td>' +
         '<td class="good">' + m.n_layers + 'L D=' + m.d_model + ' (' + (m.total_params / 1e6).toFixed(2) + 'M) / ' + fmtBytes(m.model_bytes) + '</td>' +
         '<td class="good">' + (m.state_bytes / 1024).toFixed(2) + ' KB (O(1))</td>' +
         '<td class="hi">' + m.val_ppl_64.toFixed(2) + '</td>' +

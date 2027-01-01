@@ -21,11 +21,12 @@ const MODEL_FILES = {
 };
 
 function decodeVocab(wasm) {
+  const vSize = wasm.get_v_size ? wasm.get_v_size() : 3072;
   const ptr = wasm.get_vocab_ptr();
-  const raw = new Uint8Array(wasm.memory.buffer, ptr, 3072 * 3);
+  const raw = new Uint8Array(wasm.memory.buffer, ptr, vSize * 3);
   const td = new TextDecoder("utf-8");
   const vocab = [];
-  for (let i = 0; i < 3072; i++) {
+  for (let i = 0; i < vSize; i++) {
     let end = 3;
     while (end > 0 && raw[i * 3 + end - 1] === 0) end--;
     if (i === 0) vocab.push("<BOS>");
@@ -79,9 +80,10 @@ function reversePoem(text) {
     if (rc !== 0) throw new Error(`init_model(${tier}) failed: ${rc}`);
 
     // Bit-exact golden logits check
+    const vSize = wasm.get_v_size ? wasm.get_v_size() : 3072;
     wasm.reset_state();
     for (const t of [0, 5, 9, 14, 44, 45]) wasm.step_token(t);
-    const lg = new Float32Array(wasm.memory.buffer, wasm.get_logits_ptr(), 3072);
+    const lg = new Float32Array(wasm.memory.buffer, wasm.get_logits_ptr(), vSize);
     const got = Array.from(lg.subarray(45, 50));
     const golden = (meta.models && meta.models[tier]) ? meta.models[tier].golden_logits : meta.golden_logits;
     const maxDiff = Math.max(...got.map((v, i) => Math.abs(v - golden[i])));
@@ -96,7 +98,7 @@ function reversePoem(text) {
 
     console.log(
       `[${tier.padEnd(6)}] ${(bin.length / 1024).toFixed(1).padStart(7)} KiB | ` +
-      `${wasm.get_n_layers()}L D=${wasm.get_d_model()} | State=${wasm.get_state_bytes()} B | ` +
+      `V=${vSize} ${wasm.get_n_layers()}L D=${wasm.get_d_model()} | State=${wasm.get_state_bytes()} B | ` +
       `max_diff=${maxDiff.toExponential(2)} | ${tps} tok/s | SO5_drift=${tel[4].toExponential(2)}`
     );
     if (maxDiff > 5e-4) throw new Error(`Golden mismatch for ${tier}: ${maxDiff}`);
